@@ -92,6 +92,25 @@ async function reportSession(u, p, term, subject, cls) {
   return parseExcelTable(await r.text());
 }
 // --- activity log (in-memory; persists until restart; permanent storage needs a tiny free DB)
+
+// --- AI assistant proxy (provider-agnostic: the key lives only in env, never in the frontend)
+const AI_MODEL = process.env.AI_MODEL || 'openai/gpt-oss-120b';
+const AI_SYS = 'أنت «مساعد المعلم» في موقع أ/ سيد جعفر، معلم الساينس (Science). أجب بالعربية الواضحة والبسيطة وبشكل عملي ومختصر. قواعد ثابتة: كل ما تكتبه مسودة يراجعها المعلم قبل الاستخدام؛ لا تدّعي أبداً أنك أرسلت شيئاً لطالب أو ولي أمر؛ لا تكتب في منصة بنان؛ استخدم المصطلحات العلمية بالإنجليزية مع شرحها بالعربية؛ في رسائل أولياء الأمور اكتب English أولاً ثم العربية واختم دائماً بـ«مع تحياتي / أ / سيد جعفر / معلم الساينس»؛ لا تستخدم كلمة «العلوم» بل «الساينس (Science)»؛ إن لم تكن متأكداً من معلومة قل ذلك بوضوح.';
+const aiHits = new Map();
+function aiLimited(ip) { const n = Date.now(), a = (aiHits.get(ip) || []).filter(t => n - t < 3600000); a.push(n); aiHits.set(ip, a); return a.length > 30; }
+async function aiChat(msgs, ctx) {
+  const key = process.env.GROQ_API_KEY; if (!key) return { err: 'nokey' };
+  const sys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' + (ctx.day ? '، اليوم: ' + String(ctx.day).slice(0, 20) : '') + (ctx.classes ? '، حصص اليوم: ' + String(ctx.classes).slice(0, 200) : '') + '.' : '');
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 1400 }), signal: AbortSignal.timeout(40000) });
+    if (r.status === 429) return { err: 'busy' };
+    const j = await r.json().catch(() => null);
+    const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (!r.ok || !t) return { err: 'api' };
+    return { text: t };
+  } catch (e) { return { err: 'api' }; }
+}
+
 const actlog = [];
 function logEv(u, what) { actlog.unshift({ t: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }), who: (u || '').replace(/(.{3}).+(@.+)/, '$1***$2'), what }); if (actlog.length > 200) actlog.pop(); }
 // --- tiny rate limit for login attempts
@@ -123,6 +142,18 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/teams/status') { const c = dec(cookie(req, 'tm')); return json(res, 200, c ? { linked: true, email: c.u } : { linked: false }); }
     if (url === '/api/teams/unlink' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `tm=; Max-Age=0; ${CK}` });
+    if (url === '/api/ai/chat' && req.method === 'POST') {
+      if (aiLimited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'busy' });
+      const b = await body(req);
+      const msgs = Array.isArray(b.messages) ? b.messages.filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').slice(-10) : [];
+      if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json(res, 400, { error: 'missing' });
+      for (const m of msgs) m.content = m.content.slice(0, 2000);
+      const out = await aiChat(msgs, b.context || {});
+      if (out.err === 'nokey') return json(res, 503, { error: 'nokey' });
+      if (out.err === 'busy') return json(res, 429, { error: 'busy' });
+      if (out.err) return json(res, 502, { error: 'api' });
+      return json(res, 200, { text: out.text });
+    }
     if (url === '/api/log') {
       const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
       return json(res, 200, { linked: true, log: actlog.slice(0, 100) });

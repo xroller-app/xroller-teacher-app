@@ -1,4 +1,5 @@
 # X Roller Teacher OS — ROADMAP
+أولويات الرؤية: Science Lab ← Student Intelligence ← Parent & Student Portal ← Ecosystem/plugins (توجيه ترتيب فقط).
 آخر تحديث: 2026-12-08. النسب حقيقية: «مكتمل» يعني backend + واجهة + اختبار مباشر. فجوات الترقيم: 251-260 و271-283 لم تصل.
 
 ## 1. Architecture & Core (1-20) — ~35%
@@ -61,3 +62,6 @@
 
 ## 17. Engineering & Ecosystem (291-300) — ~5%
 - ⏳ pipeline اختبارات آلي، staging environment، rollback للنشر، جدولة نسخ احتياطي للبيانات، disaster recovery plan، تدقيق WCAG، لوحة مراقبة أداء، توثيق API تلقائي، plugin architecture، خارطة نحو تطبيق موبايل ومنصة متعددة المعلمين — Free tier فقط: Render المجاني لا يوفر staging منفصل ولا مراقبة احترافية (سيُوثَّق بصدق ما يمكن وما لا يمكن)
+
+## 18. Advanced AI (301-310) — ~5%
+- ⏳ teacher clone بأسلوب شرحه (بموافقته ومن محتواه فقط)، بروفة درس، كاشف أخطاء AI، knowledge graph، student risk radar (اقتراحات للمعلم فقط — لا تُعرض لطالب أو ولي تلقائياً)، lesson-to-course، teaching coach، resource matcher، learning gap detector، one-command school day (عبر طبقة التأكيد — بلا إرسال أو كتابة في بنان بدون موافقة لكل إجراء)

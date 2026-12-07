@@ -70,6 +70,12 @@ http.createServer(async (req, res) => {
       const d = await data(c.u, c.p); if (!d) return json(res, 200, { linked: false, expired: true }, { 'Set-Cookie': `bn=; Max-Age=0; ${CK}` });
       return json(res, 200, { linked: true, email: c.u, ...d });
     }
+    if (url === '/api/teams/link' && req.method === 'POST') {
+      const { email, password } = await body(req); if (!email || !password) return json(res, 400, { error: 'missing' });
+      return json(res, 200, { linked: true, email: String(email).trim() }, { 'Set-Cookie': `tm=${enc({ u: String(email).trim(), p: String(password) })}; Max-Age=2592000; ${CK}` });
+    }
+    if (url === '/api/teams/status') { const c = dec(cookie(req, 'tm')); return json(res, 200, c ? { linked: true, email: c.u } : { linked: false }); }
+    if (url === '/api/teams/unlink' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `tm=; Max-Age=0; ${CK}` });
     if (url === '/api/banan/unlink' && req.method === 'POST') { const c = dec(cookie(req, 'bn')); if (c) sessions.delete(c.u); return json(res, 200, { ok: true }, { 'Set-Cookie': `bn=; Max-Age=0; ${CK}` }); }
   } catch (e) { return json(res, 502, { error: 'banan' }); }
   const f = path.join(__dirname, url === '/' ? 'index.html' : path.normalize(url).replace(/^(\.\.[\/\\])+/, ''));

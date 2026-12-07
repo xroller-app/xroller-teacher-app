@@ -1,0 +1,23 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>واجهة المعلم</title>
+<style>body{font-family:system-ui,sans-serif;margin:0;background:#faf8f5;color:#3b2a2a}main{max-width:720px;margin:auto;padding:16px}
+h1{font-weight:500}nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button{font:inherit;padding:8px 14px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer}
+button.on{background:#6fa595;color:#fff}.card{background:#fff;border:1px solid #eee;border-radius:12px;padding:12px 16px;margin:8px 0}small{color:#777}.note{background:#f3eee8;padding:10px 14px;border-radius:10px;margin:10px 0}input{font:inherit;padding:8px;border:1px solid #ddd;border-radius:8px;width:90px}</style></head><body><main>
+<h1>واجهة المعلم</h1><div class="note">نسخة تجريبية ببيانات وهمية: لا تتصل بـ Teams أو بنان ولا ترسل شيئاً.</div>
+<nav id="nav"></nav><div id="view"></div></main>
+<script>
+const roster=[{n:'أحمد محمد',j:1},{n:'سارة خالد',j:2},{n:'عمر علي',j:7},{n:'ليان فهد',j:null},{n:'يوسف ناصر',j:3},{n:'نور سعد',j:9}];
+const classes=[['الثالث الابتدائي /1 ت','7:00 - 7:40'],['الرابع الابتدائي /2','9:00 - 9:35'],['الخامس الابتدائي /1','9:45 - 10:20']];
+const reports={parent:'تقرير ولي الأمر: حضور، تفاعل، نقاط الضعف، وكيفية العلاج.',teacher:'تقرير المعلم: يومي، أسبوعي، شهري، سنوي.',agent:'تقرير الوكيل: يومي أو أسبوعي حسب الطالب أو الفصل أو المرحلة.',counselor:'تقرير الموجه الطلابي: لكل طالب.'};
+const tabs={today:'اليوم',live:'الحصة',reports:'التقارير',admin:'الأدمن'};
+let tab='today',late=5,min=0,hands={},rep='parent';
+function render(){nav.innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('');
+let h='';
+if(tab==='today')h=classes.map((c,i)=>`<div class="card"><b>${i+1}. ${c[0]}</b><br><small>العلوم · ${c[1]}</small></div>`).join('');
+if(tab==='live'){const p=roster.filter(s=>s.j!==null&&s.j<=min),l=p.filter(s=>s.j>late).length;
+h=`<div class="card">دقائق التأخير <input type="number" value="${late}" onchange="late=+this.value;render()"> · الدقيقة ${[0,3,6,10].map(m=>`<button class="${m===min?'on':''}" onclick="min=${m};render()">${m}</button>`).join('')}</div>
+<div class="card">حاضر ${p.length-l} · متأخر ${l} · غائب ${roster.length-p.length}</div>`+roster.map(s=>{const here=s.j!==null&&s.j<=min;const st=!here?(min?'غائب':'لم يدخل'):s.j>late?`متأخر (${s.j} د)`:'حاضر';return `<div class="card">${s.n} <small>· ${st} · رفع الإيد ${hands[s.n]||0}</small></div>`}).join('')+`<button onclick="roster.filter(s=>s.j!==null&&s.j<=min).forEach((s,i)=>{if(i%2==0)hands[s.n]=(hands[s.n]||0)+1});render()">محاكاة رفع الأيدي</button>`}
+if(tab==='reports')h=`<nav>${Object.keys(reports).map(k=>`<button class="${k===rep?'on':''}" onclick="rep='${k}';render()">${{parent:'ولي الأمر',teacher:'المعلم',agent:'الوكيل',counselor:'الموجه'}[k]}</button>`).join('')}</nav><div class="card">${reports[rep]}</div><small>كل تقرير يجهز ثم توافق عليه قبل الإرسال.</small>`;
+if(tab==='admin')h='<div class="card">عدد المعلمين: حتى نحو 3000<br>الدخول: إيميل بنان + كلمة المرور مرة واحدة + رمز SMS<br>الإحالات: إلى الوكيل مع السبب<br>الأدمن يتحكم في المعلمين ولا يضيفهم.</div>';
+view.innerHTML=h}
+render();
+</script></body></html>

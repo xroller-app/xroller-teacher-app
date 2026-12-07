@@ -49,8 +49,51 @@ async function data(u, p) {
   const dn = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Riyadh' })).getDay()];
   if (!home.today.length && week[dn]) home.today = week[dn].slice().sort((a, b) => a.n - b.n).map(x => ({ n: x.n, name: x.subject + ' - ' + x.cls }));
   if (!home.day) home.day = dn;
-  return { ...home, week };
+  let alerts = 0, forum = { groups: 0, withMsgs: 0 };
+  try { const a = await (await follow(BASE + 'AjaxPages/ShowCountAlertAjax1.php', s.jar)).text(); alerts = parseInt(a.trim(), 10) || 0; } catch (e) {}
+  try { const f = await (await follow(BASE + 'Services/CommunicationForums/CommunicationForumTeacher.php', s.jar)).text();
+    const g = (f.match(/قسم البنين \(/g) || []).length, nm = (f.match(/لا توجد رسائل بعد/g) || []).length;
+    forum = { groups: g, withMsgs: Math.max(0, g - nm) }; } catch (e) {}
+  return { ...home, week, alerts, forum };
 }
+// --- Banan read-only reports mirror (session/performance style reports)
+const SVC = BASE + 'Services/SessionManagement/';
+async function sess(u, p) { let s = sessions.get(u); if (!s || Date.now() - s.t > 600000) { const l = await login(u, p); if (!l) return null; s = { ...l, t: Date.now() }; sessions.set(u, s); } return s; }
+function opts(html, re) { return [...html.matchAll(re)].map(m => ({ v: m[1], t: strip(m[2]) })).filter(x => x.v); }
+async function reportMeta(u, p) {
+  const s = await sess(u, p); if (!s) return null;
+  if (s.meta && Date.now() - s.meta.t < 600000) return s.meta.d;
+  const page = await (await follow(SVC + 'SessionManageRep.php', s.jar)).text();
+  const tc = (page.match(/ShowSubjectClasses\(this\.value,'(\d+)'/) || [])[1] || '';
+  const terms = opts(page, /<option value="(\d+)"[^>]*>([^<]*\u0627\u0644\u0641\u0635\u0644[^<]*)</g);
+  const subjects = opts(page, /<option value="(\d+)"[^>]*>([^<]+)</g).filter(x => /science/i.test(x.t));
+  const classes = {};
+  for (const sj of subjects) {
+    try { const t = await (await follow(SVC + 'AjaxPages/ShowSubjectClasses.php?SubjectCode=' + sj.v + '&TeacherCode=' + tc + '&TermId=1', s.jar)).text(); classes[sj.v] = opts(t, /<option value=(\d+)>([^<]+)</g); } catch (e) { classes[sj.v] = []; }
+  }
+  const d = { terms, subjects, classes };
+  sessions.set(u, { ...s, meta: { d, t: Date.now() } });
+  return d;
+}
+function parseExcelTable(h) {
+  const m = h.match(/<table[^>]*id="exceltable"[\s\S]*?<\/table>/); if (!m) return null;
+  const rows = [...m[0].matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(r => [...r[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map(c => strip(c[1])));
+  const title = rows[0] ? (rows[0][0] || '') : '';
+  const columns = rows[1] || [];
+  return { title, columns, rows: rows.slice(2).filter(r => r.length > 1).slice(0, 200) };
+}
+async function reportSession(u, p, term, subject, cls) {
+  const s = await sess(u, p); if (!s) return null;
+  const page = await (await follow(SVC + 'SessionManageRep.php', s.jar)).text();
+  const csrf = (page.match(/name="csrf_token"\s+value="([^"]+)"/) || page.match(/value="([0-9a-f]{40,})"\s+name="csrf_token"/) || [])[1];
+  if (!csrf) return null;
+  const params = new URLSearchParams({ csrf_token: csrf, TermId: String(term), SubjectCode: String(subject), ClassCode: String(cls), btnsubmit: '' });
+  const r = await req(SVC + 'SessionManageRep.php', s.jar, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: params.toString() });
+  return parseExcelTable(await r.text());
+}
+// --- activity log (in-memory; persists until restart; permanent storage needs a tiny free DB)
+const actlog = [];
+function logEv(u, what) { actlog.unshift({ t: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }), who: (u || '').replace(/(.{3}).+(@.+)/, '$1***$2'), what }); if (actlog.length > 200) actlog.pop(); }
 // --- tiny rate limit for login attempts
 const hits = new Map(); function limited(ip) { const n = Date.now(), a = (hits.get(ip) || []).filter(t => n - t < 60000); a.push(n); hits.set(ip, a); return a.length > 5; }
 const cookie = (req, k) => ((req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(k + '=')) || '').slice(k.length + 1);
@@ -66,6 +109,7 @@ http.createServer(async (req, res) => {
       if (limited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'many' });
       const { email, password } = await body(req); if (!email || !password) return json(res, 400, { error: 'missing' });
       const d = await data(String(email).trim(), String(password)); if (!d) return json(res, 401, { error: 'bad' });
+      logEv(String(email).trim(), 'ربط حساب بنان');
       return json(res, 200, d, { 'Set-Cookie': `bn=${enc({ u: String(email).trim(), p: String(password) })}; Max-Age=2592000; ${CK}` });
     }
     if (url === '/api/banan/data') {
@@ -79,7 +123,23 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/teams/status') { const c = dec(cookie(req, 'tm')); return json(res, 200, c ? { linked: true, email: c.u } : { linked: false }); }
     if (url === '/api/teams/unlink' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `tm=; Max-Age=0; ${CK}` });
-    if (url === '/api/banan/unlink' && req.method === 'POST') { const c = dec(cookie(req, 'bn')); if (c) sessions.delete(c.u); return json(res, 200, { ok: true }, { 'Set-Cookie': `bn=; Max-Age=0; ${CK}` }); }
+    if (url === '/api/log') {
+      const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
+      return json(res, 200, { linked: true, log: actlog.slice(0, 100) });
+    }
+    if (url === '/api/banan/report/meta' && req.method === 'POST') {
+      const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
+      const d = await reportMeta(c.u, c.p); if (!d) return json(res, 200, { linked: false, expired: true });
+      return json(res, 200, { linked: true, ...d });
+    }
+    if (url === '/api/banan/report/session' && req.method === 'POST') {
+      const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
+      const b = await body(req); if (!b.term || !b.subject || !b.cls) return json(res, 400, { error: 'missing' });
+      const d = await reportSession(c.u, c.p, b.term, b.subject, b.cls); if (!d) return json(res, 502, { error: 'banan' });
+      logEv(c.u, 'عرض تقرير إدارة الحصص من بنان');
+      return json(res, 200, { linked: true, ...d });
+    }
+    if (url === '/api/banan/unlink' && req.method === 'POST') { const c = dec(cookie(req, 'bn')); if (c) { sessions.delete(c.u); logEv(c.u, 'فصل حساب بنان'); } return json(res, 200, { ok: true }, { 'Set-Cookie': `bn=; Max-Age=0; ${CK}` }); }
   } catch (e) { return json(res, 502, { error: 'banan' }); }
   const f = path.join(__dirname, url === '/' ? 'index.html' : path.normalize(url).replace(/^(\.\.[\/\\])+/, ''));
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }

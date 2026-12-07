@@ -102,12 +102,13 @@ async function aiChat(msgs, ctx) {
   const key = process.env.GROQ_API_KEY; if (!key) return { err: 'nokey' };
   const sys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' + (ctx.day ? '، اليوم: ' + String(ctx.day).slice(0, 20) : '') + (ctx.classes ? '، حصص اليوم: ' + String(ctx.classes).slice(0, 200) : '') + '.' : '');
   try {
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 3000, reasoning_effort: 'low' }), signal: AbortSignal.timeout(40000) });
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 8000, reasoning_effort: 'low' }), signal: AbortSignal.timeout(40000) });
     if (r.status === 429) return { err: 'busy' };
     const j = await r.json().catch(() => null);
     const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    const fin = j && j.choices && j.choices[0] && j.choices[0].finish_reason;
     if (!r.ok || !t) return { err: 'api' };
-    return { text: t };
+    return { text: t, truncated: fin === 'length' };
   } catch (e) { return { err: 'api' }; }
 }
 
@@ -155,7 +156,7 @@ http.createServer(async (req, res) => {
       if (out.err === 'nokey') return json(res, 503, { error: 'nokey' });
       if (out.err === 'busy') return json(res, 429, { error: 'busy' });
       if (out.err) return json(res, 502, { error: 'api' });
-      return json(res, 200, { text: out.text });
+      return json(res, 200, { text: out.text, truncated: !!out.truncated });
     }
     if (url === '/api/log') {
       const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });

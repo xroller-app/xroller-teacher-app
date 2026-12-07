@@ -33,19 +33,22 @@ function parseHome(html) {
   return { name, day, today };
 }
 function parseWeek(html) {
-  const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']; const out = {};
-  for (const m of html.matchAll(/id="DivData_D(\d)_No(\d+)_Or\d+"\s*>([\s\S]*?)<\/form>/g)) {
-    if (/display:\s*none/.test(html.slice(m.index, m.index + 60))) continue;
-    const s = (m[3].match(/id="Subject_[^"]*">([^<]*)</) || [])[1], g = (m[3].match(/id="GradeClass_[^"]*">([^<]*)</) || [])[1];
-    if (!s && !g) continue; const d = days[+m[1] - 1] || ('يوم ' + m[1]); (out[d] = out[d] || []).push({ n: +m[2], subject: strip(s || ''), cls: strip(g || '') });
+  const days = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']; const seen = {}, out = {};
+  for (const m of html.matchAll(/getElementById\("Subject_D(\d)_No(\d+)_Or(\d+)"\)\.innerHTML = "([^"]*)"/g)) {
+    const k = m[1] + '_' + m[2] + '_' + m[3]; if (seen[k]) continue;
+    const g = html.match(new RegExp('getElementById\\("GradeClass_D' + m[1] + '_No' + m[2] + '_Or' + m[3] + '"\\)\\.innerHTML = "([^"]*)"'));
+    seen[k] = 1; const d = days[+m[1] - 1] || ('يوم ' + m[1]); (out[d] = out[d] || []).push({ n: +m[2], subject: strip(m[4]), cls: strip(g ? g[1] : '') });
   }
-  return out;
+  const o2 = {}; for (const d of days) if (out[d]) o2[d] = out[d].sort((a, b) => a.n - b.n); return o2;
 }
 async function data(u, p) {
   let s = sessions.get(u); if (!s || Date.now() - s.t > 600000) { const l = await login(u, p); if (!l) return null; s = { ...l, t: Date.now() }; sessions.set(u, s); }
   const home = parseHome((await (await follow(BASE + 'index.php', s.jar)).text()));
   if (!home.name) { sessions.delete(u); return null; }
   let week = {}; try { week = parseWeek(await (await follow(BASE + 'Services/TimeTable/TeacherTimeTable.php', s.jar)).text()); } catch (e) {}
+  const dn = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Riyadh' })).getDay()];
+  if (!home.today.length && week[dn]) home.today = week[dn].slice().sort((a, b) => a.n - b.n).map(x => ({ n: x.n, name: x.subject + ' - ' + x.cls }));
+  if (!home.day) home.day = dn;
   return { ...home, week };
 }
 // --- tiny rate limit for login attempts

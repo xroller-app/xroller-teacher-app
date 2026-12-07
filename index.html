@@ -92,6 +92,52 @@ table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;fo
 .cine .cds{font-family:Amiri,serif;font-size:2.5cqw;opacity:.92;max-width:82%;margin-top:.2cqw}
 .cine .csg{display:flex;justify-content:space-between;align-items:flex-end;width:79%;margin-top:auto;font-family:Amiri,serif;font-size:2cqw;padding-bottom:.4cqw}
 .cine .csg b{display:block;font-size:2.7cqw;font-weight:700;border-bottom:.22cqw solid currentColor;padding:0 2cqw}
+
+/* --- XR assistant robot (floating panel) --- */
+#xrBotFab{position:fixed;left:16px;bottom:16px;z-index:90;display:flex;align-items:center;gap:8px;border:0;cursor:pointer;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:999px;padding:10px 16px 10px 12px;font:inherit;font-weight:700;box-shadow:0 8px 24px rgba(79,70,229,.35);transition:transform .15s}
+#xrBotFab:hover{transform:translateY(-2px)}
+#xrBotFab svg{width:26px;height:26px;display:block}
+#xrBotFab .xr-dot{position:absolute;top:-2px;left:-2px;width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid #fff}
+#xrBotPanel{position:fixed;left:16px;bottom:84px;z-index:95;width:min(390px,calc(100vw - 24px));height:min(640px,calc(100dvh - 110px));background:var(--card);border-radius:20px;box-shadow:0 16px 48px rgba(15,27,61,.22);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
+#xrBotPanel[hidden]{display:none}
+.xr-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.xr-head .xr-av{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+.xr-head .xr-av svg{width:24px;height:24px}
+.xr-head b{font-size:15px;display:block}
+.xr-head .xr-st{font-size:11.5px;opacity:.9;display:flex;align-items:center;gap:5px}
+.xr-head .xr-st i{width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block}
+.xr-head .xr-st.off i{background:#fbbf24}
+.xr-head .xr-hb{margin-inline-start:auto;display:flex;gap:6px}
+.xr-head .xr-hb button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:9px;padding:6px 9px;cursor:pointer;font:inherit;font-size:12px}
+.xr-ctx{padding:7px 14px;background:rgba(79,70,229,.07);color:var(--brand);font-size:12px;font-weight:600;border-bottom:1px solid var(--line)}
+.xr-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.xr-m{max-width:88%;padding:10px 13px;border-radius:14px;font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.xr-m.bot{background:#f1f3fb;border-start-start-radius:4px;align-self:flex-start}
+.xr-m.user{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-start-end-radius:4px;align-self:flex-end}
+.xr-m .xr-bar{display:flex;align-items:center;gap:8px;margin-top:8px;padding-top:7px;border-top:1px dashed #d6dcee;font-size:11px;color:var(--mut)}
+.xr-m .xr-bar button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;cursor:pointer;font:inherit;font-size:11px;color:var(--ink)}
+.xr-m .xr-bar button:hover{border-color:var(--brand);color:var(--brand)}
+.xr-typing{display:inline-flex;gap:4px;padding:4px 2px}
+.xr-typing i{width:6px;height:6px;border-radius:50%;background:#a5b0d0;animation:xrbp 1s infinite}
+.xr-typing i:nth-child(2){animation-delay:.2s}.xr-typing i:nth-child(3){animation-delay:.4s}
+@keyframes xrbp{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.xr-chips{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;border-top:1px solid var(--line);flex:none}
+.xr-chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.xr-chips button:hover{border-color:var(--brand);color:var(--brand)}
+.xr-in{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);align-items:flex-end}
+.xr-in textarea{flex:1;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font:inherit;font-size:13.5px;resize:none;max-height:96px;line-height:1.5}
+.xr-in textarea:focus{outline:2px solid rgba(79,70,229,.3);border-color:var(--brand)}
+.xr-in button{border:0;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-radius:12px;width:42px;height:42px;cursor:pointer;font-size:17px;flex:none}
+.xr-in button:disabled{opacity:.5;cursor:default}
+.xr-ov{position:fixed;inset:0;background:rgba(15,27,61,.45);z-index:99;display:grid;place-items:center;padding:16px}
+.xr-cfm{background:#fff;border-radius:18px;padding:20px;max-width:420px;width:100%;box-shadow:0 24px 64px rgba(15,27,61,.3)}
+.xr-cfm b{font-size:15px}
+.xr-cfm-d{color:var(--mut);font-size:13px;margin:10px 0 16px;white-space:pre-wrap;max-height:200px;overflow-y:auto}
+.xr-cfm-b{display:flex;gap:8px}
+.xr-cfm-b .btn{flex:1}
+.xr-cfm-b .ghost{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:none}
+@media(max-width:520px){body{padding-bottom:96px}#xrBotFab{bottom:76px}#xrBotPanel{left:8px;bottom:146px;width:calc(100vw - 16px);height:min(calc(100dvh - 210px),560px)}}
+
 </style>
 </head>
 <body>
@@ -325,5 +371,87 @@ async function unlinkBanan(){await fetch('/api/banan/unlink',{method:'POST'});S.
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 addEventListener('hashchange',go);go();
 </script>
+
+<script>
+/* ================= مساعد المعلم (XR Bot) =================
+   Provider-agnostic: the frontend only talks to /api/ai/chat; the server
+   holds the key. Every reply is a DRAFT for review. Nothing is ever sent. */
+(function(){
+const SVG='<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="14" width="32" height="26" rx="8" fill="#fff" opacity=".95"/><rect x="14" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><rect x="27" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><path d="M18 33c2 2.4 10 2.4 12 0" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round"/><line x1="24" y1="14" x2="24" y2="8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="6" r="3" fill="#fff"/></svg>';
+const NAMES={today:'الرئيسية',live:'الحصة المباشرة',prep:'التحضير',certs:'الشهادات',msgs:'الرسائل',wabox:'رسائل أولياء الأمور',reports:'التقارير',bmirror:'تقارير بنان',teams:'Teams',banan:'بنان',settings:'الإعدادات',aitools:'أدوات الذكاء',notify:'الإشعارات',admin:'الإدارة',refer:'المراجعة',log:'سجل النشاط',login:'تسجيل الدخول'};
+const PRESETS=[
+ ['تحضير حصة','حضّر لي حصة ساينس: اقترح هيكل الحصة (تهيئة، عرض، نشاط تفاعلي، تقويم) مع توقيت تقريبي لكل جزء.'],
+ ['٣ أسئلة متدرجة','اكتب 3 أسئلة متدرجة الصعوبة (تذكّر، فهم، تطبيق) عن الدرس الذي أحدده، مع الإجابات النموذجية.'],
+ ['تبسيط مفهوم','اشرح هذا المفهوم العلمي بأبسط طريقة ممكنة لطالب ابتدائي، بمثال من الحياة اليومية: '],
+ ['مسودة رسالة ولي أمر','اكتب مسودة رسالة لولي أمر (English first ثم العربية، والتوقيع: مع تحياتي / أ / سيد جعفر / معلم الساينس) عن: '],
+ ['تلخيص نص','لخّص النص التالي في نقاط قصيرة واضحة: '],
+ ['أفكار نشاط صفّي','اقترح 3 أنشطة صفّية تفاعلية سريعة (5-10 دقائق) بدون تجهيزات مكلفة لدرس ساينس.']
+];
+let open=false, sending=false, msgs=[], lastPreset='';
+try{msgs=JSON.parse(localStorage.getItem('xr_bot_hist')||'[]').slice(-30)}catch(e){msgs=[]}
+function saveHist(){try{localStorage.setItem('xr_bot_hist',JSON.stringify(msgs.slice(-30)))}catch(e){}}
+function ctxNow(){const k=location.hash.slice(2)||'login';const c={screen:NAMES[k]||k};if(typeof S!=='undefined'&&S.bd&&S.bd.linked){if(S.bd.day)c.day=S.bd.day;if(S.bd.today&&S.bd.today.length)c.classes=S.bd.today.map(x=>x.n+'. '+x.name).join('، ')}return c}
+function el(t,c,h){const d=document.createElement(t);if(c)d.className=c;if(h!==undefined)d.innerHTML=h;return d}
+function fab(){const b=el('button','',SVG+'<span>المساعد</span><span class="xr-dot" title="جاهز"></span>');b.id='xrBotFab';b.setAttribute('aria-label','فتح مساعد المعلم');b.onclick=()=>openBot();document.body.appendChild(b)}
+function panel(){const p=el('div','');p.id='xrBotPanel';p.hidden=true;
+ p.innerHTML='<div class="xr-head"><div class="xr-av">'+SVG+'</div><div><b>مساعد المعلم</b><div class="xr-st" id="xrSt"><i></i>جاهز — كل الردود مسودات تراجعها</div></div><div class="xr-hb"><button id="xrNew" title="محادثة جديدة">جديد</button><button id="xrClose" title="إغلاق">✕</button></div></div>'
+ +'<div class="xr-ctx" id="xrCtx"></div><div class="xr-msgs" id="xrMsgs"></div>'
+ +'<div class="xr-chips" id="xrChips"></div>'
+ +'<div class="xr-in"><textarea id="xrTxt" rows="1" placeholder="اكتب طلبك… (Enter للإرسال)"></textarea><button id="xrSend" aria-label="إرسال">➤</button></div>';
+ document.body.appendChild(p);
+ PRESETS.forEach(pr=>{const b=el('button','',esc(pr[0]));b.onclick=()=>{const t=document.getElementById('xrTxt');lastPreset=pr[0];t.value=pr[1]+ctxHint();t.focus();autoH(t)};document.getElementById('xrChips').appendChild(b)});
+ document.getElementById('xrClose').onclick=closeBot;
+ document.getElementById('xrNew').onclick=()=>{msgs=[];saveHist();renderAll();intro()};
+ const t=document.getElementById('xrTxt');
+ t.addEventListener('input',()=>{autoH(t);try{localStorage.setItem('xr_bot_draft',t.value)}catch(e){}});
+ t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendBot()}});
+ document.getElementById('xrSend').onclick=sendBot;
+ try{const d=localStorage.getItem('xr_bot_draft');if(d)t.value=d;autoH(t)}catch(e){}
+}
+function ctxHint(){const c=ctxNow();return c.classes?'\n(حصص اليوم: '+c.classes+')':''}
+function autoH(t){t.style.height='auto';t.style.height=Math.min(96,t.scrollHeight)+'px'}
+function updCtx(){const c=ctxNow();document.getElementById('xrCtx').textContent='السياق: '+c.screen+(c.day?' • '+c.day:'')+(c.classes?' • '+c.classes.split('،').length+' حصص اليوم':'')}
+function openBot(prefill){const p=document.getElementById('xrBotPanel');if(!p)return;open=true;p.hidden=false;updCtx();if(!document.getElementById('xrMsgs').children.length){renderAll();intro()}
+ if(prefill){const t=document.getElementById('xrTxt');t.value=prefill;autoH(t);t.focus()}}
+function closeBot(){open=false;document.getElementById('xrBotPanel').hidden=true}
+function intro(){if(msgs.length)return;push('bot','أهلاً أ/ سيد 👋 أنا مساعدك في التحضير والصياغة والأفكار. أقدر أساعدك في: تحضير الحصص، أسئلة متدرجة، تبسيط المفاهيم، مسودات رسائل أولياء الأمور، وتلخيص النصوص.\n\nملاحظة مهمة: كل ما أكتبه مسودة تراجعها قبل الاستخدام — لا أرسل أي شيء لأحد، ولا أكتب في بنان.',true)}
+function push(role,text,skipSave){msgs.push({role:role==='bot'?'assistant':'user',content:text});if(!skipSave)saveHist();addBubble(role,text)}
+function renderAll(){const m=document.getElementById('xrMsgs');m.innerHTML='';msgs.forEach(x=>addBubble(x.role==='assistant'?'bot':'user',x.content))}
+function addBubble(role,text){const m=document.getElementById('xrMsgs');const b=el('div','xr-m '+role,esc(text));
+ if(role==='bot'){const bar=el('div','xr-bar');bar.appendChild(el('span','','📝 مسودة — راجع قبل الاستخدام'));
+  const cp=el('button','','نسخ');cp.onclick=()=>{copyText(text)};
+  bar.appendChild(cp);
+  if(lastPreset==='مسودة رسالة ولي أمر'){const wa=el('button','','نقل لشاشة الرسائل');wa.onclick=()=>xrConfirm({title:'نقل المسودة لشاشة رسائل أولياء الأمور',desc:'سيُنقل النص إلى مربع «فكرتك» في شاشة رسائل أولياء الأمور كمسودة فقط. لن يُرسل أي شيء لأحد تلقائياً — الإرسال قرارك أنت دائماً.',confirm:'نقل المسودة',onYes:()=>{S.watx=text;location.hash='#/wabox';closeBot();toast('نُقلت المسودة — راجعها هناك')}});bar.appendChild(wa)}
+  b.appendChild(bar)}
+ m.appendChild(b);m.scrollTop=m.scrollHeight}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('تم النسخ')).catch(()=>fallbackCopy(t))}else fallbackCopy(t)}
+function fallbackCopy(t){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('تم النسخ')}catch(e){toast('انسخ يدوياً')}a.remove()}
+function typing(){const m=document.getElementById('xrMsgs');const b=el('div','xr-m bot','<span class="xr-typing"><i></i><i></i><i></i></span>');b.id='xrTyping';m.appendChild(b);m.scrollTop=m.scrollHeight}
+function untype(){const t=document.getElementById('xrTyping');if(t)t.remove()}
+function fail(txt,retry){const m=document.getElementById('xrMsgs');const b=el('div','xr-m bot',esc(txt));if(retry){const bar=el('div','xr-bar');const r=el('button','','إعادة المحاولة');r.onclick=()=>{b.remove();sendBot(true)};bar.appendChild(r);b.appendChild(bar)}m.appendChild(b);m.scrollTop=m.scrollHeight}
+async function sendBot(isRetry){if(sending)return;const t=document.getElementById('xrTxt');const v=t.value.trim();if(!v)return;
+ sending=true;document.getElementById('xrSend').disabled=true;
+ if(!isRetry){push('user',v)};t.value='';autoH(t);try{localStorage.setItem('xr_bot_draft','')}catch(e){}
+ typing();
+ const hist=msgs.slice(-10).map(x=>({role:x.role,content:x.content}));
+ const ctrl=new AbortController();const to=setTimeout(()=>ctrl.abort(),45000);
+ try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist,context:ctxNow()}),signal:ctrl.signal});
+  clearTimeout(to);untype();
+  if(r.status===503){fail('المساعد غير مفعّل بعد — التفعيل جارٍ وسيخبرك أ/ سيد عند الجاهزية.')}
+  else if(r.status===429){fail('الخدمة مشغولة الآن، جرّب بعد دقيقة.',true)}
+  else if(!r.ok){fail('تعذّر الاتصال بالمساعد الآن.',true)}
+  else{const j=await r.json();if(j&&j.text){push('bot',j.text)}else fail('تعذّر الاتصال بالمساعد الآن.',true)}
+ }catch(e){clearTimeout(to);untype();fail(e.name==='AbortError'?'انتهت المهلة — الرد استغرق وقتاً طويلاً. جرّب مرة أخرى.':'تعذّر الاتصال بالمساعد الآن.',true)}
+ sending=false;document.getElementById('xrSend').disabled=false}
+/* طبقة تأكيد الإجراءات: أي إجراء حساس يُعرض للمراجعة قبل التنفيذ */
+window.xrConfirm=function(o){const ov=el('div','xr-ov');ov.innerHTML='<div class="xr-cfm" role="dialog" aria-modal="true"><b>'+esc(o.title)+'</b><div class="xr-cfm-d">'+esc(o.desc)+'</div><div class="xr-cfm-b"><button class="btn" id="xrYes">'+esc(o.confirm||'تأكيد')+'</button><button class="btn ghost" id="xrNo">إلغاء</button></div></div>';
+ ov.querySelector('#xrNo').onclick=()=>ov.remove();ov.querySelector('#xrYes').onclick=()=>{ov.remove();if(o.onYes)o.onYes()};ov.addEventListener('click',e=>{if(e.target===ov)ov.remove()});document.body.appendChild(ov)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)closeBot()});
+if(/[?&]bot=open/.test(location.search))setTimeout(()=>openBot(),300);
+window.addEventListener('xroller:open-ai-bot',e=>{openBot((e.detail&&e.detail.prompt)||'')});
+fab();panel();
+})();
+</script>
+
 </body>
 </html>

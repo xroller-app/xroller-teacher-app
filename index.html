@@ -1,23 +1,132 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>واجهة المعلم</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;background:#faf8f5;color:#3b2a2a}main{max-width:720px;margin:auto;padding:16px}
-h1{font-weight:500}nav{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}button{font:inherit;padding:8px 14px;border:1px solid #ddd;border-radius:8px;background:#fff;cursor:pointer}
-button.on{background:#6fa595;color:#fff}.card{background:#fff;border:1px solid #eee;border-radius:12px;padding:12px 16px;margin:8px 0}small{color:#777}.note{background:#f3eee8;padding:10px 14px;border-radius:10px;margin:10px 0}input{font:inherit;padding:8px;border:1px solid #ddd;border-radius:8px;width:90px}</style></head><body><main>
-<h1>واجهة المعلم</h1><div class="note">نسخة تجريبية ببيانات وهمية: لا تتصل بـ Teams أو بنان ولا ترسل شيئاً.</div>
-<nav id="nav"></nav><div id="view"></div></main>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>X Roller | منصة المعلم</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#0f1b3d;--mut:#6b7691;--line:#e6eaf3;--brand:#4f46e5;--brand2:#7c3aed;--ok:#10b981;--warn:#f59e0b;--bad:#ef4444;--sky:#0ea5e9;--r:18px;--sh:0 1px 2px rgba(15,27,61,.04),0 8px 24px rgba(15,27,61,.06)}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:"IBM Plex Sans Arabic","Noto Sans Arabic","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+.side{background:#0f1b3d;color:#cfd6ee;padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:18px;padding:4px 10px 18px}
+.logo i{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-style:normal}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:12px;color:#cfd6ee;text-decoration:none;font-weight:500}
+.nav a:hover{background:rgba(255,255,255,.07)}.nav a.on{background:linear-gradient(90deg,rgba(124,58,237,.9),rgba(79,70,229,.9));color:#fff}
+.me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.06)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,#0ea5e9,#4f46e5);flex:none}
+main{padding:28px 32px 90px;max-width:1180px;width:100%}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.2px}.sub{color:var(--mut);margin-top:2px}
+h2{font-size:17px;margin:0 0 12px;font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:0 6px 16px rgba(79,70,229,.3)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}.btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1.5fr 1fr}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
+.kpi{display:flex;gap:14px;align-items:center}.kpi .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center}
+.kpi b{font-size:26px;display:block;line-height:1.1}.kpi span{color:var(--mut);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.c-ok{background:#d1fae5;color:#047857}.c-warn{background:#fef3c7;color:#b45309}.c-bad{background:#fee2e2;color:#b91c1c}.c-mut{background:#eef1f8;color:#5b6786}.c-live{background:#fee2e2;color:#dc2626}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.4s infinite}@keyframes p{50%{opacity:.3}}
+.row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.time{min-width:92px;font-weight:600;color:var(--brand)}.grow{flex:1}
+.stu{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.s{border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:center;background:#fff}
+.s .av{width:42px;height:42px;font-size:15px}.s.late{background:#fffbeb;border-color:#fde68a}.s.abs{background:#fef2f2;border-color:#fecaca}
+.hand{color:var(--warn);font-size:12px;font-weight:600}
+.ring{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;margin:auto;background:conic-gradient(var(--ok) var(--p),#eef1f8 0)}
+.ring div{width:112px;height:112px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center;font-weight:700;font-size:26px;line-height:1.1}
+.ring small{display:block;font-size:12px;color:var(--mut);font-weight:500}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button{padding:8px 16px;border-radius:99px;background:#fff;border:1px solid var(--line);font-weight:600;font-size:14px}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bar{height:10px;border-radius:9px;background:#eef1f8;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--brand),var(--sky))}
+.msg{display:flex;gap:12px;padding:14px;border-radius:14px;cursor:pointer;border:1px solid transparent}.msg:hover,.msg.on{background:#f1f0ff;border-color:#ddd9ff}
+.bubble{background:#f4f6fb;border-radius:16px;padding:14px 16px;margin:10px 0}.bubble.me{background:#eef2ff;border:1px dashed #b9b5ff}
+.cert{border-radius:20px;padding:34px 28px;text-align:center;color:#3b2a0a;background:radial-gradient(circle at 20% 0,#fff7dd,#fff 55%),#fff;border:2px solid #e8c766;box-shadow:inset 0 0 0 8px #fff,inset 0 0 0 9px #e8c766,var(--sh)}
+.cert h3{font-size:24px;margin:6px 0;color:#8a5a00}.cert .n{font-size:28px;font-weight:700;margin:10px 0}
+input,select,textarea{font:inherit;padding:11px 14px;border:1px solid var(--line);border-radius:12px;width:100%;background:#fff;color:var(--ink)}input:focus,textarea:focus{outline:2px solid #c7c4ff;border-color:var(--brand)}
+label{display:block;font-weight:600;margin:12px 0 6px;font-size:14px}
+table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;font-size:13px;text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}td{padding:12px 8px;border-bottom:1px solid var(--line)}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;box-shadow:var(--sh);z-index:50}
+.note{display:flex;gap:10px;background:#eef2ff;color:#3730a3;border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:14px}
+.login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.hero{background:linear-gradient(150deg,#0f1b3d,#312e81 60%,#7c3aed);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:center;gap:22px}
+.hero h1{font-size:38px;line-height:1.25}.hero li{margin:8px 0;list-style:none;display:flex;gap:10px;color:#dfe3ff}
+.form{display:grid;place-items:center;padding:32px}.form>div{width:100%;max-width:380px}
+.tb{display:none}
+.msgg{grid-template-columns:1fr 1.4fr}
+@media(max-width:860px){.msgg{grid-template-columns:1fr!important}
+.app{grid-template-columns:1fr}.side{display:none}main{padding:18px 16px 100px}
+.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}h1{font-size:22px}
+.tb{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:40}
+.tb a{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mut);text-decoration:none;gap:2px;font-weight:500;min-width:56px}.tb a.on{color:var(--brand)}
+.login{grid-template-columns:1fr}.hero{padding:32px 24px}.hero h1{font-size:28px}.hero ul{display:none}
+.kpi b{font-size:22px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
 <script>
-const roster=[{n:'أحمد محمد',j:1},{n:'سارة خالد',j:2},{n:'عمر علي',j:7},{n:'ليان فهد',j:null},{n:'يوسف ناصر',j:3},{n:'نور سعد',j:9}];
-const classes=[['الثالث الابتدائي /1 ت','7:00 - 7:40'],['الرابع الابتدائي /2','9:00 - 9:35'],['الخامس الابتدائي /1','9:45 - 10:20']];
-const reports={parent:'تقرير ولي الأمر: حضور، تفاعل، نقاط الضعف، وكيفية العلاج.',teacher:'تقرير المعلم: يومي، أسبوعي، شهري، سنوي.',agent:'تقرير الوكيل: يومي أو أسبوعي حسب الطالب أو الفصل أو المرحلة.',counselor:'تقرير الموجه الطلابي: لكل طالب.'};
-const tabs={today:'اليوم',live:'الحصة',reports:'التقارير',admin:'الأدمن'};
-let tab='today',late=5,min=0,hands={},rep='parent';
-function render(){nav.innerHTML=Object.entries(tabs).map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="tab='${k}';render()">${v}</button>`).join('');
-let h='';
-if(tab==='today')h=classes.map((c,i)=>`<div class="card"><b>${i+1}. ${c[0]}</b><br><small>العلوم · ${c[1]}</small></div>`).join('');
-if(tab==='live'){const p=roster.filter(s=>s.j!==null&&s.j<=min),l=p.filter(s=>s.j>late).length;
-h=`<div class="card">دقائق التأخير <input type="number" value="${late}" onchange="late=+this.value;render()"> · الدقيقة ${[0,3,6,10].map(m=>`<button class="${m===min?'on':''}" onclick="min=${m};render()">${m}</button>`).join('')}</div>
-<div class="card">حاضر ${p.length-l} · متأخر ${l} · غائب ${roster.length-p.length}</div>`+roster.map(s=>{const here=s.j!==null&&s.j<=min;const st=!here?(min?'غائب':'لم يدخل'):s.j>late?`متأخر (${s.j} د)`:'حاضر';return `<div class="card">${s.n} <small>· ${st} · رفع الإيد ${hands[s.n]||0}</small></div>`}).join('')+`<button onclick="roster.filter(s=>s.j!==null&&s.j<=min).forEach((s,i)=>{if(i%2==0)hands[s.n]=(hands[s.n]||0)+1});render()">محاكاة رفع الأيدي</button>`}
-if(tab==='reports')h=`<nav>${Object.keys(reports).map(k=>`<button class="${k===rep?'on':''}" onclick="rep='${k}';render()">${{parent:'ولي الأمر',teacher:'المعلم',agent:'الوكيل',counselor:'الموجه'}[k]}</button>`).join('')}</nav><div class="card">${reports[rep]}</div><small>كل تقرير يجهز ثم توافق عليه قبل الإرسال.</small>`;
-if(tab==='admin')h='<div class="card">عدد المعلمين: حتى نحو 3000<br>الدخول: إيميل بنان + كلمة المرور مرة واحدة + رمز SMS<br>الإحالات: إلى الوكيل مع السبب<br>الأدمن يتحكم في المعلمين ولا يضيفهم.</div>';
-view.innerHTML=h}
-render();
-</script></body></html>
+const I={
+home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+live:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+chat:'<svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.3A8 8 0 1 1 21 12z"/></svg>',
+rep:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+cert:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>',
+ref:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+adm:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
+set:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.5a7 7 0 0 0-2.2 1.3l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.5a7 7 0 0 0 2.2-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/></svg>',
+chk:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
+info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>',
+users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 5a3.5 3.5 0 0 1 0 7M22 20c0-2.5-1.5-4.5-4-5.3"/></svg>',
+clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+hand:'<svg viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v5V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6 7-3 0-4.5-2-6-5l-1.5-3a1.5 1.5 0 0 1 2.5-1.5z"/></svg>'};
+const nav=[['today','اليوم','home'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['certs','الشهادات','cert'],['refer','الإحالات','ref'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
+const mob=['today','live','msgs','reports','settings'];
+const S={late:5,absent:15,min:0,hands:{},msg:0,rep:'parent',sent:false,phase:0};
+const roster=[['أحمد محمد',1],['سارة خالد',2],['عمر علي',7],['ليان فهد',null],['يوسف ناصر',3],['نور سعد',9],['مها عبدالله',1],['خالد سعيد',4]];
+const classes=[['الثالث الابتدائي /1 ت','7:00 - 7:40','ok','انتهت'],['الرابع الابتدائي /2','9:00 - 9:35','live','جارية'],['الخامس الابتدائي /1','9:45 - 10:20','mut','قادمة']];
+const msgs=[['ولي أمر سارة خالد','السلام عليكم، هل في واجب اليوم؟','وعليكم السلام ورحمة الله، نعم الواجب صفحة 42 من كتاب الساينس. شكراً لتواصلكم.'],['الطالب عمر علي','أستاذ، ما فهمت الدرس الأخير','يا بطل، راجع الشرائح ثم نشرحها مرة ثانية في الحصة القادمة بإذن الله.'],['ولي أمر يوسف ناصر','هل يوجد اختبار الأسبوع القادم؟','أهلاً بكم، نعم اختبار قصير يوم الخميس على الفصل الخامس.']];
+const reps={parent:['تقرير ولي الأمر','تفصيلي لكل طالب: الحضور، التفاعل، نقاط الضعف وطرق العلاج.'],teacher:['تقرير المعلم','يومي، أسبوعي، شهري وسنوي لفصولك.'],agent:['تقرير الوكيل','يومي أو أسبوعي حسب الطالب أو الفصل أو المرحلة أو كل المراحل.'],counselor:['تقرير الموجه الطلابي','ملخص لكل طالب للموجه.']};
+const teachers=[['سيد جعفر','الساينس (Science)','3 فصول','نشط'],['منى الحربي','الرياضيات','4 فصول','نشط'],['فهد القحطاني','اللغة العربية','2 فصول','نشط'],['ريم العتيبي','الإنجليزية','5 فصول','غير نشط']];
+const st=j=>{const m=S.min;if(j===null||j>m)return m===0?['لم يدخل','mut','']:[m>=S.absent?'غائب':'لم يدخل',m>=S.absent?'bad':'mut',m>=S.absent?'abs':''];return j>S.late?['متأخر '+j+' د','warn','late']:['حاضر','ok',''];};
+const h=(s)=>s;
+function shell(c){const cur=location.hash.slice(2)||'today';
+return `<div class="app"><aside class="side"><div class="logo"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><nav class="nav">${nav.map(n=>`<a href="#/${n[0]}" class="${cur===n[0]?'on':''}">${I[n[2]]}${n[1]}</a>`).join('')}</nav><div class="me"><div class="av">س</div><div><b style="color:#fff">أ. سيد جعفر</b><div style="font-size:12px">معلم الساينس</div></div></div></aside><main>${c}</main></div>
+<nav class="tb">${mob.map(k=>{const n=nav.find(x=>x[0]===k);return `<a href="#/${k}" class="${cur===k?'on':''}">${I[n[2]]}${n[1].replace('الحصة المباشرة','الحصة')}</a>`}).join('')}</nav>`}
+const head=(t,s,a='')=>`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div>${a}</div>`;
+const demo='<div class="note">'+I.info+'<div>نسخة تصميم ببيانات وهمية. لم يتم ربطها بـ Teams أو بنان، ولا يُرسل منها أي شيء.</div></div>';
+const V={
+login(){return `<div class="login"><section class="hero"><div class="logo" style="padding:0"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><h1>صفّك تحت السيطرة، وأنت تركّز على الشرح.</h1><ul><li>${I.chk}حضور وتأخير وغياب تلقائي بالدقيقة</li><li>${I.chk}تفاعل الطلاب ورفع الأيدي لحظة بلحظة</li><li>${I.chk}تقارير الأولياء والشهادات جاهزة بعد الحصة</li></ul></section>
+<section class="form"><div><h1 style="font-size:24px">تسجيل الدخول</h1><p class="sub">ادخل بحساب بنان الخاص بك</p><label>إيميل بنان</label><input placeholder="name@school.edu.sa" dir="ltr"><label>كلمة المرور</label><input type="password" placeholder="••••••••" dir="ltr"><div style="margin-top:20px"><a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="#/today">دخول</a></div><p class="sub" style="font-size:13px;margin-top:14px">تبقى مسجلاً على هذا الجهاز. كلمة المرور لا تُحفظ.</p></div></section></div>`},
+today(){return shell(`${head('صباح الخير، أ. سيد','الأحد، 3 حصص اليوم',`<a class="btn" href="#/live" style="text-decoration:none">${I.live}ابدأ الحصة المباشرة</a>`)}${demo}
+<div class="grid g4" style="margin-bottom:16px">${[['3','حصص اليوم','#eef2ff','#4f46e5','clock'],['86','طالب','#ecfdf5','#10b981','users'],['94%','نسبة الحضور','#fffbeb','#f59e0b','chk'],['3','رسائل جديدة','#fef2f2','#ef4444','chat']].map(k=>`<div class="card kpi"><div class="ic" style="background:${k[2]};color:${k[3]}">${I[k[4]]}</div><div><b>${k[0]}</b><span>${k[1]}</span></div></div>`).join('')}</div>
+<div class="grid g2"><div class="card"><h2>جدول اليوم</h2>${classes.map(c=>`<div class="row"><div class="time">${c[1]}</div><div class="grow"><b>${c[0]}</b><div class="sub">الساينس (Science)</div></div><span class="chip c-${c[2]==='live'?'live':c[2]}">${c[2]==='live'?'<i class="dot"></i>':''}${c[3]}</span></div>`).join('')}</div>
+<div class="card"><h2>تحتاج انتباهك</h2><div class="row"><div class="grow"><b>3 رسائل بانتظار ردك</b><div class="sub">ردود مقترحة جاهزة</div></div><a class="btn sm ghost" href="#/msgs" style="text-decoration:none">فتح</a></div><div class="row"><div class="grow"><b>تقارير الأولياء</b><div class="sub">تنتظر موافقتك بعد الحصة</div></div><a class="btn sm ghost" href="#/reports" style="text-decoration:none">مراجعة</a></div></div></div>`)},
+live(){const p=roster.filter(r=>r[1]!==null&&r[1]<=S.min),l=p.filter(r=>r[1]>S.late).length,ab=roster.filter(r=>st(r[1])[0]==='غائب').length,pct=Math.round((p.length/roster.length)*100);
+return shell(`${head('الرابع الابتدائي /2','الساينس (Science) · 9:00 - 9:35 · Microsoft Teams',`<span class="chip c-live"><i class="dot"></i>مباشر</span>`)}${demo}
+<div class="card" style="margin-bottom:16px"><b>محاكاة الزمن</b> <span class="sub">(في النسخة الحقيقية تأتي البيانات من Teams مباشرة)</span><div class="tabs" style="margin:12px 0 0">${[0,3,6,10,16].map(m=>`<button class="${S.min===m?'on':''}" onclick="S.min=${m};go()">الدقيقة ${m}</button>`).join('')}<button onclick="raise()">${I.hand.replace('<svg','<svg style="width:16px;height:16px;vertical-align:-3px"')} محاكاة رفع الأيدي</button></div></div>
+<div class="grid g2"><div class="card"><h2>الطلاب</h2><div class="stu">${roster.map(r=>{const x=st(r[1]);return `<div class="s ${x[2]}"><div class="av" style="background:hsl(${r[0].length*37},60%,50%)">${r[0][0]}</div><div><b>${r[0]}</b><div><span class="chip c-${x[1]}">${x[0]}</span> ${S.hands[r[0]]?`<span class="hand">✋ ${S.hands[r[0]]}</span>`:''}</div></div></div>`}).join('')}</div></div>
+<div class="card"><h2>ملخص الحصة</h2><div class="ring" style="--p:${pct}%"><div><span>${pct}%<small>حضور</small></span></div></div><div class="grid g3" style="margin-top:18px;text-align:center"><div><b style="color:var(--ok);font-size:22px">${p.length-l}</b><div class="sub">حاضر</div></div><div><b style="color:var(--warn);font-size:22px">${l}</b><div class="sub">متأخر</div></div><div><b style="color:var(--bad);font-size:22px">${ab}</b><div class="sub">غائب</div></div></div><p class="sub" style="margin-top:14px">التأخير بعد ${S.late} د، والغياب بعد ${S.absent} د (من الإعدادات).</p></div></div>`)},
+msgs(){const m=msgs[S.msg];return shell(`${head('الرسائل','طلاب وأولياء أمور · الردود المقترحة لا تُرسل إلا بموافقتك')}${demo}<div class="grid g2 msgg"><div class="card">${msgs.map((x,i)=>`<div class="msg ${S.msg===i?'on':''}" onclick="S.msg=${i};S.sent=false;go()"><div class="av">${x[0].slice(-9)[0]}</div><div class="grow"><b>${x[0]}</b><div class="sub">${x[1]}</div></div></div>`).join('')}</div>
+<div class="card"><b>${m[0]}</b><div class="bubble">${m[1]}</div><div class="sub">الرد المقترح</div><div class="bubble me">${m[2]}<br><span class="sub">مع تحياتي، أ / سيد جعفر، معلم الساينس</span></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" onclick="toast('في النسخة الحقيقية يُرسل هنا بعد موافقتك')">${I.chk}موافقة وإرسال</button><button class="btn ghost">تعديل</button></div></div></div>`)},
+reports(){const r=reps[S.rep];return shell(`${head('التقارير','تُجهَّز تلقائياً بعد كل حصة وتُراجعها قبل الإرسال')}${demo}<div class="tabs">${Object.entries(reps).map(([k,v])=>`<button class="${S.rep===k?'on':''}" onclick="S.rep='${k}';go()">${v[0]}</button>`).join('')}</div>
+<div class="grid g2"><div class="card"><h2>${r[0]}</h2><p class="sub">${r[1]}</p>${[['الحضور',94],['التفاعل',72],['إتقان المفاهيم',65],['الواجبات',88]].map(x=>`<div style="margin:16px 0"><div style="display:flex;justify-content:space-between"><b>${x[0]}</b><span>${x[1]}%</span></div><div class="bar"><i style="width:${x[1]}%"></i></div></div>`).join('')}</div>
+<div class="card"><h2>نقاط الضعف والعلاج</h2><div class="bubble"><b>الدورة المائية</b><div class="sub">فهم جزئي. العلاج: مراجعة المخطط وتمرين قصير.</div></div><div class="bubble"><b>أنواع التربة</b><div class="sub">يحتاج أمثلة عملية. العلاج: نشاط في الحصة القادمة.</div></div><button class="btn" style="margin-top:8px" onclick="toast('تجهيز التقرير للمعاينة فقط في هذه النسخة')">معاينة وإرسال</button></div></div>`)},
+certs(){return shell(`${head('شهادات التقدير','لأعلى الطلاب مشاركة في الحصة')}${demo}<div class="grid g3">${[['سارة خالد','12 مشاركة'],['أحمد محمد','10 مشاركات'],['يوسف ناصر','8 مشاركات']].map(x=>`<div class="cert"><div style="width:44px;height:44px;margin:0 auto;color:#b8860b">${I.cert||I.chk}</div><div>شهادة تقدير</div><div class="n">${x[0]}</div><div>لتميزه في المشاركة (${x[1]})</div><h3>أ / سيد جعفر</h3></div>`).join('')}</div><div style="margin-top:18px"><button class="btn" onclick="toast('الإرسال يتم بعد موافقتك فقط')">موافقة وإرسال للأولياء</button></div>`)},
+refer(){return shell(`${head('الإحالات','إحالة طالب إلى الوكيل مع السبب')}${demo}<div class="card" style="max-width:640px"><label>الطالب</label><select>${roster.map(r=>`<option>${r[0]}</option>`).join('')}</select><label>السبب</label><textarea rows="4" placeholder="اكتب سبب الإحالة"></textarea><div style="margin-top:16px"><button class="btn" onclick="toast('في النسخة الحقيقية تصل الإحالة إلى الوكيل')">إحالة إلى الوكيل</button></div></div>`)},
+admin(){return shell(`${head('لوحة الأدمن','إدارة المعلمين والإحصاءات',`<span class="chip c-mut">حتى نحو 3000 معلم</span>`)}${demo}<div class="grid g3" style="margin-bottom:16px">${[['1,284','معلم نشط'],['96%','حصص مرصودة'],['312','تقرير هذا الأسبوع']].map(k=>`<div class="card kpi"><div><b>${k[0]}</b><span>${k[1]}</span></div></div>`).join('')}</div><div class="card"><h2>المعلمون</h2><input placeholder="بحث عن معلم" style="max-width:320px;margin-bottom:10px"><div style="overflow:auto"><table><tr><th>الاسم</th><th>المادة</th><th>الفصول</th><th>الحالة</th></tr>${teachers.map(t=>`<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td>${t[2]}</td><td><span class="chip c-${t[3]==='نشط'?'ok':'mut'}">${t[3]}</span></td></tr>`).join('')}</table></div><p class="sub">الأدمن يتحكم في المعلمين ولا يضيفهم، فالدخول بحساب بنان.</p></div>`)},
+settings(){return shell(`${head('الإعدادات','تحكم في قواعد الحضور')}${demo}<div class="card" style="max-width:560px"><label>التأخير بعد (دقائق)</label><input type="number" value="${S.late}" onchange="S.late=+this.value;toast('تم الحفظ')"><label>الغياب بعد (دقائق)</label><input type="number" value="${S.absent}" onchange="S.absent=+this.value;toast('تم الحفظ')"><label>طريقة الدخول</label><select><option>إيميل بنان + كلمة المرور</option></select></div>`)}
+};
+let lastK='';function go(){const k=location.hash.slice(2)||'login';const y=scrollY;document.getElementById('root').innerHTML=(V[k]||V.login)();scrollTo(0,k===lastK?y:0);lastK=k}
+function raise(){roster.forEach((r,i)=>{if(r[1]!==null&&r[1]<=S.min&&i%2===0)S.hands[r[0]]=(S.hands[r[0]]||0)+1});go()}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+addEventListener('hashchange',go);go();
+</script>
+</body>
+</html>

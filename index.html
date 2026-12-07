@@ -412,7 +412,7 @@ function panel(){const p=el('div','');p.id='xrBotPanel';p.hidden=true;
  const t=document.getElementById('xrTxt');
  t.addEventListener('input',()=>{autoH(t);try{localStorage.setItem('xr_bot_draft',t.value)}catch(e){}});
  t.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendBot()}});
- document.getElementById('xrSend').onclick=sendBot;
+ document.getElementById('xrSend').onclick=()=>sendBot(false);
  try{const d=localStorage.getItem('xr_bot_draft');if(d)t.value=d;autoH(t)}catch(e){}
 }
 function ctxHint(){const c=ctxNow();return c.classes?'\n(حصص اليوم: '+c.classes+')':''}

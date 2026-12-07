@@ -44,6 +44,7 @@ function parseWeek(html) {
 async function data(u, p) {
   let s = sessions.get(u); if (!s || Date.now() - s.t > 600000) { const l = await login(u, p); if (!l) return null; s = { ...l, t: Date.now() }; sessions.set(u, s); }
   const home = parseHome((await (await follow(BASE + 'index.php', s.jar)).text()));
+  if (!home.name) { sessions.delete(u); return null; }
   let week = {}; try { week = parseWeek(await (await follow(BASE + 'Services/TimeTable/TeacherTimeTable.php', s.jar)).text()); } catch (e) {}
   return { ...home, week };
 }
@@ -73,5 +74,5 @@ http.createServer(async (req, res) => {
   } catch (e) { return json(res, 502, { error: 'banan' }); }
   const f = path.join(__dirname, url === '/' ? 'index.html' : path.normalize(url).replace(/^(\.\.[\/\\])+/, ''));
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }
-  fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; } res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.end(d); });
+  fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; } res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(d); });
 }).listen(PORT, () => console.log('listening', PORT));

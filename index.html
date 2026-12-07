@@ -455,7 +455,7 @@ async function sendBot(isRetry){if(sending)return;const t=document.getElementByI
   else if(r.status===503){fail('المساعد غير مفعّل بعد — التفعيل جارٍ وسيخبرك أ/ سيد عند الجاهزية.')}
   else if(r.status===429){fail('الخدمة مشغولة الآن، جرّب بعد دقيقة.',true)}
   else if(!r.ok){fail('تعذّر الاتصال بالمساعد الآن.',true)}
-  else{const j=await r.json();if(j&&j.text){push('bot',j.text)}else fail('تعذّر الاتصال بالمساعد الآن.',true)}
+  else{const j=await r.json();if(j&&j.text){push('bot',j.text);if(j.truncated){const mm=document.getElementById('xrMsgs');const nb=el('div','xr-m bot','⚠️ الرد طويل فاكتمل جزئياً — اضغط «أكمل الرد» للمتابعة.');const bar=el('div','xr-bar');const cb=el('button','','أكمل الرد');cb.onclick=()=>{nb.remove();const t=document.getElementById('xrTxt');t.value='أكمل من حيث توقفت من فضلك.';sendBot(false)};bar.appendChild(cb);nb.appendChild(bar);mm.appendChild(nb);mm.scrollTop=mm.scrollHeight}}else fail('تعذّر الاتصال بالمساعد الآن.',true)}
  }catch(e){fail('تعذّر الاتصال بالمساعد الآن.',true)}
  sending=false;document.getElementById('xrSend').disabled=false}
 /* طبقة تأكيد الإجراءات: أي إجراء حساس يُعرض للمراجعة قبل التنفيذ */

@@ -102,7 +102,7 @@ async function aiChat(msgs, ctx) {
   const key = process.env.GROQ_API_KEY; if (!key) return { err: 'nokey' };
   const sys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' + (ctx.day ? '، اليوم: ' + String(ctx.day).slice(0, 20) : '') + (ctx.classes ? '، حصص اليوم: ' + String(ctx.classes).slice(0, 200) : '') + '.' : '');
   try {
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 1400 }), signal: AbortSignal.timeout(40000) });
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 3000, reasoning_effort: 'low' }), signal: AbortSignal.timeout(40000) });
     if (r.status === 429) return { err: 'busy' };
     const j = await r.json().catch(() => null);
     const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
@@ -142,6 +142,9 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/teams/status') { const c = dec(cookie(req, 'tm')); return json(res, 200, c ? { linked: true, email: c.u } : { linked: false }); }
     if (url === '/api/teams/unlink' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `tm=; Max-Age=0; ${CK}` });
+    if (url === '/api/ai/health') {
+      return json(res, 200, { ok: !!process.env.GROQ_API_KEY, provider: 'groq', model: AI_MODEL });
+    }
     if (url === '/api/ai/chat' && req.method === 'POST') {
       if (aiLimited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'busy' });
       const b = await body(req);

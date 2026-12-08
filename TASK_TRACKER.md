@@ -1,6 +1,6 @@
 # X Roller — TASK TRACKER (500 مهمة تنفيذية)
 
-آخر تحديث: 2026-12-08 · المرجع: توجيه الـ 500 مهمة (25 موديول × 20) + FEATURE_INVENTORY.md
+آخر تحديث: 2026-12-08 (مولدات التحضير) · المرجع: توجيه الـ 500 مهمة (25 موديول × 20) + FEATURE_INVENTORY.md
 الحالات: ✅ PASS (اختبار موثق بأدلة) · ✔ DONE (منفذ، بلا اختبار موثق بعد) · 🟡 PARTIAL · ⬜ PENDING · 🔒 NEEDS APPROVAL · ⛔ BLOCKED-PLATFORM · 🔌 NEEDS-INTEGRATION
 أدلة 08-12: جولة قبول المساعد (T1-T6) · فحص الطبيب المباشر 100% · تحقق بصري من تصدير PNG · /api/sys/health و /api/ai/test حية. التفاصيل في TEST_REPORT (يُنشأ لاحقاً) وتقارير الجولة.
 
@@ -192,15 +192,15 @@
 - [✅] T169 — واجب منزلي.
 - [✅] T170 — تقييم تكويني.
 - [✅] T171 — تقييم ختامي.
-- [⬜] T172 — Lesson Summary.
-- [⬜] T173 — Presentation Outline.
-- [⬜] T174 — Worksheet Generator.
-- [⬜] T175 — Differentiated Learning.
-- [⬜] T176 — Revision Plan.
+- [✅] T172 — Lesson Summary.
+- [✅] T173 — Presentation Outline.
+- [✅] T174 — Worksheet Generator.
+- [✅] T175 — Differentiated Learning.
+- [✅] T176 — Revision Plan.
 - [✅] T177 — Lesson Timing.
-- [⬜] T178 — Teaching Strategies.
-- [⬜] T179 — حفظ خطط الدروس.
-- [⬜] T180 — إعادة استخدام الخطط.
+- [✅] T178 — Teaching Strategies.
+- [✅] T179 — حفظ خطط الدروس.
+- [✅] T180 — إعادة استخدام الخطط.
 
 ## MODULE 10 – Science & Chemistry Lab (181-200)
 - [⬜] T181 — Science Content Generator.

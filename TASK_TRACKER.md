@@ -9,8 +9,8 @@
 - [⬜] T002 — فصل Frontend وBackend بطريقة مناسبة.
 - [⬜] T003 — تنظيم Services وComponents وRoutes.
 - [✅] T004 — إدارة Environment Variables.
-- [✔] T005 — إدارة الأخطاء المركزية.
-- [✔] T006 — Logging آمن.
+- [✅] T005 — إدارة الأخطاء المركزية.
+- [✅] T006 — Logging آمن.
 - [⬜] T007 — API Versioning عند الحاجة.
 - [✅] T008 — Health Endpoints.
 - [✅] T009 — إدارة Sessions.
@@ -555,8 +555,8 @@
 - [⬜] T500 — Final Technical Documentation.
 
 ## الملخص
-- ✅: 63
-- ✔: 16
+- ✅: 64
+- ✔: 15
 - 🟡: 7
 - ⬜: 373
 - 🔒: 40

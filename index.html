@@ -441,7 +441,7 @@ const r4=x=>Math.round(x*10000)/10000;
 if(S.cvCat==='temp'){const c=S.cvFrom==='c'?v:S.cvFrom==='f'?(v-32)*5/9:v-273.15;const out=S.cvTo==='c'?c:S.cvTo==='f'?c*9/5+32:c+273.15;const un={c:'°C',f:'°F',k:'K'};S.cvOut=v+' '+un[S.cvFrom]+' = '+r4(out)+' '+un[S.cvTo]}
 else{const cat=LABCONV[S.cvCat];const val=v*cat.u[S.cvFrom][1]/cat.u[S.cvTo][1];S.cvOut=v+' '+cat.u[S.cvFrom][0]+' = '+r4(val)+' '+cat.u[S.cvTo][0]}
 go()}
-function molarParse(s){let i=0;
+function molarUnit(s){let i=0;
 function num(){let n='';while(i<s.length&&/[0-9]/.test(s[i])){n+=s[i];i++}return n?parseInt(n):0}
 function group(){const out={};while(i<s.length){const ch=s[i];
 if(ch==='('){i++;const g=group();if(!g)return null;if(s[i]!==')')return null;i++;const n=num()||1;for(const k in g)out[k]=(out[k]||0)+g[k]*n}
@@ -450,10 +450,11 @@ else if(/[A-Z]/.test(ch)){let sym=ch;i++;while(i<s.length&&/[a-z]/.test(s[i])){s
 else return null}
 return out}
 const g=group();if(!g||i!==s.length||!Object.keys(g).length)return null;return g}
+function molarParse(s){const parts=s.split(/[.·]/);if(parts.length===1)return molarUnit(s);const out={};for(const p of parts){const m=p.match(/^(\d+)([\s\S]*)$/);const n=m?parseInt(m[1]):1;const f=m?m[2]:p;if(!f)return null;const g=molarUnit(f);if(!g)return null;for(const k in g)out[k]=(out[k]||0)+g[k]*n}return Object.keys(out).length?out:null}
 function molarCalc(){const f=(S.mmF||'').trim();if(!f){S.mmOut='اكتب الصيغة أولاً — مثال H2O';go();return}
 const M={};PT.forEach(e=>{M[e[1]]={m:typeof e[4]==='number'?e[4]:parseFloat(String(e[4]).replace(/[()]/g,'')),ar:e[2]}});
 const comp=molarParse(f);
-if(!comp){S.mmOut='صيغة غير مفهومة — اكتبها مثل H2O أو Ca(OH)2 أو Fe2(SO4)3 بدون أرقام في البداية';go();return}
+if(!comp){S.mmOut='صيغة غير مفهومة — اكتبها مثل H2O أو Ca(OH)2 أو Fe2(SO4)3 أو CuSO4.5H2O للمرطبات';go();return}
 for(const k in comp)if(!M[k]){S.mmOut='رمز عنصر غير معروف: '+k;go();return}
 let tot=0;const lines=Object.keys(comp).map(k=>{const m=M[k].m*comp[k];tot+=m;return M[k].ar+' ('+k+') × '+comp[k]+' = '+(Math.round(m*1000)/1000)+' جم/مول'});
 S.mmOut=lines.join('\n')+'\n———\nالكتلة المولية الكلية: '+(Math.round(tot*1000)/1000)+' جم/مول (g/mol)';go()}
@@ -529,6 +530,7 @@ const d=(S.tplDesc||'').trim();if(!d){S.tplBusy=false;toast('اكتب وصفاً
 const tn=(TPLS.find(x=>x[0]===S.tplId)||TPLS[0])[1];
 try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:`اكتب محتوى قالب «${tn}» لمعلم ساينس بناءً على هذا الوصف: ${d}
 أعد JSON فقط بهذا الشكل: {"title":"عنوان قصير","sub":"الدرس أو الموضوع","body":"المحتوى — أسئلة أو نص، كل سطر مستقل، بالعربية مع المصطلح العلمي بالإنجليزية بين قوسين"}
+التزم بدقة بموضوع الوصف (التأخر شيء والغياب شيء آخر، والحضور غير الانصراف). إن كان خطاباً لولي أمر فاكتبه English أولاً ثم العربية بنبرة المعلم.
 لا ### ولا ** ولا | ولا --- ولا أي كلام خارج JSON.`}],context:{screen:'القوالب'}})});
 const j=await r.json();const txt=j.text||'';let o=null;
 try{o=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1))}catch(e){}
@@ -669,7 +671,7 @@ ${S.labBusy?`<div class="card"><div class="sub">⏳ يكتب المساعد ال
 ${S.labOut?`<div class="card"><b>${esc(S.labTitle||'أداة الساينس')}</b><div class="sub" style="margin-top:4px">📝 مسودة — راجع قبل الاستخدام</div><div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.labOut)}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="navigator.clipboard.writeText(S.labOut).then(()=>toast('نُسخت المسودة'))">نسخ</button><button class="btn sm ghost" onclick="S.labOut=null;go()">مسح</button></div></div>`:''}
 <div class="card"><b>محوّل الوحدات</b><div class="sub" style="margin:4px 0 10px">تحويل فوري داخل المتصفح — طول وكتلة وحجم ودرجة حرارة</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div><label>النوع</label><select onchange="S.cvCat=this.value;S.cvFrom=null;S.cvTo=null;S.cvOut=null;go()" style="min-width:110px">${Object.keys(LABCONV).map(c=>`<option value="${c}" ${S.cvCat===c?'selected':''}>${LABCONV[c].n}</option>`).join('')}</select></div><div><label>القيمة</label><input dir="ltr" style="width:110px" value="${esc(S.cvVal||'')}" oninput="S.cvVal=this.value" placeholder="1"></div><div><label>من</label><select onchange="S.cvFrom=this.value" style="min-width:110px">${opts(S.cvFrom)}</select></div><div><label>إلى</label><select onchange="S.cvTo=this.value" style="min-width:110px">${opts(S.cvTo)}</select></div><div><button class="btn sm" onclick="labConvert()">حوّل</button></div></div>${S.cvOut?`<div class="bubble" style="margin-top:12px"><b>${esc(S.cvOut)}</b></div>`:''}</div>
 <div class="card" style="margin-top:16px"><b>موازنة المعادلات الكيميائية</b><div class="sub" style="margin:4px 0 8px">اكتب المعادلة غير الموزونة — مثال: H2 + O2 = H2O أو CH4 + O2 = CO2 + H2O</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input dir="ltr" style="max-width:340px" value="${esc(S.balF||'')}" oninput="S.balF=this.value" placeholder="H2 + O2 = H2O"><button class="btn sm" onclick="balCalc()">وازن</button></div>${S.balOut?`<div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.balOut)}</div>`:''}</div>
-<div class="card" style="margin-top:16px"><b>حاسبة الكتلة المولية</b><div class="sub" style="margin:4px 0 8px">اكتب الصيغة الكيميائية — مثل H2O أو Ca(OH)2 أو Fe2(SO4)3 — والكتلة تُحسب من بيانات الجدول الدوري أعلاه</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input dir="ltr" style="max-width:220px" value="${esc(S.mmF||'')}" oninput="S.mmF=this.value" placeholder="H2O"><button class="btn sm" onclick="molarCalc()">احسب</button></div>${S.mmOut?`<div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.mmOut)}</div>`:''}</div>
+<div class="card" style="margin-top:16px"><b>حاسبة الكتلة المولية</b><div class="sub" style="margin:4px 0 8px">اكتب الصيغة الكيميائية — مثل H2O أو Ca(OH)2 أو Fe2(SO4)3 أو CuSO4.5H2O — والكتلة تُحسب من بيانات الجدول الدوري أعلاه</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input dir="ltr" style="max-width:220px" value="${esc(S.mmF||'')}" oninput="S.mmF=this.value" placeholder="H2O"><button class="btn sm" onclick="molarCalc()">احسب</button></div>${S.mmOut?`<div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.mmOut)}</div>`:''}</div>
 <div class="card" style="margin-top:16px"><b>الجدول الدوري التفاعلي</b><div class="sub" style="margin:4px 0 10px">118 عنصراً — اضغط أي عنصر لعرض بطاقته</div>
 <div dir="ltr" style="overflow-x:auto;padding-bottom:6px"><div style="display:grid;grid-template-columns:repeat(18,minmax(48px,1fr));gap:3px;min-width:900px">
 <div style="grid-column:3;grid-row:6;background:#eef1f8;border-radius:6px;padding:3px;text-align:center;font-size:10px;color:#5b6786;display:flex;align-items:center;justify-content:center">57-71</div>
@@ -715,7 +717,7 @@ function waGen(){const t=(S.watx||'').trim();if(!t){toast('اكتب فكرتك �
 async function unlinkBanan(){await fetch('/api/banan/unlink',{method:'POST'});S.bd=undefined;go();toast('تم الفصل')}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 window.__xrErrs=[];addEventListener('error',e=>{try{__xrErrs.push({m:String(e.message||'').slice(0,160),t:new Date().toLocaleTimeString('en-GB')});if(__xrErrs.length>20)__xrErrs.shift()}catch(x){}});
-window.__xrFailedReqs=[];{const of=window.fetch.bind(window);window.fetch=(...a)=>of(...a).then(r=>{if(!r.ok&&String(a[0]).startsWith('/')){__xrFailedReqs.unshift({u:String(a[0]).slice(0,60),st:r.status,t:new Date().toLocaleTimeString('en-GB')});if(__xrFailedReqs.length>20)__xrFailedReqs.pop()}return r}).catch(e=>{if(String(a[0]).startsWith('/')){__xrFailedReqs.unshift({u:String(a[0]).slice(0,60),st:'network',t:new Date().toLocaleTimeString('en-GB')});if(__xrFailedReqs.length>20)__xrFailedReqs.pop()}throw e})}
+window.__xrFailedReqs=[];{const of=window.fetch.bind(window);window.fetch=(...a)=>of(...a).then(r=>{if(!r.ok&&String(a[0]).startsWith('/api/')){__xrFailedReqs.unshift({u:String(a[0]).slice(0,60),st:r.status,t:new Date().toLocaleTimeString('en-GB')});if(__xrFailedReqs.length>20)__xrFailedReqs.pop()}return r}).catch(e=>{if(String(a[0]).startsWith('/api/')){__xrFailedReqs.unshift({u:String(a[0]).slice(0,60),st:'network',t:new Date().toLocaleTimeString('en-GB')});if(__xrFailedReqs.length>20)__xrFailedReqs.pop()}throw e})}
 addEventListener('hashchange',go);go();
 </script>
 

@@ -17,6 +17,14 @@ async function req(url, jar, opt = {}) {
 }
 async function follow(url, jar, opt) { let r = await req(url, jar, opt); for (let i = 0; i < 5 && r.status >= 300 && r.status < 400; i++) { r = await req(new URL(r.headers.get('location'), url).href, jar); } return r; }
 const sessions = new Map();
+
+// --- Demo accounts (approved demo-login mode): fake data only, isolated from Banan, reversible. Salted SHA-256 hashes only; plaintext passwords live only in the owner's vault.
+const DEMO = {
+  'demo.teacher1@xroller.app': { name: 'حساب تجريبي ١', salt: '8133f37bf0575bcd47b39030c6300bf6', hash: 'f916eb5ac384b945b7d10d7f07cac07d83377bc850b68496c6a7be06e36c90ac' },
+  'demo.teacher2@xroller.app': { name: 'حساب تجريبي ٢', salt: 'e78a143b708ad29cd51b3bae4b2250b6', hash: '025dd345d23a61edabdf1d46d2a00c4fe440f8b17bf0d2e13a21ac5e9aeab170' },
+  'demo.qa@xroller.app': { name: 'حساب QA التجريبي', salt: '7d61656af70afa1e8909b91c9138bedf', hash: 'e7e26198d04f6fd8b709a040e3877b56d76e08d1bb4668c18313abf3b31f3e5e' },
+};
+const demoHash = (salt, pw) => crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
 async function login(u, p) {
   const jar = {}; await follow(BASE + 'login.php', jar);
   await follow(BASE + 'CheckUsers.php', jar, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ usermail: u, 'login-password': p }).toString() });
@@ -148,6 +156,17 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/teams/status') { const c = dec(cookie(req, 'tm')); return json(res, 200, c ? { linked: true, email: c.u } : { linked: false }); }
     if (url === '/api/teams/unlink' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `tm=; Max-Age=0; ${CK}` });
+    if (url === '/api/demo/login' && req.method === 'POST') {
+      if (limited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'many' });
+      const { email, password } = await body(req); if (!email || !password) return json(res, 400, { error: 'missing' });
+      const a = DEMO[String(email).trim().toLowerCase()];
+      const h = a ? demoHash(a.salt, String(password)) : crypto.createHash('sha256').update('x').digest('hex');
+      if (!a || h !== a.hash) return json(res, 401, { error: 'bad' });
+      logEv(String(email).trim(), 'دخول تجريبي (وضع وهمي)');
+      return json(res, 200, { ok: true, name: a.name }, { 'Set-Cookie': `dm=${enc({ u: String(email).trim().toLowerCase(), name: a.name, demo: true })}; Max-Age=28800; ${CK}` });
+    }
+    if (url === '/api/demo/status') { const c = dec(cookie(req, 'dm')); return json(res, 200, c && c.demo ? { demo: true, name: c.name } : { demo: false }); }
+    if (url === '/api/demo/logout' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `dm=; Max-Age=0; ${CK}` });
     const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
     if (url === '/api/sys/health') {
       const m = process.memoryUsage();

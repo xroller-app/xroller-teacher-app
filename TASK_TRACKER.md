@@ -247,7 +247,7 @@
 - [⬜] T220 — Question Performance Analytics. (يحتاج بيانات أداء طلاب من بنان — بانتظار الربط)
 
 ## MODULE 12 – Gamification & Interactive Learning (221-240)
-- [⬜] T221 — نظام نقاط.
+- [✅] T221 — نظام نقاط. (08-12: نقاط وسلاسل في لعبة الاختبار السريع #/play — نطاق تجريبي محلي بالجلسة؛ نظام نقاط دائم لكل طالب ينتظر بنان + حسابات الطلاب)
 - [⬜] T222 — شارات.
 - [⬜] T223 — مستويات.
 - [⬜] T224 — تحديات.
@@ -258,11 +258,11 @@
 - [⬜] T229 — Classroom Competitions.
 - [⬜] T230 — Team Challenges.
 - [⬜] T231 — Progress Rewards.
-- [⬜] T232 — Quiz Games.
+- [✅] T232 — Quiz Games. (08-12: لعبة الاختبار السريع من بنك الأسئلة بنقاط وسلسلة — مختبر لايف)
 - [⬜] T233 — Kahoot-inspired activities.
 - [⬜] T234 — Padlet-inspired collaboration.
-- [⬜] T235 — Flashcard Games.
-- [⬜] T236 — Science Riddles.
+- [✅] T235 — Flashcard Games. (08-12: بطاقات تعليمية تُقلب من بنك الأسئلة — مختبر لايف)
+- [✅] T236 — Science Riddles. (08-12: لغز الساينس بتوليد AI وكشف الجواب — مختبر لايف)
 - [⬜] T237 — Interactive Polls.
 - [⬜] T238 — Student Participation.
 - [⬜] T239 — Achievement History.
@@ -562,9 +562,9 @@
 - [✅] T505 — شاشة «متابعة المهام» داخل الموقع: كل مهام الـ tracker بحالاتها الحقيقية مجمعة بالموديول مع فلاتر. (متحقق لايف 08-12: /api/tasks + الشاشة تعمل بفلاترها)
 
 ## الملخص
-- ✅: 126
+- ✅: 130
 - ✔: 13
 - 🟡: 9
-- ⬜: 317
+- ⬜: 313
 - 🔒: 40
 - الإجمالي: 505

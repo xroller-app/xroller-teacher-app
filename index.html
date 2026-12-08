@@ -545,10 +545,12 @@ else toast('لم يرد المساعد — جرّب ثانية')
 S.tplBusy=false;go()}
 
 // --- بنك الأسئلة (T201) — يُحفظ محلياً على جهاز المعلم + تصدير/استيراد JSON
-function bankLoad(){try{S.bank=JSON.parse(localStorage.getItem('xr_bank')||'[]')}catch(e){S.bank=[]}}
+function bankFixOpts(t){return String(t||'').split('\n').map(l=>{const m=l.match(/^\s*([\u0623-\u064A]\u0640?)\s+([\u0623-\u064A]\u0640?)([).])\s*(.*)$/);return m?(m[1]+') '+m[4]):l}).join('\n')}
+function bankLoad(){try{S.bank=JSON.parse(localStorage.getItem('xr_bank')||'[]')}catch(e){S.bank=[]}
+let dirty=false;(S.bank||[]).forEach(x=>{['q','choices','ans'].forEach(k=>{if(x[k]){const f=bankFixOpts(x[k]);if(f!==x[k]){x[k]=f;dirty=true}}})});if(dirty)bankSave()}
 function bankSave(){try{localStorage.setItem('xr_bank',JSON.stringify(S.bank||[]))}catch(e){}}
 function bankAdd(){const q=(S.bQ||'').trim();if(!q){toast('اكتب نص السؤال أولاً');return}
-bankLoad();S.bank.unshift({q:q,type:S.bType||'اختيار من متعدد',grade:S.bGrade||'',unit:(S.bUnit||'').trim(),lesson:(S.bLesson||'').trim(),diff:S.bDiff||'متوسط',ans:(S.bAns||'').trim(),choices:(S.bChoices||'').trim(),d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});
+bankLoad();q=bankFixOpts(q);S.bChoices=bankFixOpts(S.bChoices||'');S.bank.unshift({q:q,type:S.bType||'اختيار من متعدد',grade:S.bGrade||'',unit:(S.bUnit||'').trim(),lesson:(S.bLesson||'').trim(),diff:S.bDiff||'متوسط',ans:(S.bAns||'').trim(),choices:(S.bChoices||'').trim(),d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});
 S.bQ='';S.bAns='';S.bChoices='';bankSave();go();toast('أُضيف السؤال إلى البنك')}
 function bankDel(i){bankLoad();const x=S.bank[i];if(!x)return;if(S.bankDelConfirm!==i){S.bankDelConfirm=i;go();return}S.bankDelConfirm=-1;S.bank.splice(i,1);bankSave();go();toast('حُذف السؤال')}
 function bankExport(){bankLoad();if(!S.bank.length){toast('البنك فارغ');return}const a=document.createElement('a');a.download='بنك-الأسئلة.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S.bank,null,1));a.click();toast('تم تنزيل نسخة من بنك الأسئلة')}
@@ -574,7 +576,7 @@ function bankImportDraft(){const t=(S.bankDraft||'').trim();if(!t)return;
 const parts=t.split(/\n(?=\s*(?:\d+[\).:،-]|س\d+[:：]))/);let added=0;bankLoad();
 parts.forEach(pt=>{const m=pt.match(/^\s*(?:\d+[\).:،-]|س\d+[:：])\s*([\s\S]*)/);if(!m)return;
 let body=m[1].trim();let ans='';const am=body.match(/\n\s*الإجابة[:：]\s*([\s\S]*)/);if(am){ans=am[1].trim();body=body.slice(0,am.index).trim()}
-if(body.length<3)return;S.bank.unshift({q:body,type:'عام',grade:S.bAIGrade||'',unit:(S.bAIUnit||'').trim(),lesson:(S.bAILesson||'').trim(),diff:'متوسط',ans:ans,choices:'',d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});added++});
+if(body.length<3)return;body=bankFixOpts(body);ans=bankFixOpts(ans);S.bank.unshift({q:body,type:'عام',grade:S.bAIGrade||'',unit:(S.bAIUnit||'').trim(),lesson:(S.bAILesson||'').trim(),diff:'متوسط',ans:ans,choices:'',d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});added++});
 bankSave();S.bankDraft=null;go();toast(added?('أُضيفت '+added+' أسئلة من المسودة — راجعها وعدّل أنواعها'):'لم تُقرأ أسئلة مرقمة — عدّل المسودة أو أضف يدوياً')}
 
 function playFlash(){bankLoad();if(!S.bank.length){toast('أضف أسئلة إلى البنك أولاً');return}S.pf=S.bank[Math.floor(Math.random()*S.bank.length)];S.pfFlip=false;go()}
@@ -972,4 +974,4 @@ fab();panel();
 </script>
 
 </body>
-                                                                                                                                                                                                                                                                                                                </html>
+   </html>

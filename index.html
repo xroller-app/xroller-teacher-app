@@ -457,6 +457,41 @@ if(!comp){S.mmOut='صيغة غير مفهومة — اكتبها مثل H2O أو
 for(const k in comp)if(!M[k]){S.mmOut='رمز عنصر غير معروف: '+k;go();return}
 let tot=0;const lines=Object.keys(comp).map(k=>{const m=M[k].m*comp[k];tot+=m;return M[k].ar+' ('+k+') × '+comp[k]+' = '+(Math.round(m*1000)/1000)+' جم/مول'});
 S.mmOut=lines.join('\n')+'\n———\nالكتلة المولية الكلية: '+(Math.round(tot*1000)/1000)+' جم/مول (g/mol)';go()}
+function bGcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=a%b;a=b;b=t}return a||1}
+function bRed(f){const g=bGcd(f[0],f[1]);const s=f[1]<0?-1:1;return[s*f[0]/g,s*f[1]/g]}
+function bMul(a,b){return bRed([a[0]*b[0],a[1]*b[1]])}
+function bSub(a,b){return bRed([a[0]*b[1]-b[0]*a[1],a[1]*b[1]])}
+function balCalc(){const f=(S.balF||'').trim();if(!f){S.balOut='اكتب المعادلة أولاً — مثال H2 + O2 = H2O';go();return}
+const SYM={};PT.forEach(e=>{SYM[e[1]]=e[2]});
+const sides=f.split(/→|->|⟶|=/);if(sides.length!==2){S.balOut='اكتب المعادلة بصيغة: متفاعلات = نواتج (مثال: H2 + O2 = H2O)';go();return}
+const side=s=>s.split('+').map(x=>x.trim()).filter(Boolean);
+const R=side(sides[0]),P=side(sides[1]);if(!R.length||!P.length){S.balOut='اكتب متفاعلاً واحداً وناتجاً واحداً على الأقل';go();return}
+const comps=[...R,...P];const F=comps.map(molarParse);
+if(F.some(x=>!x)){S.balOut='صيغة غير مفهومة في أحد المركبات — اكتبها مثل H2O أو Ca(OH)2';go();return}
+for(const fm of F)for(const k in fm)if(!SYM[k]){S.balOut='رمز عنصر غير معروف: '+k;go();return}
+const els=[...new Set(F.flatMap(x=>Object.keys(x)))];
+const n=comps.length;
+const A=els.map(e=>comps.map((c,j)=>((F[j][e]||0)*(j<R.length?1:-1))));
+const M=A.map(r=>r.map(v=>[v,1]));
+let lead=0;const piv=[];
+for(let r=0;r<M.length&&lead<n;r++){let i=r;while(i<M.length&&M[i][lead][0]===0)i++;if(i===M.length){lead++;r--;continue}
+const tmp=M[r];M[r]=M[i];M[i]=tmp;
+const p=M[r][lead];M[r]=M[r].map(c=>bMul(c,[p[1],p[0]]));
+for(let j=0;j<M.length;j++){if(j!==r&&M[j][lead][0]!==0){const fc=M[j][lead].slice();M[j]=M[j].map((c,k)=>bSub(c,bMul(fc,M[r][k])))}}
+piv.push(lead);lead++}
+const free=[...Array(n).keys()].filter(c=>!piv.includes(c));
+if(free.length!==1||free[0]!==n-1){S.balOut='تعذّرت موازنة هذه المعادلة — راجع الصيغ وتأكد أن الموازنة ممكنة';go();return}
+const x=Array.from({length:n},()=>[0,1]);x[n-1]=[1,1];
+for(let r=piv.length-1;r>=0;r--){const pc=piv[r];let acc=[0,1];for(let j=pc+1;j<n;j++)acc=bSub(acc,bMul(M[r][j],x[j]));x[pc]=acc}
+const L=x.reduce((a,c)=>a*c[1]/bGcd(a,c[1]),1);
+let ints=x.map(c=>c[0]*(L/c[1]));
+const g=ints.reduce((a,b)=>bGcd(a,b));ints=ints.map(v=>v/g);
+if(ints.some(v=>v<=0||!Number.isFinite(v))){S.balOut='تعذّرت موازنة هذه المعادلة — راجع الصيغ وتأكد أن الموازنة ممكنة';go();return}
+const fmt=(c,comp)=>(c===1?'':c)+comp;
+const left=R.map((c,i)=>fmt(ints[i],c)).join(' + ');
+const right=P.map((c,i)=>fmt(ints[R.length+i],c)).join(' + ');
+const check=els.map(e=>{let l=0,rr=0;comps.forEach((c,j)=>{if(j<R.length)l+=ints[j]*(F[j][e]||0);else rr+=ints[j]*(F[j][e]||0)});return e+': '+l+' = '+rr}).join(' · ');
+S.balOut='المعادلة الموزونة:\n'+left+' = '+right+'\n\nالتحقق من الذرات:\n'+check;go()}
 const V={
 login(){return `<div class="login"><section class="hero"><div class="logo" style="padding:0"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><h1>صفّك تحت السيطرة، وأنت تركّز على الشرح.</h1><ul><li>${I.chk}حضور وتأخير وغياب تلقائي بالدقيقة</li><li>${I.chk}تفاعل الطلاب ورفع الأيدي لحظة بلحظة</li><li>${I.chk}تقارير الأولياء والشهادات جاهزة بعد الحصة</li></ul></section>
 <section class="form"><div><h1 style="font-size:24px">تسجيل الدخول</h1><p class="sub">ادخل بحساب بنان الخاص بك</p><label>إيميل بنان</label><input placeholder="name@school.edu.sa" dir="ltr"><label>كلمة المرور</label><input type="password" placeholder="••••••••" dir="ltr"><div style="margin-top:20px"><a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="#/today">دخول</a></div><p class="sub" style="font-size:13px;margin-top:14px">تبقى مسجلاً على هذا الجهاز. كلمة المرور لا تُحفظ.</p></div></section></div>`},
@@ -572,6 +607,7 @@ return shell(`${head('مختبر الساينس','أدوات ذكية للساي
 ${S.labBusy?`<div class="card"><div class="sub">⏳ يكتب المساعد الآن… (قد تستغرق الكتابة حتى دقيقة)</div></div>`:''}
 ${S.labOut?`<div class="card"><b>${esc(S.labTitle||'أداة الساينس')}</b><div class="sub" style="margin-top:4px">📝 مسودة — راجع قبل الاستخدام</div><div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.labOut)}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="navigator.clipboard.writeText(S.labOut).then(()=>toast('نُسخت المسودة'))">نسخ</button><button class="btn sm ghost" onclick="S.labOut=null;go()">مسح</button></div></div>`:''}
 <div class="card"><b>محوّل الوحدات</b><div class="sub" style="margin:4px 0 10px">تحويل فوري داخل المتصفح — طول وكتلة وحجم ودرجة حرارة</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div><label>النوع</label><select onchange="S.cvCat=this.value;S.cvFrom=null;S.cvTo=null;S.cvOut=null;go()" style="min-width:110px">${Object.keys(LABCONV).map(c=>`<option value="${c}" ${S.cvCat===c?'selected':''}>${LABCONV[c].n}</option>`).join('')}</select></div><div><label>القيمة</label><input dir="ltr" style="width:110px" value="${esc(S.cvVal||'')}" oninput="S.cvVal=this.value" placeholder="1"></div><div><label>من</label><select onchange="S.cvFrom=this.value" style="min-width:110px">${opts(S.cvFrom)}</select></div><div><label>إلى</label><select onchange="S.cvTo=this.value" style="min-width:110px">${opts(S.cvTo)}</select></div><div><button class="btn sm" onclick="labConvert()">حوّل</button></div></div>${S.cvOut?`<div class="bubble" style="margin-top:12px"><b>${esc(S.cvOut)}</b></div>`:''}</div>
+<div class="card" style="margin-top:16px"><b>موازنة المعادلات الكيميائية</b><div class="sub" style="margin:4px 0 8px">اكتب المعادلة غير الموزونة — مثال: H2 + O2 = H2O أو CH4 + O2 = CO2 + H2O</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input dir="ltr" style="max-width:340px" value="${esc(S.balF||'')}" oninput="S.balF=this.value" placeholder="H2 + O2 = H2O"><button class="btn sm" onclick="balCalc()">وازن</button></div>${S.balOut?`<div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.balOut)}</div>`:''}</div>
 <div class="card" style="margin-top:16px"><b>حاسبة الكتلة المولية</b><div class="sub" style="margin:4px 0 8px">اكتب الصيغة الكيميائية — مثل H2O أو Ca(OH)2 أو Fe2(SO4)3 — والكتلة تُحسب من بيانات الجدول الدوري أعلاه</div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input dir="ltr" style="max-width:220px" value="${esc(S.mmF||'')}" oninput="S.mmF=this.value" placeholder="H2O"><button class="btn sm" onclick="molarCalc()">احسب</button></div>${S.mmOut?`<div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.mmOut)}</div>`:''}</div>
 <div class="card" style="margin-top:16px"><b>الجدول الدوري التفاعلي</b><div class="sub" style="margin:4px 0 10px">118 عنصراً — اضغط أي عنصر لعرض بطاقته</div>
 <div dir="ltr" style="overflow-x:auto;padding-bottom:6px"><div style="display:grid;grid-template-columns:repeat(18,minmax(48px,1fr));gap:3px;min-width:900px">

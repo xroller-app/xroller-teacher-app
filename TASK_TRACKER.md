@@ -156,12 +156,12 @@
 - [✔] T137 — عرض حالة الاتصال.
 - [✔] T138 — معالجة الرد الفارغ.
 - [✔] T139 — حماية من تكرار الطلبات.
-- [⬜] T140 — AI Usage Monitoring.
+- [✅] T140 — AI Usage Monitoring.
 
 ## MODULE 08 – System Doctor (141-160)
 - [✅] T141 — System Overview.
 - [✅] T142 — Server Health.
-- [⬜] T143 — Database Health.
+- [✅] T143 — Database Health.
 - [✅] T144 — AI Health.
 - [✅] T145 — Gemini Connectivity. (يُنفَّذ عبر Groq — Gemini API مرفوض لهذا الحساب، موثق ⛔)
 - [✔] T146 — API Health.
@@ -555,9 +555,9 @@
 - [⬜] T500 — Final Technical Documentation.
 
 ## الملخص
-- ✅: 23
+- ✅: 25
 - ✔: 35
 - 🟡: 12
-- ⬜: 390
+- ⬜: 388
 - 🔒: 40
 - الإجمالي: 500

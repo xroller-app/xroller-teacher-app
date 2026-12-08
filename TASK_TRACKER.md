@@ -169,12 +169,12 @@
 - [✅] T148 — Integration Health.
 - [✅] T149 — Response Time.
 - [✔] T150 — Error Logs.
-- [⬜] T151 — Failed Requests.
+- [✅] T151 — Failed Requests.
 - [✅] T152 — Uptime عند توفر بيانات موثوقة.
-- [⬜] T153 — Diagnostic History.
-- [⬜] T154 — Performance Monitoring.
-- [⬜] T155 — Database Integrity.
-- [⬜] T156 — Backup Status.
+- [✅] T153 — Diagnostic History.
+- [✅] T154 — Performance Monitoring.
+- [✅] T155 — Database Integrity.
+- [✅] T156 — Backup Status.
 - [✔] T157 — Security Checks.
 - [✅] T158 — AI Diagnostics.
 - [⬜] T159 — Error Classification.
@@ -555,9 +555,9 @@
 - [⬜] T500 — Final Technical Documentation.
 
 ## الملخص
-- ✅: 30
+- ✅: 35
 - ✔: 35
 - 🟡: 12
-- ⬜: 383
+- ⬜: 378
 - 🔒: 40
 - الإجمالي: 500

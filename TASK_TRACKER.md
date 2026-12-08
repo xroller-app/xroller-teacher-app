@@ -270,7 +270,7 @@
 
 ## MODULE 13 – Certificates Studio (241-260)
 - [✅] T241 — مكتبة شهادات.
-- [✔] T242 — 3D Certificate Engine.
+- [✅] T242 — 3D Certificate Engine.
 - [✅] T243 — تصميمات عربية.
 - [✅] T244 — تصميمات إنجليزية.
 - [✅] T245 — قوالب متعددة.
@@ -555,8 +555,8 @@
 - [⬜] T500 — Final Technical Documentation.
 
 ## الملخص
-- ✅: 62
-- ✔: 17
+- ✅: 63
+- ✔: 16
 - 🟡: 7
 - ⬜: 373
 - 🔒: 40

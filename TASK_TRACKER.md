@@ -206,7 +206,7 @@
 - [✅] T181 — Science Content Generator.
 - [✅] T182 — Chemistry Explanation Assistant.
 - [✅] T183 — Periodic Table Tools.
-- [⬜] T184 — Equation Balancer.
+- [✅] T184 — Equation Balancer.
 - [✅] T185 — Chemical Formula Assistant.
 - [✅] T186 — Unit Conversion.
 - [✅] T187 — Scientific Definitions.

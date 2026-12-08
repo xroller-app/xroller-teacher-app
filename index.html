@@ -178,6 +178,7 @@ cert:'<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 
 ref:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
 adm:'<svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>',
 set:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.3l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2.2-1.3L14 3h-4l-.4 2.5a7 7 0 0 0-2.2 1.3l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .9.1 1.3l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2.2 1.3L10 21h4l.4-2.5a7 7 0 0 0 2.2-1.3l2.3 1 2-3.4-2-1.5c.1-.4.1-.9.1-1.3z"/></svg>',
+lab:'<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L4.8 18.2A2 2 0 0 0 6.6 21h10.8a2 2 0 0 0 1.8-2.8L14 9.5V3"/><path d="M7 15h10"/></svg>',
 chk:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
 info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>',
 users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 5a3.5 3.5 0 0 1 0 7M22 20c0-2.5-1.5-4.5-4-5.3"/></svg>',
@@ -366,7 +367,7 @@ function docRecovery(){const D=S.doc;const bad=(D&&D.rs||[]).filter(r=>r.st==='b
  xrConfirm({title:'خطة استرجاع آمنة (مراجعة فقط)',desc:(bad.length?'المشاكل الحالية: '+bad.map(r=>r.name).join('، ')+'\n\n':'لا مشاكل حالية. الخطة العامة:\n\n')+steps.join('\n')+'\n\nلن يتغير أي شيء تلقائياً — هذه الخطة للمراجعة فقط وأنت من يقرر.',confirm:'فهمت، لا إجراء تلقائي',onYes:()=>{}})}
 
 function pick(k,i){S[k]=i;go()}
-const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['log','سجل النشاط','clock'],['certs','الشهادات','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
+const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['certs','الشهادات','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
 const mob=['today','live','msgs','reports','banan','settings'];
 const S={late:5,absent:15,min:0,hands:{},msg:0,rep:'parent',sent:false,phase:0};
 const roster=[['أحمد محمد',1],['سارة خالد',2],['عمر علي',7],['ليان فهد',null],['يوسف ناصر',3],['نور سعد',9],['مها عبدالله',1],['خالد سعيد',4]];
@@ -402,6 +403,35 @@ if(r.status===429){toast('الخدمة مشغولة الآن — جرّب بعد
 const j=await r.json().catch(()=>null);
 if(j&&j.text){S.prepOut=prepClean(j.text)+(j.truncated?'\n\n⚠️ الرد طويل فاكتمل جزئياً — اطلب «أكمل» من المساعد.':'')}else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
 S.prepBusy=false;go()}
+const LABTOOLS=[['explain','شرح مفهوم كيميائي'],['content','محتوى علمي للدرس'],['defs','تعريفات علمية'],['terms','مصطلحات عربي-إنجليزي'],['vocab','المفردات العلمية'],['exp','مخطط تجربة'],['safety','إرشادات سلامة المختبر'],['quiz','اختبار ساينس'],['chemquiz','اختبار كيمياء'],['cards','بطاقات مراجعة'],['acts','أنشطة تفاعلية'],['ans','شرح إجابة سؤال']];
+const LABCONV={len:{n:'الطول',u:{mm:['ملم',.001],cm:['سم',.01],m:['متر',1],km:['كم',1000],inch:['إنش (inch)',.0254]}},mass:{n:'الكتلة',u:{mg:['ملجم',.001],g:['جم',1],kg:['كجم',1000]}},vol:{n:'الحجم',u:{ml:['مل',.001],l:['لتر',1]}},temp:{n:'الحرارة',u:{}}};
+async function labGen(kind){
+if(S.labBusy)return;S.labBusy=true;const t=(LABTOOLS.find(x=>x[0]===kind)||['','أداة الساينس'])[1];S.labTitle=t;S.labOut=null;go();
+const topic=(S.labTopic||'').trim()||'التفاعلات الكيميائية (Chemical Reactions)';
+const tail=' اكتب نصاً عادياً فقط بدون أي رموز تنسيق إطلاقاً (لا ### ولا ** ولا جداول بخطوط | ولا ---)، أسطراً بسيطة وأرقاماً فقط، واستخدم المصطلحات العلمية بالإنجليزية بين قوسين.';
+const prompts={
+explain:`اشرح مفهوم «${topic}» لطلاب المدرسة بأسلوب بسيط وواضح مع مثالين من الحياة اليومية.${tail}`,
+content:`اكتب محتوى علمياً تعليمياً متكاملاً عن «${topic}» لمعلم الساينس: مقدمة، الأفكار الرئيسية، أمثلة، وأخطاء شائعة لدى الطلاب.${tail}`,
+defs:`اكتب 8 تعريفات علمية دقيقة وقصيرة لأهم مفاهيم «${topic}»، كل تعريف في سطرين كحد أقصى.${tail}`,
+terms:`اكتب 12 مصطلحاً علمياً أساسياً في «${topic}» بالصيغة: المصطلح العربي = English Term، كل مصطلح في سطر مستقل.${tail}`,
+vocab:`اكتب قائمة مفردات علمية (10 كلمات) يحتاجها الطالب في «${topic}» مع معنى مبسط لكل كلمة.${tail}`,
+exp:`ضع مخطط تجربة علمية آمنة ومناسبة للمدرسة عن «${topic}»: الهدف، الأدوات، الخطوات مرقمة، الملاحظات المتوقعة، الاستنتاج.${tail}`,
+safety:`اكتب إرشادات السلامة في المختبر عند تنفيذ تجارب «${topic}»: 8 قواعد واضحة ومحددة مع سبب كل قاعدة باختصار.${tail}`,
+quiz:`اكتب 6 أسئلة ساينس متدرجة الصعوبة عن «${topic}» (اختيار من متعدد وصح/خطأ وأكمل) مع الإجابات النموذجية في النهاية.${tail}`,
+chemquiz:`اكتب 6 أسئلة كيمياء متدرجة الصعوبة عن «${topic}» مع الإجابات النموذجية في النهاية.${tail}`,
+cards:`اكتب 10 بطاقات مراجعة (Flashcards) عن «${topic}» بالصيغة: بطاقة 1 — وجه: سؤال / ظهر: إجابة قصيرة.${tail}`,
+acts:`اقترح 5 أنشطة تفاعلية عملية لتدريس «${topic}» في الفصل: اسم النشاط، خطواته باختصار، وقته التقريبي.${tail}`,
+ans:`اشرح بالتفصيل إجابة هذا السؤال: «${topic}» — اشرح لماذا الإجابة صحيحة وكيف يفكر الطالب في حلها خطوة بخطوة.${tail}`};
+try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompts[kind]}],context:{screen:'مختبر الساينس'}})});
+if(r.status===429){toast('الخدمة مشغولة الآن — جرّب بعد دقيقة');S.labBusy=false;go();return}
+const j=await r.json().catch(()=>null);
+if(j&&j.text){S.labOut=prepClean(j.text)+(j.truncated?'\n\n⚠️ الرد طويل فاكتمل جزئياً — اطلب «أكمل» من المساعد.':'')}else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
+S.labBusy=false;go()}
+function labConvert(){const v=parseFloat(S.cvVal);if(isNaN(v)){S.cvOut='اكتب قيمة رقمية أولاً';go();return}
+const r4=x=>Math.round(x*10000)/10000;
+if(S.cvCat==='temp'){const c=S.cvFrom==='c'?v:S.cvFrom==='f'?(v-32)*5/9:v-273.15;const out=S.cvTo==='c'?c:S.cvTo==='f'?c*9/5+32:c+273.15;const un={c:'°C',f:'°F',k:'K'};S.cvOut=v+' '+un[S.cvFrom]+' = '+r4(out)+' '+un[S.cvTo]}
+else{const cat=LABCONV[S.cvCat];const val=v*cat.u[S.cvFrom][1]/cat.u[S.cvTo][1];S.cvOut=v+' '+cat.u[S.cvFrom][0]+' = '+r4(val)+' '+cat.u[S.cvTo][0]}
+go()}
 const V={
 login(){return `<div class="login"><section class="hero"><div class="logo" style="padding:0"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><h1>صفّك تحت السيطرة، وأنت تركّز على الشرح.</h1><ul><li>${I.chk}حضور وتأخير وغياب تلقائي بالدقيقة</li><li>${I.chk}تفاعل الطلاب ورفع الأيدي لحظة بلحظة</li><li>${I.chk}تقارير الأولياء والشهادات جاهزة بعد الحصة</li></ul></section>
 <section class="form"><div><h1 style="font-size:24px">تسجيل الدخول</h1><p class="sub">ادخل بحساب بنان الخاص بك</p><label>إيميل بنان</label><input placeholder="name@school.edu.sa" dir="ltr"><label>كلمة المرور</label><input type="password" placeholder="••••••••" dir="ltr"><div style="margin-top:20px"><a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="#/today">دخول</a></div><p class="sub" style="font-size:13px;margin-top:14px">تبقى مسجلاً على هذا الجهاز. كلمة المرور لا تُحفظ.</p></div></section></div>`},
@@ -508,6 +538,15 @@ ${(S.prepSaved||[]).length?`<div class="card"><b>خطط محفوظة على هذ
 الخطوات: 1) مراجعة المفردات (evaporation, condensation) 2) نشاط PhET التفاعلي 3) نقاش وتقويم
 الأسئلة: 1) رتّب مراحل الدورة المائية 2) ما مصدر الطاقة المحرك للدورة؟ 3) قارن بين التبخر والغليان</div></div>`)},
 
+lab(){S.cvCat=S.cvCat||'len';const dflt={len:['m','cm'],mass:['kg','g'],vol:['l','ml'],temp:['c','f']};S.cvFrom=S.cvFrom||dflt[S.cvCat][0];S.cvTo=S.cvTo||dflt[S.cvCat][1];
+const cat=LABCONV[S.cvCat];const units=S.cvCat==='temp'?[['c','°C مئوية'],['f','°F فهرنهايت'],['k','K كلفن']]:Object.keys(cat.u).map(k=>[k,cat.u[k][0]]);
+const opts=v=>units.map(u=>`<option value="${u[0]}" ${v===u[0]?'selected':''}>${u[1]}</option>`).join('');
+const tools=LABTOOLS.map(t=>`<button class="btn sm ghost" onclick="labGen('${t[0]}')" ${S.labBusy?'disabled':''}>${t[1]}</button>`).join('');
+return shell(`${head('مختبر الساينس','أدوات ذكية للساينس والكيمياء — مسودات تراجعها قبل أي استخدام')}${demo}
+<div class="card" style="margin-bottom:16px"><b>الموضوع</b><div class="sub" style="margin:4px 0 8px">اكتب الدرس أو المفهوم أو السؤال، ثم اختر الأداة</div><input value="${esc(S.labTopic||'')}" oninput="S.labTopic=this.value" placeholder="مثال: التفاعلات الكيميائية (Chemical Reactions)"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">${tools}</div><div class="sub" style="margin-top:10px">يكتب المساعد المسودة فقط — لا يُرسل ولا يُحفظ أي شيء تلقائياً.</div></div>
+${S.labBusy?`<div class="card"><div class="sub">⏳ يكتب المساعد الآن… (قد تستغرق الكتابة حتى دقيقة)</div></div>`:''}
+${S.labOut?`<div class="card"><b>${esc(S.labTitle||'أداة الساينس')}</b><div class="sub" style="margin-top:4px">📝 مسودة — راجع قبل الاستخدام</div><div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.labOut)}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="navigator.clipboard.writeText(S.labOut).then(()=>toast('نُسخت المسودة'))">نسخ</button><button class="btn sm ghost" onclick="S.labOut=null;go()">مسح</button></div></div>`:''}
+<div class="card"><b>محوّل الوحدات</b><div class="sub" style="margin:4px 0 10px">تحويل فوري داخل المتصفح — طول وكتلة وحجم ودرجة حرارة</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><div><label>النوع</label><select onchange="S.cvCat=this.value;S.cvFrom=null;S.cvTo=null;S.cvOut=null;go()" style="min-width:110px">${Object.keys(LABCONV).map(c=>`<option value="${c}" ${S.cvCat===c?'selected':''}>${LABCONV[c].n}</option>`).join('')}</select></div><div><label>القيمة</label><input dir="ltr" style="width:110px" value="${esc(S.cvVal||'')}" oninput="S.cvVal=this.value" placeholder="1"></div><div><label>من</label><select onchange="S.cvFrom=this.value" style="min-width:110px">${opts(S.cvFrom)}</select></div><div><label>إلى</label><select onchange="S.cvTo=this.value" style="min-width:110px">${opts(S.cvTo)}</select></div><div><button class="btn sm" onclick="labConvert()">حوّل</button></div></div>${S.cvOut?`<div class="bubble" style="margin-top:12px"><b>${esc(S.cvOut)}</b></div>`:''}</div>`)},
 doctor(){const D=S.doc||(S.doc={rs:[],run:false,last:null,ai:null});
 const pct=D.rs.length?Math.round(100*D.rs.filter(r=>r.st==='ok').length/Math.max(1,D.rs.filter(r=>r.st!=='na').length)):null;
 const card=r=>`<div class="dchk ${r.st}${r.run?' run':''}"><i class="di"></i><div><b>${r.name}</b><span>${r.detail||'لم يُفحص بعد'}</span></div></div>`;

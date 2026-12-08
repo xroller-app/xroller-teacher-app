@@ -368,7 +368,7 @@ function docRecovery(){const D=S.doc;const bad=(D&&D.rs||[]).filter(r=>r.st==='b
  xrConfirm({title:'خطة استرجاع آمنة (مراجعة فقط)',desc:(bad.length?'المشاكل الحالية: '+bad.map(r=>r.name).join('، ')+'\n\n':'لا مشاكل حالية. الخطة العامة:\n\n')+steps.join('\n')+'\n\nلن يتغير أي شيء تلقائياً — هذه الخطة للمراجعة فقط وأنت من يقرر.',confirm:'فهمت، لا إجراء تلقائي',onYes:()=>{}})}
 
 function pick(k,i){S[k]=i;go()}
-const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['tasks','متابعة المهام','chk'],['certs','الشهادات','cert'],['tpl','القوالب','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
+const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['bank','بنك الأسئلة','chk'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['tasks','متابعة المهام','chk'],['certs','الشهادات','cert'],['tpl','القوالب','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
 const mob=['today','live','msgs','reports','banan','settings'];
 const S={late:5,absent:15,min:0,hands:{},msg:0,rep:'parent',sent:false,phase:0};
 const roster=[['أحمد محمد',1],['سارة خالد',2],['عمر علي',7],['ليان فهد',null],['يوسف ناصر',3],['نور سعد',9],['مها عبدالله',1],['خالد سعيد',4]];
@@ -542,7 +542,91 @@ else if(txt.trim()){S.tplF.body=prepClean(txt);toast('أضاف المساعد م
 else toast('لم يرد المساعد — جرّب ثانية')
 }catch(e){toast('تعذر الاتصال بالمساعد')}
 S.tplBusy=false;go()}
+
+// --- بنك الأسئلة (T201) — يُحفظ محلياً على جهاز المعلم + تصدير/استيراد JSON
+function bankLoad(){try{S.bank=JSON.parse(localStorage.getItem('xr_bank')||'[]')}catch(e){S.bank=[]}}
+function bankSave(){try{localStorage.setItem('xr_bank',JSON.stringify(S.bank||[]))}catch(e){}}
+function bankAdd(){const q=(S.bQ||'').trim();if(!q){toast('اكتب نص السؤال أولاً');return}
+bankLoad();S.bank.unshift({q:q,type:S.bType||'اختيار من متعدد',lesson:(S.bLesson||'').trim(),diff:S.bDiff||'متوسط',ans:(S.bAns||'').trim(),choices:(S.bChoices||'').trim(),d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});
+S.bQ='';S.bAns='';S.bChoices='';bankSave();go();toast('أُضيف السؤال إلى البنك')}
+function bankDel(i){bankLoad();const x=S.bank[i];if(!x)return;if(S.bankDelConfirm!==i){S.bankDelConfirm=i;go();return}S.bankDelConfirm=-1;S.bank.splice(i,1);bankSave();go();toast('حُذف السؤال')}
+function bankExport(){bankLoad();if(!S.bank.length){toast('البنك فارغ');return}const a=document.createElement('a');a.download='بنك-الأسئلة.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S.bank,null,1));a.click();toast('تم تنزيل نسخة من بنك الأسئلة')}
+function bankImport(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const arr=JSON.parse(rd.result);if(!Array.isArray(arr))throw 0;const clean=arr.filter(x=>x&&typeof x.q==='string'&&x.q.trim());bankLoad();S.bank=clean.concat(S.bank);bankSave();go();toast('تم استيراد '+clean.length+' سؤالاً')}catch(e){toast('ملف غير صالح — اختر ملف JSON مصدَّراً من هنا')}};rd.readAsText(f);ev.target.value=''}
+function bankQuiz(){bankLoad();const n=Math.max(1,Math.min(20,parseInt(S.bQuizN||'5',10)||5));
+const fl=S.bQL||'',fd=S.bQD||'الكل',ft=S.bQT||'الكل';
+const pool=S.bank.filter(x=>(!fl||x.lesson===fl)&&(fd==='الكل'||x.diff===fd)&&(ft==='الكل'||x.type===ft));
+if(!pool.length){toast('لا أسئلة مطابقة للفلاتر الحالية');return}
+const pick=pool.slice().sort(()=>Math.random()-0.5).slice(0,n);
+const lines=pick.map((x,i)=>{let t='س'+(i+1)+': '+x.q+(x.choices?'\n'+x.choices:'');return t}).join('\n\n');
+const answers=pick.map((x,i)=>'س'+(i+1)+': '+(x.ans||'—')).join('\n');
+S.tplId='quiz';S.tplF={teacher:(S.tplF&&S.tplF.teacher)||'أ / سيد جعفر',title:'اختبار قصير',sub:(S.bQuizTitle||fl||'').trim(),body:lines+'\n\nنموذج الإجابة:\n'+answers};
+location.hash='#/tpl';toast('جُهّز الاختبار من '+pick.length+' أسئلة — راجعه ثم صدّره PNG أو PDF')}
+async function bankAI(){if(S.bankBusy)return;const topic=(S.bAITopic||'').trim();if(!topic){toast('اكتب الدرس أو الموضوع أولاً');return}
+S.bankBusy=true;S.bankDraft=null;go();
+const prompt='اكتب 6 أسئلة ساينس (Science) عن «'+topic+'» متنوعة (اختيار من متعدد مع 4 خيارات مرتبة أ ب ج د، وصح/خطأ، وأكمل) متدرجة الصعوبة. الصيغة المطلوبة بدقة: كل سؤال يبدأ برقم متبوعاً بنقطة في سطر مستقل، وبعده مباشرة سطر يبدأ بـ «الإجابة:». اكتب نصاً عادياً فقط بدون أي رموز تنسيق إطلاقاً (لا ### ولا ** ولا جداول).';
+try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompt}],context:{screen:'بنك الأسئلة'}})});
+if(r.status===429){toast('الخدمة مشغولة الآن — جرّب بعد دقيقة');S.bankBusy=false;go();return}
+const j=await r.json().catch(()=>null);
+if(j&&j.text){S.bankDraft=prepClean(j.text)}else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
+S.bankBusy=false;go()}
+function bankImportDraft(){const t=(S.bankDraft||'').trim();if(!t)return;
+const parts=t.split(/\n(?=\s*(?:\d+[\).:،-]|س\d+[:：]))/);let added=0;bankLoad();
+parts.forEach(pt=>{const m=pt.match(/^\s*(?:\d+[\).:،-]|س\d+[:：])\s*([\s\S]*)/);if(!m)return;
+let body=m[1].trim();let ans='';const am=body.match(/\n\s*الإجابة[:：]\s*([\s\S]*)/);if(am){ans=am[1].trim();body=body.slice(0,am.index).trim()}
+if(body.length<3)return;S.bank.unshift({q:body,type:'عام',lesson:(S.bAILesson||'').trim(),diff:'متوسط',ans:ans,choices:'',d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});added++});
+bankSave();S.bankDraft=null;go();toast(added?('أُضيفت '+added+' أسئلة من المسودة — راجعها وعدّل أنواعها'):'لم تُقرأ أسئلة مرقمة — عدّل المسودة أو أضف يدوياً')}
+
 const V={
+bank(){bankLoad();const qs=S.bank;const fl=S.bFL||'',fd=S.bFD||'الكل',ft=S.bFT||'الكل',q2=(S.bQ2||'').trim();
+const lessons=[...new Set(qs.map(x=>x.lesson).filter(Boolean))];
+const types=['اختيار من متعدد','صح / خطأ','أكمل','مقالي قصير','عام'];
+const diffs=['سهل','متوسط','صعب'];
+const list=qs.map((x,i)=>({x,i})).filter(({x})=>(!fl||x.lesson===fl)&&(fd==='الكل'||x.diff===fd)&&(ft==='الكل'||x.type===ft)&&(!q2||x.q.includes(q2)||(x.ans||'').includes(q2)||x.lesson.includes(q2)));
+const selOpts=(arr,val,all)=> (all?`<option ${val==='الكل'?'selected':''}>الكل</option>`:'')+arr.map(o=>`<option ${val===o?'selected':''}>${esc(o)}</option>`).join('');
+const rows=list.length?list.map(({x,i})=>`<div class="card" style="margin-bottom:10px;padding:14px 16px">
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span class="chip c-mut">${esc(x.type||'عام')}</span><span class="chip c-mut">${esc(x.diff||'متوسط')}</span>${x.lesson?`<span class="chip c-mut">${esc(x.lesson)}</span>`:''}<span class="sub" style="margin-inline-start:auto;font-size:11px">${esc(x.d||'')}</span></div>
+<div style="white-space:pre-line;font-size:14.5px;line-height:1.9">${esc(x.q)}</div>
+${x.choices?`<div style="white-space:pre-line;font-size:13px;color:#4b5563;margin-top:4px">${esc(x.choices)}</div>`:''}
+${x.ans?`<div style="font-size:13px;color:#065f46;margin-top:6px">الإجابة: ${esc(x.ans)}</div>`:''}
+<div style="margin-top:8px"><button class="btn sm ghost" style="color:#b91c1c" onclick="bankDel(${i})">${S.bankDelConfirm===i?'تأكيد الحذف؟':'حذف'}</button></div></div>`).join(''):'<div class="card"><div class="sub">لا أسئلة مطابقة. أضف سؤالاً يدوياً أو ولّد بالمساعد.</div></div>';
+return shell(`${head('بنك الأسئلة','أسئلتك مرتبة حسب الدرس والصعوبة — أنشئ منها اختباراً بضغطة · يُحفظ على جهازك',`<span class="chip c-mut">${qs.length} سؤال</span>`)}${demo}
+<div class="card" style="margin-bottom:14px"><b>➕ إضافة سؤال</b><div style="display:grid;gap:10px;margin-top:10px">
+<textarea rows="2" placeholder="نص السؤال" oninput="S.bQ=this.value">${esc(S.bQ||'')}</textarea>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<select onchange="S.bType=this.value" style="min-width:150px">${selOpts(types,S.bType||'اختيار من متعدد',false)}</select>
+<select onchange="S.bDiff=this.value" style="min-width:110px">${selOpts(diffs,S.bDiff||'متوسط',false)}</select>
+<input placeholder="الدرس / الوحدة (مثال: دورة الماء)" value="${esc(S.bLesson||'')}" oninput="S.bLesson=this.value" style="flex:1;min-width:180px">
+</div>
+<textarea rows="2" placeholder="الخيارات (لأسئلة الاختيار — خيار في كل سطر: أ) ...)" oninput="S.bChoices=this.value">${esc(S.bChoices||'')}</textarea>
+<input placeholder="الإجابة النموذجية" value="${esc(S.bAns||'')}" oninput="S.bAns=this.value">
+<div><button class="btn" onclick="bankAdd()">أضف إلى البنك</button></div>
+</div></div>
+<div class="card" style="margin-bottom:14px"><b>🧪 أنشئ اختباراً من البنك</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center">
+<select onchange="S.bQL=this.value" style="min-width:150px"><option value="">كل الدروس</option>${lessons.map(l=>`<option ${S.bQL===l?'selected':''}>${esc(l)}</option>`).join('')}</select>
+<select onchange="S.bQD=this.value" style="min-width:110px">${selOpts(diffs,S.bQD||'الكل',true)}</select>
+<select onchange="S.bQT=this.value" style="min-width:150px">${selOpts(types,S.bQT||'الكل',true)}</select>
+<input type="number" min="1" max="20" value="${esc(S.bQuizN||'5')}" oninput="S.bQuizN=this.value" style="width:80px" title="عدد الأسئلة">
+<input placeholder="عنوان الاختبار (اختياري)" value="${esc(S.bQuizTitle||'')}" oninput="S.bQuizTitle=this.value" style="flex:1;min-width:160px">
+<button class="btn" onclick="bankQuiz()">أنشئ الاختبار → قوالب</button>
+</div><div class="sub" style="margin-top:8px">يختار أسئلة عشوائياً حسب الفلاتر ويجهزها في شاشة القوالب لتراجعها وتصدّرها PNG أو PDF.</div></div>
+<div class="card" style="margin-bottom:14px"><b>ولّد أسئلة بالمساعد 🤖</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
+<input placeholder="الدرس / الموضوع" value="${esc(S.bAITopic||'')}" oninput="S.bAITopic=this.value" style="flex:1;min-width:180px">
+<input placeholder="تُسجَّل تحت درس (اختياري)" value="${esc(S.bAILesson||'')}" oninput="S.bAILesson=this.value" style="min-width:160px">
+${S.bankBusy?`<button class="btn" disabled style="opacity:.8">⏳ يكتب المساعد الآن…</button>`:`<button class="btn" onclick="bankAI()">✨ ولّد 6 أسئلة</button>`}
+</div>
+${S.bankDraft?`<div style="margin-top:12px"><div class="sub" style="margin-bottom:6px">📝 مسودة — راجعها قبل الاستيراد (تُقرأ الأسئلة المرقمة وسطور «الإجابة:»)</div>
+<textarea rows="8" oninput="S.bankDraft=this.value">${esc(S.bankDraft)}</textarea>
+<div style="display:flex;gap:10px;margin-top:8px"><button class="btn sm" onclick="bankImportDraft()">استيراد المسودة إلى البنك</button><button class="btn sm ghost" onclick="S.bankDraft=null;go()">تجاهل</button></div></div>`:''}
+</div>
+<div class="card" style="margin-bottom:14px"><b>الأسئلة المحفوظة</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center">
+<select onchange="S.bFL=this.value;go()" style="min-width:140px"><option value="">كل الدروس</option>${lessons.map(l=>`<option ${fl===l?'selected':''}>${esc(l)}</option>`).join('')}</select>
+<select onchange="S.bFD=this.value;go()" style="min-width:100px">${selOpts(diffs,fd,true)}</select>
+<select onchange="S.bFT=this.value;go()" style="min-width:140px">${selOpts(types,ft,true)}</select>
+<input placeholder="بحث في الأسئلة ثم Enter" value="${esc(q2)}" oninput="S.bQ2=this.value" onkeydown="if(event.key==='Enter')go()" style="flex:1;min-width:160px">
+<button class="btn sm ghost" onclick="bankExport()">⬇ تصدير JSON</button>
+<label class="btn sm ghost" style="cursor:pointer;margin:0">⬆ استيراد JSON<input type="file" accept="application/json" style="display:none" onchange="bankImport(event)"></label>
+</div><div class="sub" style="margin-bottom:10px">يُحفظ البنك على هذا الجهاز (متصفحك) — صدّر نسخة JSON للاحتفاظ أو النقل. الحفظ السحابي بعد اعتماد خطة قاعدة البيانات.</div>
+${rows}</div>`)},
 login(){return `<div class="login"><section class="hero"><div class="logo" style="padding:0"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><h1>صفّك تحت السيطرة، وأنت تركّز على الشرح.</h1><ul><li>${I.chk}حضور وتأخير وغياب تلقائي بالدقيقة</li><li>${I.chk}تفاعل الطلاب ورفع الأيدي لحظة بلحظة</li><li>${I.chk}تقارير الأولياء والشهادات جاهزة بعد الحصة</li></ul></section>
 <section class="form"><div><h1 style="font-size:24px">تسجيل الدخول</h1><p class="sub">ادخل بحساب بنان الخاص بك</p><label>إيميل بنان</label><input id="du" placeholder="name@school.edu.sa" dir="ltr" autocomplete="username"><label>كلمة المرور</label><input id="dp" type="password" placeholder="••••••••" dir="ltr" autocomplete="current-password"><div style="margin-top:20px"><a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="#/today">دخول</a></div><div style="margin-top:10px"><button class="btn ghost" style="width:100%;justify-content:center" onclick="demoLogin()">🧪 دخول بحساب تجريبي</button></div><p class="sub" style="font-size:12px;margin-top:8px">الحساب التجريبي لاستكشاف الموقع فقط — كل بياناته وهمية، ولا يربط بنان ولا يلمس أي بيانات حقيقية.</p><p class="sub" style="font-size:13px;margin-top:14px">تبقى مسجلاً على هذا الجهاز. كلمة المرور لا تُحفظ.</p></div></section></div>`},
 today(){if(S.bd===undefined){loadBanan()}
@@ -750,7 +834,7 @@ addEventListener('hashchange',go);loadDemo().then(go);go();
    holds the key. Every reply is a DRAFT for review. Nothing is ever sent. */
 (function(){
 const SVG='<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="14" width="32" height="26" rx="8" fill="#fff" opacity=".95"/><rect x="14" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><rect x="27" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><path d="M18 33c2 2.4 10 2.4 12 0" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round"/><line x1="24" y1="14" x2="24" y2="8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="6" r="3" fill="#fff"/></svg>';
-const NAMES={today:'الرئيسية',doctor:'الطبيب الذكي',lab:'مختبر الساينس',notfound:'صفحة غير معروفة',live:'الحصة المباشرة',prep:'التحضير',certs:'الشهادات',tpl:'القوالب',msgs:'الرسائل',wabox:'رسائل أولياء الأمور',reports:'التقارير',bmirror:'تقارير بنان',teams:'Teams',banan:'بنان',settings:'الإعدادات',aitools:'أدوات الذكاء',notify:'الإشعارات',admin:'الإدارة',refer:'المراجعة',log:'سجل النشاط',tasks:'متابعة المهام',login:'تسجيل الدخول'};
+const NAMES={today:'الرئيسية',doctor:'الطبيب الذكي',lab:'مختبر الساينس',notfound:'صفحة غير معروفة',bank:'بنك الأسئلة',live:'الحصة المباشرة',prep:'التحضير',certs:'الشهادات',tpl:'القوالب',msgs:'الرسائل',wabox:'رسائل أولياء الأمور',reports:'التقارير',bmirror:'تقارير بنان',teams:'Teams',banan:'بنان',settings:'الإعدادات',aitools:'أدوات الذكاء',notify:'الإشعارات',admin:'الإدارة',refer:'المراجعة',log:'سجل النشاط',tasks:'متابعة المهام',login:'تسجيل الدخول'};
 const PRESETS=[
  ['تحضير حصة','حضّر لي حصة ساينس: اقترح هيكل الحصة (تهيئة، عرض، نشاط تفاعلي، تقويم) مع توقيت تقريبي لكل جزء.'],
  ['٣ أسئلة متدرجة','اكتب 3 أسئلة متدرجة الصعوبة (تذكّر، فهم، تطبيق) عن الدرس الذي أحدده، مع الإجابات النموذجية.'],
@@ -834,4 +918,4 @@ fab();panel();
 </script>
 
 </body>
-            </html>
+                                                                                                                                                                                                                                                                                   </html>

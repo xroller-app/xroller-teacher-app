@@ -590,7 +590,31 @@ const j=await r.json().catch(()=>null);
 if(j&&j.text){const t=j.text.trim();const m=t.match(/الجواب[:：]\s*([\s\S]*)/);S.pRiddle=m?{q:t.slice(0,m.index).trim(),a:m[1].trim()}:{q:t,a:''}}else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
 S.pRiddleBusy=false;go()}
 
+async function brfGen(){if(S.brfBusy)return;S.brfBusy=true;go();
+const d=S.bd&&S.bd.linked?S.bd:null;
+const ctx=d?('اليوم: '+(d.day||'')+'. الحصص: '+(d.today||[]).map(x=>x.name).join('، ')+'. إشعارات بنان: '+(d.alerts||0)+'.'):'بيانات تجريبية: 3 حصص ساينس اليوم (الرابع الابتدائي /2 9:00، الخامس /1 10:15، السادس /3 11:30)، 86 طالباً، حضور 94%، 3 رسائل أولياء بانتظار الرد، تقارير أولياء تنتظر الموافقة.';
+try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'أنت مساعد معلم ساينس. اكتب «ملخص الصباح» للمعلم في 4-6 أسطر: أبرز ما في يومه، ثم 3 توصيات ذكية عملية مرتبة بالأولوية (تبدأ كل منها بـ•). بلا عناوين ولا تنسيق، وبنبرة عملية دافئة. البيانات: '+ctx}],context:{screen:'اليوم'}})});
+if(r.status===429){toast('الخدمة مشغولة الآن — جرّب بعد دقيقة');S.brfBusy=false;go();return}
+const j=await r.json().catch(()=>null);
+if(j&&j.text)S.brf=j.text.trim();else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
+S.brfBusy=false;go()}
+function prioLoad(){try{const k='xr_prios_'+new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'});S.prios=JSON.parse(localStorage.getItem(k)||'null')||[{t:'مراجعة تحضير حصة اليوم',done:false},{t:'الرد على رسائل أولياء الأمور',done:false},{t:'اعتماد تقارير الأسبوع',done:false}]}catch(e){S.prios=[]}}
+function prioSave(){try{localStorage.setItem('xr_prios_'+new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Riyadh'}),JSON.stringify(S.prios||[]))}catch(e){}}
+function prioAdd(){const t=(S.prioNew||'').trim();if(!t)return;S.prios.push({t:t,done:false});S.prioNew='';prioSave();go()}
+function prioTog(i){S.prios[i].done=!S.prios[i].done;prioSave();go()}
+
+function todayX(){if(!S.prios)prioLoad();
+const qa=[['#/live','ابدأ الحصة 🎥'],['#/prep','ورقة تحضير 📝'],['#/bank','اختبار سريع 🧪'],['#/tpl','قوالب وشهادات 🖨'],['#/play','لعبة للصف 🎮'],['#/msgs','رسائل أولياء الأمور 💬']].map(x=>`<a class="btn sm ghost" href="${x[0]}" style="text-decoration:none">${x[1]}</a>`).join('');
+return `<div class="card" style="margin-bottom:14px"><b>إجراءات سريعة</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${qa}</div></div>
+<div class="card" style="margin-bottom:14px"><b>☀️ ملخص الصباح الذكي</b><div class="sub" style="margin:4px 0 10px">يكتبه المساعد من بيانات يومك — مسودة للمراجعة فقط.</div>
+${S.brfBusy?'<div class="sub">⏳ يكتب المساعد الآن…</div>':`<button class="btn sm" onclick="brfGen()">✨ لخّص صباحي</button>`}
+${S.brf?`<div style="white-space:pre-line;font-size:14px;line-height:2;margin-top:10px;border-top:1px solid #eef1f6;padding-top:10px">${esc(S.brf)}</div>`:''}</div>
+<div class="card" style="margin-bottom:14px"><b>📌 أولويات اليوم</b><div class="sub" style="margin:4px 0 10px">قائمة شخصية لهذا اليوم — تُحفظ على جهازك وتتجدد كل يوم.</div>
+${(S.prios||[]).map((x,i)=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0;${x.done?'opacity:.55;text-decoration:line-through':''}"><button class="btn sm ghost" style="min-width:36px" onclick="prioTog(${i})">${x.done?'✅':'⬜'}</button><span style="flex:1">${esc(x.t)}</span></div>`).join('')}
+<div style="display:flex;gap:8px;margin-top:8px"><input placeholder="أضف أولوية ثم Enter" value="${esc(S.prioNew||'')}" oninput="S.prioNew=this.value" onkeydown="if(event.key==='Enter')prioAdd()" style="flex:1"><button class="btn sm" onclick="prioAdd()">أضف</button></div></div>`}
 const V={
+
+
 play(){bankLoad();const n=S.bank.length;const pf=S.pf,pq=S.pq,rd=S.pRiddle;
 return shell(`${head('الألعاب التعليمية','ألعاب ساينس سريعة للصف — تعمل من بنك أسئلتك · بلا حسابات ولا إرسال',`<span class="chip c-mut">${n} سؤال بالبنك</span>`)}${demo}
 <div class="card" style="margin-bottom:14px"><b>🃏 بطاقات تعليمية (Flashcards)</b><div class="sub" style="margin:4px 0 10px">سؤال عشوائي من بنكك — اعرضه على الصف ثم اكشف الإجابة.</div>
@@ -689,11 +713,11 @@ const d=S.bd,real=d&&d.linked;
 if(d===undefined)return shell(`${head('صباح الخير','جاري التحميل...')}<div class="card"><div class="sub">جاري التحميل...</div></div>`);
 if(real){const td=d.today||[],fm=d.forum||{groups:0,withMsgs:0};
 return shell(`${head('صباح الخير، أ. '+esc((d.name||'').split(' ')[0]||'سيد'),esc(d.day||'')+' · '+td.length+' حصص اليوم',`<a class="btn" href="#/live" style="text-decoration:none">${I.live}ابدأ الحصة المباشرة</a>`)}
-<div class="grid g4" style="margin-bottom:16px">${[[String(td.length),'حصص اليوم','#eef2ff','#4f46e5','clock'],[String(d.alerts||0),'إشعارات بنان','#fffbeb','#f59e0b','chk'],[String(fm.withMsgs),'مجموعات فيها رسائل','#fef2f2','#ef4444','chat'],[String(fm.groups),'مجموعة تواصل','#ecfdf5','#10b981','users']].map(k=>`<div class="card kpi"><div class="ic" style="background:${k[2]};color:${k[3]}">${I[k[4]]}</div><div><b>${k[0]}</b><span>${k[1]}</span></div></div>`).join('')}</div>
+<div class="grid g4" style="margin-bottom:16px">${[[String(td.length),'حصص اليوم','#eef2ff','#4f46e5','clock'],[String(d.alerts||0),'إشعارات بنان','#fffbeb','#f59e0b','chk'],[String(fm.withMsgs),'مجموعات فيها رسائل','#fef2f2','#ef4444','chat'],[String(fm.groups),'مجموعة تواصل','#ecfdf5','#10b981','users']].map(k=>`<div class="card kpi"><div class="ic" style="background:${k[2]};color:${k[3]}">${I[k[4]]}</div><div><b>${k[0]}</b><span>${k[1]}</span></div></div>`).join('')}</div>${todayX()}
 <div class="grid g2"><div class="card"><h2>جدول اليوم · ${esc(d.day||'')}</h2>${td.length?td.map(x=>`<div class="row"><div class="time">${x.n}</div><div class="grow"><b>${esc(x.name)}</b><div class="sub">الساينس (Science)</div></div></div>`).join(''):'<div class="sub">لا توجد حصص اليوم</div>'}</div>
 <div class="card"><h2>تحتاج انتباهك</h2><div class="row"><div class="grow"><b>${d.alerts?d.alerts+' إشعار على بنان':'لا إشعارات جديدة على بنان'}</b><div class="sub">من منصة بنان مباشرة</div></div></div><div class="row"><div class="grow"><b>${fm.withMsgs?fm.withMsgs+' مجموعة فيها رسائل':'لا رسائل بانتظارك'}</b><div class="sub">مجموعات التواصل في بنان</div></div><a class="btn sm ghost" href="#/msgs" style="text-decoration:none">فتح</a></div><div class="row"><div class="grow"><b>تقارير الأولياء</b><div class="sub">تنتظر موافقتك بعد الحصة</div></div><a class="btn sm ghost" href="#/reports" style="text-decoration:none">مراجعة</a></div></div></div>`)}
 return shell(`${head('صباح الخير، أ. سيد','اربط حساب بنان لترى ملخصك الحقيقي هنا',`<a class="btn" href="#/live" style="text-decoration:none">${I.live}ابدأ الحصة المباشرة</a>`)}${demo}
-<div class="grid g4" style="margin-bottom:16px">${[['3','حصص اليوم','#eef2ff','#4f46e5','clock'],['86','طالب','#ecfdf5','#10b981','users'],['94%','نسبة الحضور','#fffbeb','#f59e0b','chk'],['3','رسائل جديدة','#fef2f2','#ef4444','chat']].map(k=>`<div class="card kpi"><div class="ic" style="background:${k[2]};color:${k[3]}">${I[k[4]]}</div><div><b>${k[0]}</b><span>${k[1]}</span></div></div>`).join('')}</div>
+<div class="grid g4" style="margin-bottom:16px">${[['3','حصص اليوم','#eef2ff','#4f46e5','clock'],['86','طالب','#ecfdf5','#10b981','users'],['94%','نسبة الحضور','#fffbeb','#f59e0b','chk'],['3','رسائل جديدة','#fef2f2','#ef4444','chat']].map(k=>`<div class="card kpi"><div class="ic" style="background:${k[2]};color:${k[3]}">${I[k[4]]}</div><div><b>${k[0]}</b><span>${k[1]}</span></div></div>`).join('')}</div>${todayX()}
 <div class="grid g2"><div class="card"><h2>جدول اليوم</h2>${classes.map(c=>`<div class="row"><div class="time">${c[1]}</div><div class="grow"><b>${c[0]}</b><div class="sub">الساينس (Science)</div></div><span class="chip c-${c[2]==='live'?'live':c[2]}">${c[2]==='live'?'<i class="dot"></i>':''}${c[3]}</span></div>`).join('')}</div>
 <div class="card"><h2>تحتاج انتباهك</h2><div class="row"><div class="grow"><b>3 رسائل بانتظار ردك</b><div class="sub">ردود مقترحة جاهزة</div></div><a class="btn sm ghost" href="#/msgs" style="text-decoration:none">فتح</a></div><div class="row"><div class="grow"><b>تقارير الأولياء</b><div class="sub">تنتظر موافقتك بعد الحصة</div></div><a class="btn sm ghost" href="#/reports" style="text-decoration:none">مراجعة</a></div></div></div>`)},
 live(){if(S.tm===undefined){loadTeams()}const p=roster.filter(r=>r[1]!==null&&r[1]<=S.min),l=p.filter(r=>r[1]>S.late).length,ab=roster.filter(r=>st(r[1])[0]==='غائب').length,pct=Math.round((p.length/roster.length)*100);

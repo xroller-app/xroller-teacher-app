@@ -83,7 +83,7 @@ table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;fo
 .cf .seal{position:absolute;bottom:4.2cqw;left:50%;transform:translateX(-50%);width:9.5cqw;height:9.5cqw}
 .cf.cine{padding:4.2cqw 9cqw 5cqw;justify-content:flex-start}
 .cine .ct1{font-family:Cinzel,serif;letter-spacing:.32em;font-size:2.1cqw;text-transform:uppercase;font-weight:700;opacity:.85}
-.cine .ct2{font-family:Changa,sans-serif;font-size:5.2cqw;font-weight:800;line-height:1.05}
+.cine .ct2{font-family:Changa,sans-serif;font-size:5cqw;font-weight:800;line-height:1.05;margin-top:1.6cqw}
 .cine .gold-txt{background:linear-gradient(180deg,#fff8d6 5%,currentColor 52%,#9c7a18 108%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .cine .cemb{width:26cqw;height:26cqw;margin:.8cqw auto .2cqw;flex:none;position:relative}
 .cine .cen-pres{font-family:Cinzel,serif;font-size:1.9cqw;letter-spacing:.08em;opacity:.8}
@@ -137,6 +137,32 @@ table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;fo
 .xr-cfm-b .btn{flex:1}
 .xr-cfm-b .ghost{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:none}
 @media(max-width:520px){body{padding-bottom:96px}#xrBotFab{bottom:76px}#xrBotPanel{left:8px;bottom:146px;width:calc(100vw - 16px);height:min(calc(100dvh - 210px),560px)}}
+
+
+/* --- System Doctor --- */
+.docd{background:linear-gradient(165deg,#0d1424,#0a0f1d 60%,#070b16);border-radius:var(--r);padding:18px;color:#dbe5ff;box-shadow:var(--sh)}
+.docd h2{color:#fff;font-size:16px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.docgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.dchk{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;backdrop-filter:blur(6px)}
+.dchk .di{width:11px;height:11px;border-radius:50%;margin-top:5px;flex:none;background:#5b6b8c}
+.dchk.ok .di{background:#34d399;box-shadow:0 0 8px #34d39988}
+.dchk.warn .di{background:#fbbf24;box-shadow:0 0 8px #fbbf2488}
+.dchk.bad .di{background:#f87171;box-shadow:0 0 8px #f8717188}
+.dchk.na .di{background:#5b6b8c}
+.dchk.run .di{background:#60a5fa;animation:xrbp 1s infinite}
+.dchk b{font-size:13px;display:block;color:#eaf0ff}
+.dchk span{font-size:12px;color:#93a4c8;word-break:break-word}
+.dsum{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.dring{--p:0;--c:#34d399;width:86px;height:86px;border-radius:50%;background:conic-gradient(var(--c) var(--p),rgba(255,255,255,.08) 0);display:grid;place-items:center;flex:none}
+.dring>div{width:64px;height:64px;border-radius:50%;background:#0d1424;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff}
+.dbtns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.dbtns button{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#dbe5ff;border-radius:10px;padding:8px 13px;font:inherit;font-size:12.5px;cursor:pointer}
+.dbtns button:hover{border-color:#818cf8;color:#fff}
+.dbtns button.main{background:linear-gradient(135deg,var(--brand),var(--brand2));border:0;font-weight:700}
+.dlog{margin-top:14px;background:rgba(0,0,0,.25);border-radius:12px;padding:10px 12px;font-size:12px;max-height:180px;overflow-y:auto}
+.dlog div{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05);color:#fca5a5}
+.dlog div.ok{color:#6ee7b7}
+.daidraft{margin-top:12px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.3);border-radius:12px;padding:12px;font-size:13px;white-space:pre-wrap;color:#e3e9ff}
 
 </style>
 </head>
@@ -237,12 +263,103 @@ return `<svg viewBox="0 0 200 200" style="width:100%;height:100%;overflow:visibl
 function certCard(di,name,note,lg,date,xp){const d=CD[di],T0=CT[lg],T=date?[T0[0],T0[1],T0[2],T0[3],T0[4],T0[5],date?T0[6]:T0[6]]:T0;if(date)T[5]=date;const en=lg==='en',u=di+(en?'e':'a');
 const emb=d.lay==='royal'?'':`<div class="cemb" style="${en?'width:24cqw;height:24cqw':''}">${emblem(d,u)}</div>`;
 const top=en?`<div class="ct1 gold-txt" style="font-size:3.4cqw;letter-spacing:.42em;opacity:1">CERTIFICATE</div><div class="ct1" style="margin-top:.9cqw">OF APPRECIATION</div>`:`<div class="ct2 gold-txt">${T[1]}</div><div class="ct1" style="margin-top:.9cqw">CERTIFICATE OF APPRECIATION</div>`;
-const mid=en?`<div class="cen-pres">${T[2]}</div><div class="cnm gold-txt" style="font-family:'Great Vibes',cursive;font-weight:400;font-size:7.8cqw"${d.lay==='royal'?' plus':''}>${name}</div>`:`<div class="cnm gold-txt"${d.lay==='royal'?' style="margin-top:7cqw"':nsize}>${name}</div>`;
 const nsize=name.length>26?' style="font-size:5.4cqw"':name.length>18?' style="font-size:6.2cqw"':'';
+const mid=en?`<div class="cen-pres">${T[2]}</div><div class="cnm gold-txt" style="font-family:'Great Vibes',cursive;font-weight:400;font-size:7.8cqw"${d.lay==='royal'?' plus':''}>${name}</div>`:`<div class="cnm gold-txt"${d.lay==='royal'?' style="margin-top:7cqw"':nsize}>${name}</div>`;
 const div=`<div class="cdiv"><svg viewBox="0 0 120 10" style="width:26cqw;height:1.3cqw"><path d="M0 5 H44" stroke="${d.gold}" stroke-width="1" opacity=".7"/><path d="M60 1 L66 5 60 9 54 5z" fill="${d.gold}"/><path d="M76 5 H120" stroke="${d.gold}" stroke-width="1" opacity=".7"/><circle cx="49" cy="5" r="1.3" fill="${d.gold}"/><circle cx="71" cy="5" r="1.3" fill="${d.gold}"/></svg></div>`;
 return `<div class="cw" data-di="${di}" data-name="${esc(name)}"><div class="cf cine" dir="${en?'ltr':'rtl'}" style="background:${d.bg};color:${d.gold}">${bgFX(u,d)}${frameSVG(u,d)}${top}${emb}${mid}${div}<div class="cds" style="${en?'font-family:Cinzel,serif;font-size:2cqw;letter-spacing:.05em':''}">${note}</div><div class="csg"><span><b style="${en?`font-family:'Great Vibes',cursive;font-weight:400;font-size:3.8cqw;line-height:1`:''}">${T[3]}</b>${T[4]}</span><span><b style="font-family:${en?'Cinzel':'Amiri'},serif">${T[6]}</b>${T[5]}</span></div>${d.lay==='royal'?seal(d.gold,'#8a6508'):''}</div>${xp?`<div style="text-align:center;margin:8px 0 4px"><button class="btn sm" onclick="exportCertPNG(this)">⬇ تصدير PNG للطباعة</button></div>`:''}</div>`}
+
+/* ---- PNG export: exact re-render of the live card onto a 1600px canvas ----
+   Per his export guidance: fonts awaited explicitly, no background-clip text
+   (gold gradient painted directly), a single deterministic frame (no animation). */
+function parseGrad(bg){const radial=/^radial-gradient/.test(bg);const inner=bg.slice(bg.indexOf('(')+1,bg.lastIndexOf(')'));const parts=inner.split(/,(?![^()]*\))/).map(x=>x.trim());let ang=180,i=0,cx=.5,cy=.5;
+ if(radial){i=1;const at=parts[0].match(/at\s+([\d.]+)%\s+([\d.]+)%/);if(at){cx=+at[1]/100;cy=+at[2]/100}}
+ else if(/deg/.test(parts[0])){ang=parseFloat(parts[0]);i=1}
+ const stops=[];for(;i<parts.length;i++){const m=parts[i].match(/(#[0-9a-fA-F]{3,8})(?:\s+([\d.]+)%)?/);if(m)stops.push([m[2]!==undefined?+m[2]/100:null,m[1]])}
+ stops.forEach((st,j)=>{if(st[0]===null)st[0]=stops.length>1?j/(stops.length-1):0});
+ return {t:radial?'r':'l',ang,cx,cy,stops}}
+function paintGrad(x,g,W,H){let gr;
+ if(g.t==='r'){const cx=g.cx*W,cy=g.cy*H;const r=Math.max(Math.hypot(cx,cy),Math.hypot(W-cx,cy),Math.hypot(cx,H-cy),Math.hypot(W-cx,H-cy));gr=x.createRadialGradient(cx,cy,0,cx,cy,r)}
+ else{const a=(g.ang-90)*Math.PI/180,dx=Math.cos(a),dy=Math.sin(a),L=(Math.abs(W*dx)+Math.abs(H*dy))/2;gr=x.createLinearGradient(W/2-dx*L,H/2-dy*L,W/2+dx*L,H/2+dy*L)}
+ g.stops.forEach(st=>gr.addColorStop(Math.min(1,Math.max(0,st[0])),st[1]));x.fillStyle=gr;x.fillRect(0,0,W,H)}
+function svgImg(svg){return new Promise((ok,no)=>{const u=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));const im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=e=>{URL.revokeObjectURL(u);no(e)};im.src=u})}
+function wrapText(x,text,cx,ty,maxW,lh){const words=text.split(/\s+/);const lines=[];let cur='';
+ for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
+ if(cur)lines.push(cur);lines.forEach((l,i)=>x.fillText(l,cx,ty+(i-(lines.length-1)/2)*lh));return lines.length}
+async function exportCertPNG(btn){const cw=btn.closest('.cw'),cf=cw.querySelector('.cf');if(!cf)return;
+ try{
+ toast('جاري تجهيز الصورة…');
+ await document.fonts.ready;
+ try{await Promise.all([document.fonts.load('800 100px Changa'),document.fonts.load('700 40px Amiri'),document.fonts.load('400 40px Amiri'),document.fonts.load('700 40px Cinzel'),document.fonts.load('400 120px "Great Vibes"'),document.fonts.load('700 40px "IBM Plex Sans Arabic"')])}catch(e){}
+ const W=1600,r=cf.getBoundingClientRect(),k=W/r.width,H=Math.round(r.height*k);
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const d=CD[+cw.dataset.di];paintGrad(x,parseGrad(d.bg),W,H);
+ for(const svg of cw.querySelectorAll('svg')){const sr=svg.getBoundingClientRect();if(!sr.width||!sr.height)continue;const c=svg.cloneNode(true);c.setAttribute('width',Math.round(sr.width*k));c.setAttribute('height',Math.round(sr.height*k));c.removeAttribute('class');c.removeAttribute('style');const im=await svgImg(new XMLSerializer().serializeToString(c));x.drawImage(im,(sr.left-r.left)*k,(sr.top-r.top)*k,sr.width*k,sr.height*k)}
+ const tw=document.createTreeWalker(cf,NodeFilter.SHOW_TEXT);let n;const nodes=[];while(n=tw.nextNode()){if(n.nodeValue.trim())nodes.push(n)}
+ for(const tn of nodes){
+  const rng=document.createRange();rng.selectNodeContents(tn);const rr=rng.getBoundingClientRect();if(!rr.width)continue;
+  const pe=tn.parentElement,cs=getComputedStyle(pe),fs=parseFloat(cs.fontSize)*k;
+  x.save();x.globalAlpha=parseFloat(cs.opacity)||1;
+  x.font=(cs.fontStyle||'normal')+' '+cs.fontWeight+' '+fs+'px '+cs.fontFamily;
+  x.textBaseline='middle';x.textAlign='center';x.direction=cs.direction;
+  try{x.letterSpacing=(cs.letterSpacing==='normal'?0:parseFloat(cs.letterSpacing)*k)+'px'}catch(e){}
+  const lh2=(parseFloat(cs.lineHeight)*k)||fs*1.35;const cx=(rr.left-r.left)*k+rr.width*k/2,ty=(rr.top-r.top)*k+rr.height*k/2;
+  if(pe.closest('.gold-txt')){const gg=x.createLinearGradient(0,(rr.top-r.top)*k,0,(rr.top-r.top)*k+rr.height*k);gg.addColorStop(.05,'#fff8d6');gg.addColorStop(.52,cs.color);gg.addColorStop(1,'#9c7a18');x.fillStyle=gg}else x.fillStyle=cs.color;
+  wrapText(x,tn.nodeValue.trim().replace(/\s+/g,' '),cx,ty,Math.max(rr.width*k*1.08,fs*3),lh2);
+  x.restore()}
+ const a=document.createElement('a');a.download='شهادة-'+(cw.dataset.name||'student').replace(/\s+/g,'-')+'.png';a.href=cv.toDataURL('image/png');a.click();
+ toast('تم تنزيل الشهادة PNG');
+ }catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
+function certToday(lg){const d=new Date();return lg==='en'?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):d.toLocaleDateString('en-GB').split('/').reverse().join('/')}
+
+
+/* ---- System Doctor engine: real checks only, no fake numbers ---- */
+const DOCCHECKS=[
+{id:'srv-up',g:'srv',name:'توفر الخادم (Render)',async run(){const t=Date.now();const r=await fetch('/health');const ms=Date.now()-t;if(!r.ok)return{st:'bad',detail:'الخادم لا يستجيب (HTTP '+r.status+')'};return{st:ms<900?'ok':'warn',detail:'يستجيب خلال '+ms+'ms'+(ms>=900?' — أبطأ من المعتاد':'')}}},
+{id:'srv-info',g:'srv',name:'معلومات الخادم',async run(){const r=await fetch('/api/sys/health');if(!r.ok)return{st:'bad',detail:'تعذر جلب المعلومات'};const j=await r.json();const up=j.uptimeSec>3600?Math.round(j.uptimeSec/3600)+' ساعة':Math.round(j.uptimeSec/60)+' دقيقة';return{st:'ok',detail:'تشغيل '+up+' · ذاكرة '+j.memMB+'MB · Node '+j.node+(j.freePlanSleep?' · خطة مجانية (ينام عند الخمول)':'')}}},
+{id:'ai-key',g:'srv',name:'مفتاح AI (دون عرضه)',async run(){const r=await fetch('/api/ai/health');const j=await r.json();return j.ok?{st:'ok',detail:'مضبوط · '+j.provider+' · '+j.model}:{st:'bad',detail:'المفتاح غير مضبوط في الخادم'}}},
+{id:'ai-live',g:'srv',name:'اختبار AI حقيقي',async run(){const t=Date.now();const r=await fetch('/api/ai/test',{method:'POST'});if(r.status===503)return{st:'bad',detail:'المفتاح غير مضبوط'};if(r.status===429)return{st:'warn',detail:'حد الاستخدام مؤقتاً — جرب لاحقاً'};if(!r.ok)return{st:'bad',detail:'فشل الاتصال بالمزود (HTTP '+r.status+')'};const j=await r.json();return{st:'ok',detail:'رد حقيقي خلال '+j.latencyMs+'ms: «'+j.reply+'»'}}},
+{id:'int-banan',g:'int',name:'منصة بنان',async run(){const r=await fetch('/api/banan/data');const j=await r.json();return j.linked?{st:'ok',detail:'مربوط · القراءة فقط · '+(j.name||'')}:{st:'na',detail:'غير مربوط بعد'}}},
+{id:'int-teams',g:'int',name:'Microsoft Teams',async run(){const r=await fetch('/api/teams/status');const j=await r.json();return j.linked?{st:'ok',detail:'الحساب محفوظ (الانضمام التلقائي غير مفعّل)'}:{st:'na',detail:'غير مربوط بعد'}}},
+{id:'int-tg',g:'int',name:'Telegram / Email / Pinger',async run(){return{st:'na',detail:'لم تُربط بعد — مخططة (مجانية فقط)'}}},
+{id:'int-db',g:'int',name:'قاعدة البيانات',async run(){return{st:'na',detail:'لا توجد قاعدة بيانات بعد — البيانات في جلسات مشفرة وتخزين الجهاز'}}},
+{id:'fe-https',g:'fe',name:'HTTPS',async run(){return location.protocol==='https:'?{st:'ok',detail:'الاتصال مشفر'}:{st:'bad',detail:'الاتصال غير مشفر'}}},
+{id:'fe-errors',g:'fe',name:'أخطاء JavaScript (هذه الجلسة)',async run(){const n=(window.__xrErrs||[]).length;return n?{st:'warn',detail:n+' خطأ — التفاصيل في السجل بالأسفل'}:{st:'ok',detail:'لا أخطاء مسجلة'}}},
+{id:'fe-hist',g:'fe',name:'حفظ المحادثات محلياً',async run(){try{localStorage.setItem('xr_t','1');localStorage.removeItem('xr_t');return{st:'ok',detail:'التخزين المحلي يعمل — المحادثات لا تضيع عند انقطاع الاتصال'}}catch(e){return{st:'warn',detail:'التخزين المحلي غير متاح في هذا المتصفح'}}}},
+{id:'fe-secrets',g:'fe',name:'الأسرار في الواجهة',async run(){const html=document.documentElement.innerHTML;return/gsk_[A-Za-z0-9]|AIza[0-9A-Za-z_-]{20}/.test(html)?{st:'bad',detail:'عُثر على نمط مفتاح في الواجهة!'}:{st:'ok',detail:'لا مفاتيح في كود الواجهة — المفتاح في الخادم فقط'}}}
+];
+function docEl(id){return (S.doc.rs||[]).find(r=>r.id===id)}
+async function docOne(c,r){r.run=true;r.st='';r.detail='جاري الفحص…';go();
+ try{const o=await c.run();r.st=o.st;r.detail=o.detail}catch(e){r.st='bad';r.detail='تعذر الفحص: '+(e&&e.message?e.message:'خطأ غير متوقع')}
+ r.run=false;go()}
+async function docRun(){const D=S.doc||(S.doc={rs:[]});if(D.run)return;D.run=true;
+ D.rs=DOCCHECKS.map(c=>({id:c.id,g:c.g,name:c.name,st:'',detail:'في الانتظار…'}));go();
+ for(const c of DOCCHECKS){const r=docEl(c.id);await docOne(c,r)}
+ D.last=new Date().toLocaleString('en-GB',{timeZone:'Asia/Riyadh'});D.run=false;go();toast('اكتمل الفحص الشامل')}
+async function docTestAI(){const D=S.doc;if(!D.rs||!D.rs.length){await docRun();return}
+ const r=docEl('ai-live');const c=DOCCHECKS.find(x=>x.id==='ai-live');if(r&&c)await docOne(c,r)}
+async function docRecheck(){const D=S.doc;if(!D.rs)return;const failed=D.rs.filter(r=>r.st==='bad'||r.st==='warn');
+ if(!failed.length){toast('لا فحوصات فاشلة');return}
+ for(const r of failed){const c=DOCCHECKS.find(x=>x.id===r.id);if(c)await docOne(c,r)}
+ S.doc.last=new Date().toLocaleString('en-GB',{timeZone:'Asia/Riyadh'});go()}
+function docReport(){const D=S.doc;if(!D.rs||!D.rs.length){toast('شغّل الفحص أولاً');return}
+ const ok=D.rs.filter(r=>r.st==='ok').length,wa=D.rs.filter(r=>r.st==='warn').length,ba=D.rs.filter(r=>r.st==='bad').length;
+ const lines=['تقرير X Roller System Doctor — '+D.last,'ناجح: '+ok+' · تحذير: '+wa+' · مشكلة: '+ba,''];
+ for(const r of D.rs)lines.push((r.st==='ok'?'✅':r.st==='warn'?'⚠️':r.st==='bad'?'❌':'⬜')+' '+r.name+': '+(r.detail||''));
+ const txt=lines.join('\n');if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('نُسخ التقرير'));S.docReport=txt}
+function docCopyErr(){const errs=(window.__xrErrs||[]).map(e=>e.t+' — '+e.m);const failed=(S.doc&&S.doc.rs||[]).filter(r=>r.st==='bad').map(r=>r.name+': '+r.detail);
+ const txt=(failed.concat(errs)).join('\n')||'لا أخطاء';if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>toast('نُسخت التفاصيل'))}
+function docAskAI(){const D=S.doc;if(!D.rs||!D.rs.length){toast('شغّل الفحص أولاً');return}
+ const failing=D.rs.filter(r=>r.st==='bad'||r.st==='warn');
+ if(!failing.length){toast('كل الفحوصات سليمة — لا شيء للتشخيص ✓');return}
+ D.ai='جاري تحليل النتائج…';go();
+ const q='نتائج فحص النظام:\n'+failing.map(r=>'- '+r.name+': '+r.detail).join('\n')+'\nاشرح المشكلة الأهم بلغة بسيطة للمعلم، واقترح خطوات إصلاح عملية مرتبة. تذكّر: أنت تقدم مسودة تحليل فقط.';
+ fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:q}],context:{screen:'الطبيب الذكي'}})}).then(r=>r.json()).then(j=>{S.doc.ai=j.text||'تعذر التحليل';go()}).catch(()=>{S.doc.ai='تعذر الاتصال بالمساعد';go()})}
+function docRecovery(){const D=S.doc;const bad=(D&&D.rs||[]).filter(r=>r.st==='bad');
+ const steps=['١) تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.','٢) شغّل «فحص شامل» مرة أخرى بعد دقيقة (الخادم المجاني قد يكون يستيقظ).','٣) إن استمر فشل AI: تأكد من صلاحية المفتاح في لوحة Groq (لا يُعرض هنا).','٤) إن فشل بنان: أعد ربط الحساب من شاشة «ربط بنان».','٥) إن استمرت المشكلة: انسخ تفاصيل الأخطاء وأرسلها للدعم.'];
+ xrConfirm({title:'خطة استرجاع آمنة (مراجعة فقط)',desc:(bad.length?'المشاكل الحالية: '+bad.map(r=>r.name).join('، ')+'\n\n':'لا مشاكل حالية. الخطة العامة:\n\n')+steps.join('\n')+'\n\nلن يتغير أي شيء تلقائياً — هذه الخطة للمراجعة فقط وأنت من يقرر.',confirm:'فهمت، لا إجراء تلقائي',onYes:()=>{}})}
+
 function pick(k,i){S[k]=i;go()}
-const nav=[['today','اليوم','home'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['log','سجل النشاط','clock'],['certs','الشهادات','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
+const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['log','سجل النشاط','clock'],['certs','الشهادات','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
 const mob=['today','live','msgs','reports','banan','settings'];
 const S={late:5,absent:15,min:0,hands:{},msg:0,rep:'parent',sent:false,phase:0};
 const roster=[['أحمد محمد',1],['سارة خالد',2],['عمر علي',7],['ليان فهد',null],['يوسف ناصر',3],['نور سعد',9],['مها عبدالله',1],['خالد سعيد',4]];
@@ -286,7 +403,9 @@ reports(){const r=reps[S.rep];return shell(`${head('التقارير','تُجه�
 certs(){const ci=S.cd||0,ti=S.ct||0,lg=S.cl||'ar',ns=['سارة خالد','أحمد محمد','يوسف ناصر'],tp=T.cert[ti][1].split('{n}').join(ns[0]);
 return shell(`${head('شهادات التقدير','بعد كل حصة: اختر تصميم اليوم والرسالة، وراجع قبل الإرسال')}${demo}
 <div class="card" style="margin-bottom:16px"><b>1) اختر تصميم شهادة اليوم</b><div class="tabs" style="margin-top:10px">${CD.map((d,i)=>`<button class="${ci===i?'on':''}" onclick="pick('cd',${i})">${i+1}. ${d.ar}</button>`).join('')}</div><div class="tabs" style="margin-top:10px"><button class="${lg==='ar'?'on':''}" onclick="pick('cl','ar')">عربي</button><button class="${lg==='en'?'on':''}" onclick="pick('cl','en')">English</button></div></div>
-<div class="grid g2">${[['سارة خالد','Sara Khaled','12'],['أحمد محمد','Ahmed Mohamed','10'],['يوسف ناصر','Yousef Nasser','8']].map(x=>certCard(ci,lg==='en'?x[1]:x[0],lg==='en'?'In recognition of outstanding participation in Science class ('+x[2]+' contributions)':'تقديراً لتميزه في المشاركة والتفاعل في حصة الساينس ('+x[2]+' مشاركة)',lg)).join('')}</div>
+<div class="grid g2">${[['سارة خالد','Sara Khaled','12'],['أحمد محمد','Ahmed Mohamed','10'],['يوسف ناصر','Yousef Nasser','8']].map(x=>certCard(ci,lg==='en'?x[1]:x[0],lg==='en'?'In recognition of outstanding participation in Science class ('+x[2]+' contributions)':'تقديراً لتميزه في المشاركة والتفاعل في حصة الساينس ('+x[2]+' مشاركة)',lg,null,true)).join('')}</div>
+<div class="card" style="margin-top:16px"><b>شهادة مخصصة</b><div class="sub" style="margin:4px 0 10px">اكتب البيانات وحدّث المعاينة ثم صدّر PNG — لا يُرسل أي شيء تلقائياً.</div><div class="grid g2" style="gap:10px"><div><label>اسم الطالب</label><input value="${esc(S.cnm2||'')}" oninput="S.cnm2=this.value" placeholder="مثال: محمد عبدالله"></div><div><label>سبب التقدير</label><input value="${esc(S.cnt2||'')}" oninput="S.cnt2=this.value" placeholder="مثال: تفوقه في تجربة دورة الماء"></div></div><div style="margin-top:10px"><button class="btn sm" onclick="go()">تحديث المعاينة</button></div></div>
+${(S.cnm2||'').trim()?`<div style="max-width:640px;margin:16px auto 0">${certCard(ci,S.cnm2.trim(),(S.cnt2||'').trim()||(lg==='en'?'In recognition of his outstanding effort in Science class':'تقديراً لتميزه وجهوده في حصة الساينس (Science)'),lg,certToday(lg),true)}</div>`:''}
 <div class="card" style="margin-top:16px"><b>2) اختر نموذج الرسالة لولي الأمر</b><div class="tabs" style="margin:10px 0">${T.cert.map((t,i)=>`<button class="${ti===i?'on':''}" onclick="pick('ct',${i})">${t[0]}</button>`).join('')}</div><div class="bubble me" dir="auto" style="white-space:pre-line">${esc(tp+SIGN)}</div><div class="sub">الأسماء تؤخذ من تقارير بنان للطلاب المتفاعلين. الإرسال لكل ولي أمر بعد موافقتك فقط.</div></div>
 <div style="margin-top:18px"><button class="btn" onclick="toast('الإرسال يتم بعد موافقتك فقط (تجريبي)')">موافقة وإرسال للأولياء</button></div>`)},
 notify(){const li=S.nl||0,ai=S.na||0,n='أحمد';
@@ -357,6 +476,19 @@ prep(){return shell(`${head('تحضير الدروس بالذكاء الاصطن
 التهيئة: سؤال سريع - من أين تأتي مياه المطر؟
 الخطوات: 1) مراجعة المفردات (evaporation, condensation) 2) نشاط PhET التفاعلي 3) نقاش وتقويم
 الأسئلة: 1) رتّب مراحل الدورة المائية 2) ما مصدر الطاقة المحرك للدورة؟ 3) قارن بين التبخر والغليان</div></div>`)},
+
+doctor(){const D=S.doc||(S.doc={rs:[],run:false,last:null,ai:null});
+const pct=D.rs.length?Math.round(100*D.rs.filter(r=>r.st==='ok').length/Math.max(1,D.rs.filter(r=>r.st!=='na').length)):null;
+const card=r=>`<div class="dchk ${r.st}${r.run?' run':''}"><i class="di"></i><div><b>${r.name}</b><span>${r.detail||'لم يُفحص بعد'}</span></div></div>`;
+return shell(`${head('X Roller System Doctor','مركز التشخيص — كل النتائج من فحوصات حقيقية فقط')}
+<div class="docd"><div class="dsum"><div class="dring" style="--p:${pct===null?0:pct}%;--c:${pct===null?'#5b6b8c':pct>=90?'#34d399':pct>=65?'#fbbf24':'#f87171'}"><div>${pct===null?'—':pct+'%'}</div></div><div><h2 style="margin:0">صحة النظام</h2><div class="sub" style="color:#93a4c8">${D.last?'آخر فحص: '+D.last:'لم يُجرَ فحص شامل بعد'} · فحوصات ناجحة: ${D.rs.filter(r=>r.st==='ok').length} · تحذيرات: ${D.rs.filter(r=>r.st==='warn').length} · مشاكل: ${D.rs.filter(r=>r.st==='bad').length}</div></div></div>
+<div class="dbtns"><button class="main" onclick="docRun()" ${D.run?'disabled':''}>${D.run?'جاري الفحص…':'🔍 فحص شامل'}</button><button onclick="docTestAI()">اختبار اتصال AI</button><button onclick="docRecheck()">إعادة فحص الفاشل</button><button onclick="docReport()">تقرير التشخيص</button><button onclick="docCopyErr()">نسخ تفاصيل الأخطاء</button><button onclick="docAskAI()">🤖 اسأل الطبيب الذكي</button><button onclick="docRecovery()">خطة استرجاع آمنة</button></div>
+<h2>الخادم والذكاء الاصطناعي</h2><div class="docgrid">${D.rs.filter(r=>r.g==='srv').map(card).join('')||'<span class="sub">—</span>'}</div>
+<h2 style="margin-top:16px">التكاملات</h2><div class="docgrid">${D.rs.filter(r=>r.g==='int').map(card).join('')||'<span class="sub">—</span>'}</div>
+<h2 style="margin-top:16px">الواجهة والأمان</h2><div class="docgrid">${D.rs.filter(r=>r.g==='fe').map(card).join('')||'<span class="sub">—</span>'}</div>
+${D.ai?`<div class="daidraft">🤖 ${esc(D.ai)}</div>`:''}
+<div class="dlog" id="dlog">${(window.__xrErrs||[]).map(e=>`<div>⚠ ${esc(e.t)} — ${esc(e.m)}</div>`).join('')||'<div class="ok">لا أخطاء JavaScript مسجلة في هذه الجلسة ✓</div>'}</div>
+</div>`)},
 settings(){return shell(`${head('الإعدادات','تحكم في قواعد الحضور')}${demo}<div class="card" style="max-width:560px"><label>التأخير بعد (دقائق)</label><input type="number" value="${S.late}" onchange="S.late=+this.value;toast('تم الحفظ')"><label>الغياب بعد (دقائق)</label><input type="number" value="${S.absent}" onchange="S.absent=+this.value;toast('تم الحفظ')"><label>طريقة الدخول</label><select><option>إيميل بنان + كلمة المرور</option></select></div>
 <div class="card" style="max-width:560px;margin-top:16px"><b>قفل الموقع بكلمة مرور</b><div class="sub" style="margin:6px 0 12px">الموقع يحمل بيانات حساسة (بنان وTeams). القفل يطلب كلمة مرور قبل فتح أي شاشة. تكتبها أنت هنا ولا تُرسل في أي محادثة.</div><label>كلمة مرور القفل</label><input type="password" dir="ltr" placeholder="••••••••" autocomplete="new-password"><div style="margin-top:12px"><button class="btn" onclick="toast('يتفعّل القفل بعد موافقتك على النشر')">تفعيل القفل</button></div><div class="sub" style="margin-top:10px">ملاحظة تقنية: قفل كل الأجهزة معاً يحتاج تخزيناً صغيراً دائماً (قاعدة مجانية مثل Upstash) - القفل على جهازك يعمل بدونها.</div></div>`)}
 };
@@ -376,6 +508,7 @@ async function runReport(){const subject=document.getElementById('rsub').value,c
 function waGen(){const t=(S.watx||'').trim();if(!t){toast('اكتب فكرتك أولاً');return}S.waMock=true;S.waout='English draft first, then Arabic.\n\nDear parent,\n'+t+'\n\nولي الأمر الكريم،\nنفيدكم بخصوص: '+t+'\nشاكرين تعاونكم.'+'\n\n'+'مع تحياتي / أ / سيد جعفر / معلم الساينس';go()}
 async function unlinkBanan(){await fetch('/api/banan/unlink',{method:'POST'});S.bd=undefined;go();toast('تم الفصل')}
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+window.__xrErrs=[];addEventListener('error',e=>{try{__xrErrs.push({m:String(e.message||'').slice(0,160),t:new Date().toLocaleTimeString('en-GB')});if(__xrErrs.length>20)__xrErrs.shift()}catch(x){}});
 addEventListener('hashchange',go);go();
 </script>
 

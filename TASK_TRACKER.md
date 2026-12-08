@@ -212,7 +212,7 @@
 - [✅] T187 — Scientific Definitions.
 - [✅] T188 — Experiment Planner.
 - [✅] T189 — Lab Safety Guidance.
-- [⬜] T190 — Scientific Diagrams.
+- [✅] T190 — Scientific Diagrams.
 - [⬜] T191 — Concept Maps.
 - [✅] T192 — Science Quiz Generator.
 - [✅] T193 — Chemistry Quiz Generator.

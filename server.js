@@ -143,6 +143,20 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/teams/status') { const c = dec(cookie(req, 'tm')); return json(res, 200, c ? { linked: true, email: c.u } : { linked: false }); }
     if (url === '/api/teams/unlink' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `tm=; Max-Age=0; ${CK}` });
+    const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
+    if (url === '/api/sys/health') {
+      const m = process.memoryUsage();
+      return json(res, 200, { ok: true, uptimeSec: Math.round((Date.now() - T0) / 1000), memMB: Math.round(m.rss / 1048576), node: process.version, aiConfigured: !!process.env.GROQ_API_KEY, model: AI_MODEL, freePlanSleep: true });
+    }
+    if (url === '/api/ai/test' && req.method === 'POST') {
+      if (aiLimited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'busy' });
+      if (!process.env.GROQ_API_KEY) return json(res, 503, { error: 'nokey' });
+      const t0 = Date.now();
+      const out = await aiChat([{ role: 'user', content: 'رد بكلمة واحدة فقط: جاهز' }], {});
+      if (out.err === 'busy') return json(res, 429, { error: 'busy' });
+      if (out.err) return json(res, 502, { error: 'api' });
+      return json(res, 200, { ok: true, latencyMs: Date.now() - t0, reply: String(out.text).slice(0, 80) });
+    }
     if (url === '/api/ai/health') {
       return json(res, 200, { ok: !!process.env.GROQ_API_KEY, provider: 'groq', model: AI_MODEL });
     }

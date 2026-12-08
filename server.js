@@ -144,7 +144,32 @@ async function aiChat(msgs, ctx) {
 }
 
 const actlog = [];
-function logEv(u, what) { actlog.unshift({ t: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }), who: (u || '').replace(/(.{3}).+(@.+)/, '$1***$2'), what }); if (actlog.length > 200) actlog.pop(); }
+// --- permanent storage: Turso over HTTPS (no npm dependency). Falls back to memory when env is missing or Turso is unreachable.
+const TURSO_HOST = (process.env.TURSO_URL || '').replace(/^libsql:\/\//, '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+const tdbState = { on: !!(TURSO_HOST && process.env.TURSO_TOKEN), ok: false, lastErr: '', writes: 0 };
+async function tdb(sql, args) {
+  if (!tdbState.on) throw new Error('no-turso');
+  const r = await fetch('https://' + TURSO_HOST + '/v2/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.TURSO_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requests: [{ type: 'execute', stmt: { sql, args: (args || []).map(v => ({ type: 'text', value: String(v) })) } }, { type: 'close' }] }) });
+  const j = await r.json();
+  const e = j && j.results && j.results[0];
+  if (!r.ok || !e || e.type !== 'ok') throw new Error('turso ' + r.status + ' ' + JSON.stringify(e && e.error || j).slice(0, 120));
+  return e.response.result;
+}
+async function tdbInit() {
+  if (!tdbState.on) return;
+  try {
+    await tdb('CREATE TABLE IF NOT EXISTS activity_log (id INTEGER PRIMARY KEY AUTOINCREMENT, t TEXT, who TEXT, what TEXT)');
+    const r = await tdb('SELECT t, who, what FROM activity_log ORDER BY id DESC LIMIT 200');
+    if (!actlog.length) for (const row of r.rows) actlog.push({ t: row[0].value, who: row[1].value, what: row[2].value });
+    tdbState.ok = true; tdbState.lastErr = '';
+  } catch (e) { tdbState.ok = false; tdbState.lastErr = String(e.message || e).slice(0, 160); }
+}
+function logEv(u, what) {
+  const ev = { t: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }), who: (u || '').replace(/(.{3}).+(@.+)/, '$1***$2'), what };
+  actlog.unshift(ev); if (actlog.length > 200) actlog.pop();
+  if (tdbState.on) tdb('INSERT INTO activity_log (t, who, what) VALUES (?, ?, ?)', [ev.t, ev.who, ev.what]).then(() => { tdbState.writes++; tdbState.ok = true; }).catch(e => { tdbState.ok = false; tdbState.lastErr = String(e.message || e).slice(0, 160); });
+}
 // --- tiny rate limit for login attempts
 const hits = new Map(); function limited(ip) { const n = Date.now(), a = (hits.get(ip) || []).filter(t => n - t < 60000); a.push(n); hits.set(ip, a); return a.length > 5; }
 const cookie = (req, k) => ((req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(k + '=')) || '').slice(k.length + 1);
@@ -192,7 +217,7 @@ http.createServer(async (req, res) => {
     if (url === '/api/sys/health') {
       const m = process.memoryUsage();
       return json(res, 200, { ok: true, uptimeSec: Math.round((Date.now() - T0) / 1000), memMB: Math.round(m.rss / 1048576), node: process.version, aiConfigured: !!process.env.GROQ_API_KEY, model: AI_MODEL, freePlanSleep: true,
-        db: { type: 'in-memory', sessions: sessions.size, activityEvents: actlog.length, persistent: false },
+        db: { type: tdbState.on ? 'turso' : 'in-memory', connected: tdbState.ok, persistent: tdbState.on && tdbState.ok, writes: tdbState.writes, lastError: tdbState.lastErr, sessions: sessions.size, activityEvents: actlog.length },
         aiUsage: { calls: aiStats.calls, ok: aiStats.ok, errors: aiStats.err, truncated: aiStats.truncated, avgLatencyMs: aiStats.ok ? Math.round(aiStats.latencyMsSum / aiStats.ok) : 0, lastLatencyMs: aiStats.lastLatencyMs, since: aiStats.since } });
     }
     if (url === '/api/ai/test' && req.method === 'POST') {
@@ -240,4 +265,4 @@ http.createServer(async (req, res) => {
   const f = path.join(__dirname, url === '/' ? 'index.html' : path.normalize(url).replace(/^(\.\.[\/\\])+/, ''));
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }
   fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; } res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(d); });
-}).listen(PORT, () => console.log('listening', PORT));
+}).listen(PORT, () => { console.log('listening', PORT); tdbInit(); });

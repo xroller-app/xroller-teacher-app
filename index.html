@@ -548,14 +548,14 @@ S.tplBusy=false;go()}
 function bankLoad(){try{S.bank=JSON.parse(localStorage.getItem('xr_bank')||'[]')}catch(e){S.bank=[]}}
 function bankSave(){try{localStorage.setItem('xr_bank',JSON.stringify(S.bank||[]))}catch(e){}}
 function bankAdd(){const q=(S.bQ||'').trim();if(!q){toast('اكتب نص السؤال أولاً');return}
-bankLoad();S.bank.unshift({q:q,type:S.bType||'اختيار من متعدد',lesson:(S.bLesson||'').trim(),diff:S.bDiff||'متوسط',ans:(S.bAns||'').trim(),choices:(S.bChoices||'').trim(),d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});
+bankLoad();S.bank.unshift({q:q,type:S.bType||'اختيار من متعدد',grade:S.bGrade||'',unit:(S.bUnit||'').trim(),lesson:(S.bLesson||'').trim(),diff:S.bDiff||'متوسط',ans:(S.bAns||'').trim(),choices:(S.bChoices||'').trim(),d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});
 S.bQ='';S.bAns='';S.bChoices='';bankSave();go();toast('أُضيف السؤال إلى البنك')}
 function bankDel(i){bankLoad();const x=S.bank[i];if(!x)return;if(S.bankDelConfirm!==i){S.bankDelConfirm=i;go();return}S.bankDelConfirm=-1;S.bank.splice(i,1);bankSave();go();toast('حُذف السؤال')}
 function bankExport(){bankLoad();if(!S.bank.length){toast('البنك فارغ');return}const a=document.createElement('a');a.download='بنك-الأسئلة.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S.bank,null,1));a.click();toast('تم تنزيل نسخة من بنك الأسئلة')}
 function bankImport(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const arr=JSON.parse(rd.result);if(!Array.isArray(arr))throw 0;const clean=arr.filter(x=>x&&typeof x.q==='string'&&x.q.trim());bankLoad();S.bank=clean.concat(S.bank);bankSave();go();toast('تم استيراد '+clean.length+' سؤالاً')}catch(e){toast('ملف غير صالح — اختر ملف JSON مصدَّراً من هنا')}};rd.readAsText(f);ev.target.value=''}
 function bankQuiz(){bankLoad();const n=Math.max(1,Math.min(20,parseInt(S.bQuizN||'5',10)||5));
-const fl=S.bQL||'',fd=S.bQD||'الكل',ft=S.bQT||'الكل';
-const pool=S.bank.filter(x=>(!fl||x.lesson===fl)&&(fd==='الكل'||x.diff===fd)&&(ft==='الكل'||x.type===ft));
+const fl=S.bQL||'',fd=S.bQD||'الكل',ft=S.bQT||'الكل',fg=S.bQG||'',fu=S.bQU||'';
+const pool=S.bank.filter(x=>(!fl||x.lesson===fl)&&(fd==='الكل'||x.diff===fd)&&(ft==='الكل'||x.type===ft)&&(!fg||(x.grade||'')===fg)&&(!fu||(x.unit||'')===fu));
 if(!pool.length){toast('لا أسئلة مطابقة للفلاتر الحالية');return}
 const pick=pool.slice().sort(()=>Math.random()-0.5).slice(0,n);
 const lines=pick.map((x,i)=>{let t='س'+(i+1)+': '+x.q+(x.choices?'\n'+x.choices:'');return t}).join('\n\n');
@@ -574,18 +574,20 @@ function bankImportDraft(){const t=(S.bankDraft||'').trim();if(!t)return;
 const parts=t.split(/\n(?=\s*(?:\d+[\).:،-]|س\d+[:：]))/);let added=0;bankLoad();
 parts.forEach(pt=>{const m=pt.match(/^\s*(?:\d+[\).:،-]|س\d+[:：])\s*([\s\S]*)/);if(!m)return;
 let body=m[1].trim();let ans='';const am=body.match(/\n\s*الإجابة[:：]\s*([\s\S]*)/);if(am){ans=am[1].trim();body=body.slice(0,am.index).trim()}
-if(body.length<3)return;S.bank.unshift({q:body,type:'عام',lesson:(S.bAILesson||'').trim(),diff:'متوسط',ans:ans,choices:'',d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});added++});
+if(body.length<3)return;S.bank.unshift({q:body,type:'عام',grade:S.bAIGrade||'',unit:(S.bAIUnit||'').trim(),lesson:(S.bAILesson||'').trim(),diff:'متوسط',ans:ans,choices:'',d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});added++});
 bankSave();S.bankDraft=null;go();toast(added?('أُضيفت '+added+' أسئلة من المسودة — راجعها وعدّل أنواعها'):'لم تُقرأ أسئلة مرقمة — عدّل المسودة أو أضف يدوياً')}
 
 const V={
-bank(){bankLoad();const qs=S.bank;const fl=S.bFL||'',fd=S.bFD||'الكل',ft=S.bFT||'الكل',q2=(S.bQ2||'').trim();
+bank(){bankLoad();const qs=S.bank;const fl=S.bFL||'',fd=S.bFD||'الكل',ft=S.bFT||'الكل',q2=(S.bQ2||'').trim(),fg=S.bFG||'',fu=S.bFU||'';
+const GRADES=['الصف الأول المتوسط','الصف الثاني المتوسط','الصف الثالث المتوسط'];
 const lessons=[...new Set(qs.map(x=>x.lesson).filter(Boolean))];
+const units=[...new Set(qs.map(x=>x.unit).filter(Boolean))];
 const types=['اختيار من متعدد','صح / خطأ','أكمل','مقالي قصير','عام'];
 const diffs=['سهل','متوسط','صعب'];
-const list=qs.map((x,i)=>({x,i})).filter(({x})=>(!fl||x.lesson===fl)&&(fd==='الكل'||x.diff===fd)&&(ft==='الكل'||x.type===ft)&&(!q2||x.q.includes(q2)||(x.ans||'').includes(q2)||x.lesson.includes(q2)));
+const list=qs.map((x,i)=>({x,i})).filter(({x})=>(!fl||x.lesson===fl)&&(fd==='الكل'||x.diff===fd)&&(ft==='الكل'||x.type===ft)&&(!fg||(x.grade||'')===fg)&&(!fu||(x.unit||'')===fu)&&(!q2||x.q.includes(q2)||(x.ans||'').includes(q2)||x.lesson.includes(q2)||(x.unit||'').includes(q2)));
 const selOpts=(arr,val,all)=> (all?`<option ${val==='الكل'?'selected':''}>الكل</option>`:'')+arr.map(o=>`<option ${val===o?'selected':''}>${esc(o)}</option>`).join('');
 const rows=list.length?list.map(({x,i})=>`<div class="card" style="margin-bottom:10px;padding:14px 16px">
-<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span class="chip c-mut">${esc(x.type||'عام')}</span><span class="chip c-mut">${esc(x.diff||'متوسط')}</span>${x.lesson?`<span class="chip c-mut">${esc(x.lesson)}</span>`:''}<span class="sub" style="margin-inline-start:auto;font-size:11px">${esc(x.d||'')}</span></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><span class="chip c-mut">${esc(x.type||'عام')}</span><span class="chip c-mut">${esc(x.diff||'متوسط')}</span>${x.grade?`<span class="chip c-mut">${esc(x.grade)}</span>`:''}${x.unit?`<span class="chip c-mut">${esc(x.unit)}</span>`:''}${x.lesson?`<span class="chip c-mut">${esc(x.lesson)}</span>`:''}<span class="sub" style="margin-inline-start:auto;font-size:11px">${esc(x.d||'')}</span></div>
 <div style="white-space:pre-line;font-size:14.5px;line-height:1.9">${esc(x.q)}</div>
 ${x.choices?`<div style="white-space:pre-line;font-size:13px;color:#4b5563;margin-top:4px">${esc(x.choices)}</div>`:''}
 ${x.ans?`<div style="font-size:13px;color:#065f46;margin-top:6px">الإجابة: ${esc(x.ans)}</div>`:''}
@@ -596,13 +598,17 @@ return shell(`${head('بنك الأسئلة','أسئلتك مرتبة حسب ا�
 <div style="display:flex;gap:10px;flex-wrap:wrap">
 <select onchange="S.bType=this.value" style="min-width:150px">${selOpts(types,S.bType||'اختيار من متعدد',false)}</select>
 <select onchange="S.bDiff=this.value" style="min-width:110px">${selOpts(diffs,S.bDiff||'متوسط',false)}</select>
-<input placeholder="الدرس / الوحدة (مثال: دورة الماء)" value="${esc(S.bLesson||'')}" oninput="S.bLesson=this.value" style="flex:1;min-width:180px">
+<select onchange="S.bGrade=this.value" style="min-width:170px"><option value="">الصف (اختياري)</option>${GRADES.map(g=>`<option ${S.bGrade===g?'selected':''}>${g}</option>`).join('')}</select>
+<input placeholder="الوحدة (مثال: المادة وتراكيبها)" value="${esc(S.bUnit||'')}" oninput="S.bUnit=this.value" style="min-width:170px">
+<input placeholder="الدرس (مثال: دورة الماء)" value="${esc(S.bLesson||'')}" oninput="S.bLesson=this.value" style="flex:1;min-width:180px">
 </div>
 <textarea rows="2" placeholder="الخيارات (لأسئلة الاختيار — خيار في كل سطر: أ) ...)" oninput="S.bChoices=this.value">${esc(S.bChoices||'')}</textarea>
 <input placeholder="الإجابة النموذجية" value="${esc(S.bAns||'')}" oninput="S.bAns=this.value">
 <div><button class="btn" onclick="bankAdd()">أضف إلى البنك</button></div>
 </div></div>
 <div class="card" style="margin-bottom:14px"><b>🧪 أنشئ اختباراً من البنك</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center">
+<select onchange="S.bQG=this.value" style="min-width:160px"><option value="">كل الصفوف</option>${GRADES.map(g=>`<option ${S.bQG===g?'selected':''}>${g}</option>`).join('')}</select>
+<select onchange="S.bQU=this.value" style="min-width:150px"><option value="">كل الوحدات</option>${units.map(u=>`<option ${S.bQU===u?'selected':''}>${esc(u)}</option>`).join('')}</select>
 <select onchange="S.bQL=this.value" style="min-width:150px"><option value="">كل الدروس</option>${lessons.map(l=>`<option ${S.bQL===l?'selected':''}>${esc(l)}</option>`).join('')}</select>
 <select onchange="S.bQD=this.value" style="min-width:110px">${selOpts(diffs,S.bQD||'الكل',true)}</select>
 <select onchange="S.bQT=this.value" style="min-width:150px">${selOpts(types,S.bQT||'الكل',true)}</select>
@@ -612,6 +618,8 @@ return shell(`${head('بنك الأسئلة','أسئلتك مرتبة حسب ا�
 </div><div class="sub" style="margin-top:8px">يختار أسئلة عشوائياً حسب الفلاتر ويجهزها في شاشة القوالب لتراجعها وتصدّرها PNG أو PDF.</div></div>
 <div class="card" style="margin-bottom:14px"><b>ولّد أسئلة بالمساعد 🤖</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">
 <input placeholder="الدرس / الموضوع" value="${esc(S.bAITopic||'')}" oninput="S.bAITopic=this.value" style="flex:1;min-width:180px">
+<select onchange="S.bAIGrade=this.value" style="min-width:160px"><option value="">الصف (اختياري)</option>${GRADES.map(g=>`<option ${S.bAIGrade===g?'selected':''}>${g}</option>`).join('')}</select>
+<input placeholder="الوحدة (اختياري)" value="${esc(S.bAIUnit||'')}" oninput="S.bAIUnit=this.value" style="min-width:140px">
 <input placeholder="تُسجَّل تحت درس (اختياري)" value="${esc(S.bAILesson||'')}" oninput="S.bAILesson=this.value" style="min-width:160px">
 ${S.bankBusy?`<button class="btn" disabled style="opacity:.8">⏳ يكتب المساعد الآن…</button>`:`<button class="btn" onclick="bankAI()">✨ ولّد 6 أسئلة</button>`}
 </div>
@@ -620,6 +628,8 @@ ${S.bankDraft?`<div style="margin-top:12px"><div class="sub" style="margin-botto
 <div style="display:flex;gap:10px;margin-top:8px"><button class="btn sm" onclick="bankImportDraft()">استيراد المسودة إلى البنك</button><button class="btn sm ghost" onclick="S.bankDraft=null;go()">تجاهل</button></div></div>`:''}
 </div>
 <div class="card" style="margin-bottom:14px"><b>الأسئلة المحفوظة</b><div style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;align-items:center">
+<select onchange="S.bFG=this.value;go()" style="min-width:160px"><option value="">كل الصفوف</option>${GRADES.map(g=>`<option ${fg===g?'selected':''}>${g}</option>`).join('')}</select>
+<select onchange="S.bFU=this.value;go()" style="min-width:140px"><option value="">كل الوحدات</option>${units.map(u=>`<option ${fu===u?'selected':''}>${esc(u)}</option>`).join('')}</select>
 <select onchange="S.bFL=this.value;go()" style="min-width:140px"><option value="">كل الدروس</option>${lessons.map(l=>`<option ${fl===l?'selected':''}>${esc(l)}</option>`).join('')}</select>
 <select onchange="S.bFD=this.value;go()" style="min-width:100px">${selOpts(diffs,fd,true)}</select>
 <select onchange="S.bFT=this.value;go()" style="min-width:140px">${selOpts(types,ft,true)}</select>
@@ -920,4 +930,4 @@ fab();panel();
 </script>
 
 </body>
-   </html>
+                           </html>

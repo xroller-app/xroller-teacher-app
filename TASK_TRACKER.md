@@ -207,7 +207,7 @@
 - [✅] T182 — Chemistry Explanation Assistant.
 - [✅] T183 — Periodic Table Tools.
 - [⬜] T184 — Equation Balancer.
-- [⬜] T185 — Chemical Formula Assistant.
+- [✅] T185 — Chemical Formula Assistant.
 - [✅] T186 — Unit Conversion.
 - [✅] T187 — Scientific Definitions.
 - [✅] T188 — Experiment Planner.

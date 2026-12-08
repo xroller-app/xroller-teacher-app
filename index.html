@@ -100,6 +100,7 @@ table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;fo
 #xrBotFab .xr-dot{position:absolute;top:-2px;left:-2px;width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid #fff}
 #xrBotPanel{position:fixed;left:16px;bottom:84px;z-index:95;width:min(390px,calc(100vw - 24px));height:min(640px,calc(100dvh - 110px));background:var(--card);border-radius:20px;box-shadow:0 16px 48px rgba(15,27,61,.22);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line)}
 #xrBotPanel[hidden]{display:none}
+@media (max-width:560px){#xrBotPanel{height:min(58dvh,540px);left:12px;bottom:76px}}
 .xr-head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
 .xr-head .xr-av{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
 .xr-head .xr-av svg{width:24px;height:24px}
@@ -766,7 +767,7 @@ function closeBot(){open=false;document.getElementById('xrBotPanel').hidden=true
 function intro(){if(msgs.length)return;push('bot','أهلاً أ/ سيد 👋 أنا مساعدك في التحضير والصياغة والأفكار. أقدر أساعدك في: تحضير الحصص، أسئلة متدرجة، تبسيط المفاهيم، مسودات رسائل أولياء الأمور، وتلخيص النصوص.\n\nملاحظة مهمة: كل ما أكتبه مسودة تراجعها قبل الاستخدام — لا أرسل أي شيء لأحد، ولا أكتب في بنان.',true)}
 function push(role,text,skipSave){msgs.push({role:role==='bot'?'assistant':'user',content:text});if(!skipSave)saveHist();addBubble(role,text)}
 function renderAll(){const m=document.getElementById('xrMsgs');m.innerHTML='';msgs.forEach(x=>addBubble(x.role==='assistant'?'bot':'user',x.content))}
-function addBubble(role,text){const m=document.getElementById('xrMsgs');const b=el('div','xr-m '+role,esc(text));
+function addBubble(role,text){const m=document.getElementById('xrMsgs');const b=el('div','xr-m '+role,esc(text));b.dir='auto';
  if(role==='bot'){const bar=el('div','xr-bar');bar.appendChild(el('span','','📝 مسودة — راجع قبل الاستخدام'));
   const cp=el('button','','نسخ');cp.onclick=()=>{copyText(text)};
   bar.appendChild(cp);
@@ -797,7 +798,7 @@ async function sendBot(isRetry){if(sending)return;const t=document.getElementByI
   else if(r.status===503){fail('المساعد غير مفعّل بعد — التفعيل جارٍ وسيخبرك أ/ سيد عند الجاهزية.')}
   else if(r.status===429){fail('الخدمة مشغولة الآن، جرّب بعد دقيقة.',true)}
   else if(!r.ok){fail('تعذّر الاتصال بالمساعد الآن.',true)}
-  else{const j=await r.json();if(j&&j.text){push('bot',j.text);if(j.truncated){const mm=document.getElementById('xrMsgs');const nb=el('div','xr-m bot','⚠️ الرد طويل فاكتمل جزئياً — اضغط «أكمل الرد» للمتابعة.');const bar=el('div','xr-bar');const cb=el('button','','أكمل الرد');cb.onclick=()=>{nb.remove();const t=document.getElementById('xrTxt');t.value='أكمل من حيث توقفت من فضلك.';sendBot(false)};bar.appendChild(cb);nb.appendChild(bar);mm.appendChild(nb);mm.scrollTop=mm.scrollHeight}}else fail('تعذّر الاتصال بالمساعد الآن.',true)}
+  else{const j=await r.json();if(j&&j.text){push('bot',prepClean(j.text));if(j.truncated){const mm=document.getElementById('xrMsgs');const nb=el('div','xr-m bot','⚠️ الرد طويل فاكتمل جزئياً — اضغط «أكمل الرد» للمتابعة.');const bar=el('div','xr-bar');const cb=el('button','','أكمل الرد');cb.onclick=()=>{nb.remove();const t=document.getElementById('xrTxt');t.value='أكمل من حيث توقفت من فضلك.';sendBot(false)};bar.appendChild(cb);nb.appendChild(bar);mm.appendChild(nb);mm.scrollTop=mm.scrollHeight}}else fail('تعذّر الاتصال بالمساعد الآن.',true)}
  }catch(e){fail('تعذّر الاتصال بالمساعد الآن.',true)}
  sending=false;document.getElementById('xrSend').disabled=false}
 /* طبقة تأكيد الإجراءات: أي إجراء حساس يُعرض للمراجعة قبل التنفيذ */

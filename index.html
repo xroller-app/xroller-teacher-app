@@ -385,6 +385,7 @@ function prepSavedLoad(){try{S.prepSaved=JSON.parse(localStorage.getItem('xr_pre
 function prepSave(){if(!S.prepOut)return;prepSavedLoad();S.prepSaved.unshift({t:S.prepTitle||'ورقة تحضير',d:new Date().toLocaleString('en-GB',{timeZone:'Asia/Riyadh'}),body:S.prepOut});S.prepSaved=S.prepSaved.slice(0,20);try{localStorage.setItem('xr_prep_saved',JSON.stringify(S.prepSaved))}catch(e){}go();toast('حُفظت الخطة محلياً على هذا الجهاز')}
 function prepLoad(i){prepSavedLoad();const p=S.prepSaved[i];if(!p)return;S.prepTitle=p.t;S.prepOut=p.body;go();toast('فُتحت الخطة المحفوظة')}
 function prepDel(i){prepSavedLoad();S.prepSaved.splice(i,1);try{localStorage.setItem('xr_prep_saved',JSON.stringify(S.prepSaved))}catch(e){}go()}
+function prepClean(t){return String(t).replace(/\*\*/g,'').replace(/^#{1,6}[ \t]*/gm,'').replace(/^[ \t]*[-–—=]{3,}[ \t]*$/gm,'').replace(/\n{3,}/g,'\n\n').trim()}
 async function prepGen(kind){
 if(S.prepBusy)return;S.prepBusy=true;S.prepTitle={sheet:'ورقة التحضير',quiz:'أسئلة تقويم قصيرة',summary:'ملخص الدرس',outline:'هيكل عرض تقديمي',worksheet:'ورقة عمل',diff:'تعليم متمايز',revision:'خطة مراجعة',strategies:'استراتيجيات تدريس'}[kind]||'ورقة التحضير';S.prepOut=null;go();
 const L='حصة ساينس (Science) «الدورة المائية» (Water Cycle) لصف الخامس/2';
@@ -399,7 +400,7 @@ strategies:`اقترح 4 استراتيجيات تدريس (Teaching Strategies)
 try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompts[kind]}],context:{screen:'التحضير'}})});
 if(r.status===429){toast('الخدمة مشغولة الآن — جرّب بعد دقيقة');S.prepBusy=false;go();return}
 const j=await r.json().catch(()=>null);
-if(j&&j.text){S.prepOut=j.text+(j.truncated?'\n\n⚠️ الرد طويل فاكتمل جزئياً — اطلب «أكمل» من المساعد.':'')}else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
+if(j&&j.text){S.prepOut=prepClean(j.text)+(j.truncated?'\n\n⚠️ الرد طويل فاكتمل جزئياً — اطلب «أكمل» من المساعد.':'')}else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
 S.prepBusy=false;go()}
 const V={
 login(){return `<div class="login"><section class="hero"><div class="logo" style="padding:0"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><h1>صفّك تحت السيطرة، وأنت تركّز على الشرح.</h1><ul><li>${I.chk}حضور وتأخير وغياب تلقائي بالدقيقة</li><li>${I.chk}تفاعل الطلاب ورفع الأيدي لحظة بلحظة</li><li>${I.chk}تقارير الأولياء والشهادات جاهزة بعد الحصة</li></ul></section>
@@ -633,4 +634,4 @@ fab();panel();
 </script>
 
 </body>
-</html>
+   </html>

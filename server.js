@@ -25,6 +25,26 @@ const DEMO = {
   'demo.qa@xroller.app': { name: 'حساب QA التجريبي', salt: '66b5dcaa80771b16c2bb4066891f0732', hash: 'c415f0d2efcdcee9262be0d5b40381eefadd7b50216fb39589103bb28fe7328a' },
 };
 const demoHash = (salt, pw) => crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
+
+// --- Tasks screen (T505): parse TASK_TRACKER.md on demand; the tracker file stays the single source of truth
+let tkCache = { mtime: 0, data: null };
+function parseTasks() {
+  try {
+    const p = path.join(__dirname, 'TASK_TRACKER.md');
+    const mt = fs.statSync(p).mtimeMs;
+    if (tkCache.data && tkCache.mtime === mt) return tkCache.data;
+    const md = fs.readFileSync(p, 'utf8');
+    const modules = []; const counts = {}; let cur = null;
+    for (const line of md.split('\n')) {
+      const mh = line.match(/^## (MODULE .+)$/);
+      if (mh) { cur = { name: mh[1], tasks: [] }; modules.push(cur); continue; }
+      const t = line.match(/^- \[(.+?)\] (T\d+)\s*—\s*(.+)$/);
+      if (t && cur) { cur.tasks.push({ id: t[2], st: t[1], t: t[3] }); counts[t[1]] = (counts[t[1]] || 0) + 1; }
+    }
+    tkCache = { mtime: mt, data: { modules, counts, total: Object.values(counts).reduce((a, b) => a + b, 0) } };
+    return tkCache.data;
+  } catch (e) { return { modules: [], counts: {}, total: 0, error: true }; }
+}
 async function login(u, p) {
   const jar = {}; await follow(BASE + 'login.php', jar);
   await follow(BASE + 'CheckUsers.php', jar, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ usermail: u, 'login-password': p }).toString() });
@@ -167,6 +187,7 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/demo/status') { const c = dec(cookie(req, 'dm')); return json(res, 200, c && c.demo ? { demo: true, name: c.name } : { demo: false }); }
     if (url === '/api/demo/logout' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `dm=; Max-Age=0; ${CK}` });
+    if (url === '/api/tasks') return json(res, 200, parseTasks());
     const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
     if (url === '/api/sys/health') {
       const m = process.memoryUsage();

@@ -369,7 +369,7 @@ function docRecovery(){const D=S.doc;const bad=(D&&D.rs||[]).filter(r=>r.st==='b
  xrConfirm({title:'خطة استرجاع آمنة (مراجعة فقط)',desc:(bad.length?'المشاكل الحالية: '+bad.map(r=>r.name).join('، ')+'\n\n':'لا مشاكل حالية. الخطة العامة:\n\n')+steps.join('\n')+'\n\nلن يتغير أي شيء تلقائياً — هذه الخطة للمراجعة فقط وأنت من يقرر.',confirm:'فهمت، لا إجراء تلقائي',onYes:()=>{}})}
 
 function pick(k,i){S[k]=i;go()}
-const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['bank','بنك الأسئلة','chk'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['tasks','متابعة المهام','chk'],['certs','الشهادات','cert'],['tpl','القوالب','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
+const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['bank','بنك الأسئلة','chk'],['play','الألعاب','lab'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['tasks','متابعة المهام','chk'],['certs','الشهادات','cert'],['tpl','القوالب','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
 const mob=['today','live','msgs','reports','banan','settings'];
 const S={late:5,absent:15,min:0,hands:{},msg:0,rep:'parent',sent:false,phase:0};
 const roster=[['أحمد محمد',1],['سارة خالد',2],['عمر علي',7],['ليان فهد',null],['يوسف ناصر',3],['نور سعد',9],['مها عبدالله',1],['خالد سعيد',4]];
@@ -577,7 +577,43 @@ let body=m[1].trim();let ans='';const am=body.match(/\n\s*الإجابة[:：]\s
 if(body.length<3)return;S.bank.unshift({q:body,type:'عام',grade:S.bAIGrade||'',unit:(S.bAIUnit||'').trim(),lesson:(S.bAILesson||'').trim(),diff:'متوسط',ans:ans,choices:'',d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});added++});
 bankSave();S.bankDraft=null;go();toast(added?('أُضيفت '+added+' أسئلة من المسودة — راجعها وعدّل أنواعها'):'لم تُقرأ أسئلة مرقمة — عدّل المسودة أو أضف يدوياً')}
 
+function playFlash(){bankLoad();if(!S.bank.length){toast('أضف أسئلة إلى البنك أولاً');return}S.pf=S.bank[Math.floor(Math.random()*S.bank.length)];S.pfFlip=false;go()}
+function playQuizStart(){bankLoad();if(!S.bank.length){toast('أضف أسئلة إلى البنك أولاً');return}S.pq={score:0,done:0,streak:0,best:0,q:null,show:false};playQuizNext()}
+function playQuizNext(){const pool=S.bank;S.pq.q=pool[Math.floor(Math.random()*pool.length)];S.pq.show=false;go()}
+function playQuizMark(ok){const q=S.pq;q.done++;if(ok){q.score+=10;q.streak++;q.best=Math.max(q.best,q.streak)}else q.streak=0;playQuizNext()}
+async function playRiddle(){if(S.pRiddleBusy)return;S.pRiddleBusy=true;S.pRiddle=null;S.pRiddleShow=false;go();
+try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:'اكتب لغزاً علمياً واحداً ممتعاً لطلاب المرحلة المتوسطة في مادة الساينس (Science). سطران للّغز ثم سطر يبدأ بـ«الجواب:». بلا شرح إضافي ولا تنسيق.'}],context:{screen:'الألعاب التعليمية'}})});
+if(r.status===429){toast('الخدمة مشغولة الآن — جرّب بعد دقيقة');S.pRiddleBusy=false;go();return}
+const j=await r.json().catch(()=>null);
+if(j&&j.text){const t=j.text.trim();const m=t.match(/الجواب[:：]\s*([\s\S]*)/);S.pRiddle=m?{q:t.slice(0,m.index).trim(),a:m[1].trim()}:{q:t,a:''}}else toast('تعذّر الاتصال بالمساعد الآن')}catch(e){toast('تعذّر الاتصال بالمساعد الآن')}
+S.pRiddleBusy=false;go()}
+
 const V={
+play(){bankLoad();const n=S.bank.length;const pf=S.pf,pq=S.pq,rd=S.pRiddle;
+return shell(`${head('الألعاب التعليمية','ألعاب ساينس سريعة للصف — تعمل من بنك أسئلتك · بلا حسابات ولا إرسال',`<span class="chip c-mut">${n} سؤال بالبنك</span>`)}${demo}
+<div class="card" style="margin-bottom:14px"><b>🃏 بطاقات تعليمية (Flashcards)</b><div class="sub" style="margin:4px 0 10px">سؤال عشوائي من بنكك — اعرضه على الصف ثم اكشف الإجابة.</div>
+${pf?`<div onclick="S.pfFlip=!S.pfFlip;go()" style="cursor:pointer;border:2px dashed #c7d2fe;border-radius:14px;padding:22px 18px;text-align:center;min-height:90px;display:flex;flex-direction:column;justify-content:center;gap:8px;background:${S.pfFlip?'#f0fdf4':'#eef2ff'}">
+<div class="sub">${S.pfFlip?'الإجابة':'السؤال'}${pf.lesson?' · '+esc(pf.lesson):''}</div>
+<div style="font-size:16px;line-height:1.9;white-space:pre-line">${S.pfFlip?esc(pf.ans||'لا إجابة نموذجية محفوظة'):esc(pf.q)}</div>
+${!S.pfFlip&&pf.choices?`<div style="white-space:pre-line;font-size:13.5px;color:#4b5563">${esc(pf.choices)}</div>`:''}
+<div class="sub" style="font-size:11px">اضغط البطاقة لقلبها</div></div>
+<div style="display:flex;gap:10px;margin-top:10px"><button class="btn sm" onclick="playFlash()">بطاقة أخرى 🔀</button><button class="btn sm ghost" onclick="S.pf=null;go()">إخفاء</button></div>`
+:`<button class="btn" onclick="playFlash()" ${n?'':'disabled'}>${n?'اسحب بطاقة 🎴':'أضف أسئلة إلى البنك أولاً'}</button>`}</div>
+<div class="card" style="margin-bottom:14px"><b>🏆 لعبة الاختبار السريع</b><div class="sub" style="margin:4px 0 10px">أسئلة عشوائية من بنكك. يسأل المعلم، يجيب الطالب، وتسجَّل النقاط هنا (١٠ نقاط للإجابة الصحيحة).</div>
+${pq?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="chip c-mut">النقاط: ${pq.score}</span><span class="chip c-mut">الأسئلة: ${pq.done}</span><span class="chip c-mut">سلسلة متتالية: ${pq.streak}</span><span class="chip c-mut">أفضل سلسلة: ${pq.best}</span></div>
+${pq.q?`<div style="border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px"><div style="white-space:pre-line;font-size:15px;line-height:1.9">${esc(pq.q.q)}</div>
+${pq.q.choices?`<div style="white-space:pre-line;font-size:13.5px;color:#4b5563;margin-top:4px">${esc(pq.q.choices)}</div>`:''}
+${pq.show?`<div style="font-size:14px;color:#065f46;margin-top:8px">الإجابة: ${esc(pq.q.ans||'—')}</div>
+<div style="display:flex;gap:10px;margin-top:10px"><button class="btn sm" onclick="playQuizMark(true)">✅ أجاب صح (+10)</button><button class="btn sm ghost" onclick="playQuizMark(false)">❌ خطأ</button></div>`
+:`<div style="margin-top:10px"><button class="btn sm" onclick="S.pq.show=true;go()">أظهر الإجابة</button></div>`}</div>`:''}
+<div style="margin-top:10px"><button class="btn sm ghost" onclick="S.pq=null;go()">إنهاء اللعبة</button></div>`
+:`<button class="btn" onclick="playQuizStart()" ${n?'':'disabled'}>${n?'ابدأ اللعبة 🎮':'أضف أسئلة إلى البنك أولاً'}</button>`}</div>
+<div class="card"><b>🧩 لغز الساينس</b><div class="sub" style="margin:4px 0 10px">لغز علمي يولّده المساعد — اعرضه على الصف ثم اكشف الجواب.</div>
+${S.pRiddleBusy?`<div class="sub">⏳ يكتب المساعد لغزاً الآن…</div>`:`<button class="btn" onclick="playRiddle()">✨ لغز جديد</button>`}
+${rd?`<div style="border:1px solid #e5e7eb;border-radius:12px;padding:14px 16px;margin-top:10px"><div style="white-space:pre-line;font-size:15px;line-height:1.9">${esc(rd.q)}</div>
+${rd.a?(S.pRiddleShow?`<div style="font-size:14px;color:#065f46;margin-top:8px">الجواب: ${esc(rd.a)}</div>`:`<div style="margin-top:10px"><button class="btn sm" onclick="S.pRiddleShow=true;go()">أظهر الجواب</button></div>`):''}</div>`:''}
+</div>`)},
+
 bank(){bankLoad();const qs=S.bank;const fl=S.bFL||'',fd=S.bFD||'الكل',ft=S.bFT||'الكل',q2=(S.bQ2||'').trim(),fg=S.bFG||'',fu=S.bFU||'';
 const GRADES=['الصف الأول المتوسط','الصف الثاني المتوسط','الصف الثالث المتوسط'];
 const lessons=[...new Set(qs.map(x=>x.lesson).filter(Boolean))];
@@ -852,7 +888,7 @@ addEventListener('hashchange',go);loadDemo().then(go);go();
    holds the key. Every reply is a DRAFT for review. Nothing is ever sent. */
 (function(){
 const SVG='<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="14" width="32" height="26" rx="8" fill="#fff" opacity=".95"/><rect x="14" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><rect x="27" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><path d="M18 33c2 2.4 10 2.4 12 0" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round"/><line x1="24" y1="14" x2="24" y2="8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="6" r="3" fill="#fff"/></svg>';
-const NAMES={today:'الرئيسية',doctor:'الطبيب الذكي',lab:'مختبر الساينس',notfound:'صفحة غير معروفة',bank:'بنك الأسئلة',live:'الحصة المباشرة',prep:'التحضير',certs:'الشهادات',tpl:'القوالب',msgs:'الرسائل',wabox:'رسائل أولياء الأمور',reports:'التقارير',bmirror:'تقارير بنان',teams:'Teams',banan:'بنان',settings:'الإعدادات',aitools:'أدوات الذكاء',notify:'الإشعارات',admin:'الإدارة',refer:'المراجعة',log:'سجل النشاط',tasks:'متابعة المهام',login:'تسجيل الدخول'};
+const NAMES={today:'الرئيسية',doctor:'الطبيب الذكي',lab:'مختبر الساينس',notfound:'صفحة غير معروفة',bank:'بنك الأسئلة',play:'الألعاب التعليمية',live:'الحصة المباشرة',prep:'التحضير',certs:'الشهادات',tpl:'القوالب',msgs:'الرسائل',wabox:'رسائل أولياء الأمور',reports:'التقارير',bmirror:'تقارير بنان',teams:'Teams',banan:'بنان',settings:'الإعدادات',aitools:'أدوات الذكاء',notify:'الإشعارات',admin:'الإدارة',refer:'المراجعة',log:'سجل النشاط',tasks:'متابعة المهام',login:'تسجيل الدخول'};
 const PRESETS=[
  ['تحضير حصة','حضّر لي حصة ساينس: اقترح هيكل الحصة (تهيئة، عرض، نشاط تفاعلي، تقويم) مع توقيت تقريبي لكل جزء.'],
  ['٣ أسئلة متدرجة','اكتب 3 أسئلة متدرجة الصعوبة (تذكّر، فهم، تطبيق) عن الدرس الذي أحدده، مع الإجابات النموذجية.'],
@@ -936,4 +972,4 @@ fab();panel();
 </script>
 
 </body>
-             </html>
+                                                                                                                                                                                                                                                                                                                </html>

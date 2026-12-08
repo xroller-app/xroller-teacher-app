@@ -203,25 +203,25 @@
 - [✅] T180 — إعادة استخدام الخطط.
 
 ## MODULE 10 – Science & Chemistry Lab (181-200)
-- [⬜] T181 — Science Content Generator.
-- [⬜] T182 — Chemistry Explanation Assistant.
+- [✅] T181 — Science Content Generator.
+- [✅] T182 — Chemistry Explanation Assistant.
 - [⬜] T183 — Periodic Table Tools.
 - [⬜] T184 — Equation Balancer.
 - [⬜] T185 — Chemical Formula Assistant.
-- [⬜] T186 — Unit Conversion.
-- [⬜] T187 — Scientific Definitions.
-- [⬜] T188 — Experiment Planner.
-- [⬜] T189 — Lab Safety Guidance.
+- [✅] T186 — Unit Conversion.
+- [✅] T187 — Scientific Definitions.
+- [✅] T188 — Experiment Planner.
+- [✅] T189 — Lab Safety Guidance.
 - [⬜] T190 — Scientific Diagrams.
 - [⬜] T191 — Concept Maps.
-- [⬜] T192 — Science Quiz Generator.
-- [⬜] T193 — Chemistry Quiz Generator.
-- [⬜] T194 — Flashcards.
-- [⬜] T195 — Scientific Vocabulary.
-- [⬜] T196 — Arabic-English Terminology.
-- [⬜] T197 — Interactive Science Activities.
+- [✅] T192 — Science Quiz Generator.
+- [✅] T193 — Chemistry Quiz Generator.
+- [✅] T194 — Flashcards.
+- [✅] T195 — Scientific Vocabulary.
+- [✅] T196 — Arabic-English Terminology.
+- [✅] T197 — Interactive Science Activities.
 - [⬜] T198 — Educational Simulations عند توفر مصدر مناسب.
-- [⬜] T199 — Question Explanation.
+- [✅] T199 — Question Explanation.
 - [⬜] T200 — Science Content Library.
 
 ## MODULE 11 – Exams & Question Bank (201-220)

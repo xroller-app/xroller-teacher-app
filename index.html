@@ -379,7 +379,7 @@ const teachers=[['سيد جعفر','الساينس (Science)','3 فصول','نش
 const st=j=>{const m=S.min;if(j===null||j>m)return m===0?['لم يدخل','mut','']:[m>=S.absent?'غائب':'لم يدخل',m>=S.absent?'bad':'mut',m>=S.absent?'abs':''];return j>S.late?['متأخر '+j+' د','warn','late']:['حاضر','ok',''];};
 const h=(s)=>s;
 function shell(c){const cur=location.hash.slice(2)||'today';
-return `<div class="app"><aside class="side"><div class="logo"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><nav class="nav">${nav.map(n=>`<a href="#/${n[0]}" class="${cur===n[0]?'on':''}">${I[n[2]]}${n[1]}</a>`).join('')}</nav><div class="me"><div class="av">س</div><div><b style="color:#fff">أ. سيد جعفر</b><div style="font-size:12px">معلم الساينس</div></div></div></aside><main>${c}</main></div>
+return `<div class="app"><aside class="side"><div class="logo"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><nav class="nav">${nav.map(n=>`<a href="#/${n[0]}" class="${cur===n[0]?'on':''}">${I[n[2]]}${n[1]}</a>`).join('')}</nav><div class="me"><div class="av">س</div><div><b style="color:#fff">أ. سيد جعفر</b><div style="font-size:12px">معلم الساينس</div></div></div></aside><main>${S.demo?demoBar():''}${c}</main></div>
 <nav class="tb">${mob.map(k=>{const n=nav.find(x=>x[0]===k);return `<a href="#/${k}" class="${cur===k?'on':''}">${I[n[2]]}${n[1].replace('الحصة المباشرة','الحصة')}</a>`}).join('')}</nav>`}
 const head=(t,s,a='')=>`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div>${a}</div>`;
 const demo='<div class="note">'+I.info+'<div>نسخة تصميم ببيانات وهمية. لم يتم ربطها بـ Teams أو بنان، ولا يُرسل منها أي شيء.</div></div>';
@@ -542,7 +542,7 @@ else toast('لم يرد المساعد — جرّب ثانية')
 S.tplBusy=false;go()}
 const V={
 login(){return `<div class="login"><section class="hero"><div class="logo" style="padding:0"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><h1>صفّك تحت السيطرة، وأنت تركّز على الشرح.</h1><ul><li>${I.chk}حضور وتأخير وغياب تلقائي بالدقيقة</li><li>${I.chk}تفاعل الطلاب ورفع الأيدي لحظة بلحظة</li><li>${I.chk}تقارير الأولياء والشهادات جاهزة بعد الحصة</li></ul></section>
-<section class="form"><div><h1 style="font-size:24px">تسجيل الدخول</h1><p class="sub">ادخل بحساب بنان الخاص بك</p><label>إيميل بنان</label><input placeholder="name@school.edu.sa" dir="ltr"><label>كلمة المرور</label><input type="password" placeholder="••••••••" dir="ltr"><div style="margin-top:20px"><a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="#/today">دخول</a></div><p class="sub" style="font-size:13px;margin-top:14px">تبقى مسجلاً على هذا الجهاز. كلمة المرور لا تُحفظ.</p></div></section></div>`},
+<section class="form"><div><h1 style="font-size:24px">تسجيل الدخول</h1><p class="sub">ادخل بحساب بنان الخاص بك</p><label>إيميل بنان</label><input id="du" placeholder="name@school.edu.sa" dir="ltr" autocomplete="username"><label>كلمة المرور</label><input id="dp" type="password" placeholder="••••••••" dir="ltr" autocomplete="current-password"><div style="margin-top:20px"><a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="#/today">دخول</a></div><div style="margin-top:10px"><button class="btn ghost" style="width:100%;justify-content:center" onclick="demoLogin()">🧪 دخول بحساب تجريبي</button></div><p class="sub" style="font-size:12px;margin-top:8px">الحساب التجريبي لاستكشاف الموقع فقط — كل بياناته وهمية، ولا يربط بنان ولا يلمس أي بيانات حقيقية.</p><p class="sub" style="font-size:13px;margin-top:14px">تبقى مسجلاً على هذا الجهاز. كلمة المرور لا تُحفظ.</p></div></section></div>`},
 today(){if(S.bd===undefined){loadBanan()}
 const d=S.bd,real=d&&d.linked;
 if(d===undefined)return shell(`${head('صباح الخير','جاري التحميل...')}<div class="card"><div class="sub">جاري التحميل...</div></div>`);
@@ -701,6 +701,10 @@ ${D.ai?`<div class="daidraft">🤖 ${esc(D.ai)}</div>`:''}
 settings(){return shell(`${head('الإعدادات','تحكم في قواعد الحضور')}${demo}<div class="card" style="max-width:560px"><label>التأخير بعد (دقائق)</label><input type="number" value="${S.late}" onchange="S.late=+this.value;toast('تم الحفظ')"><label>الغياب بعد (دقائق)</label><input type="number" value="${S.absent}" onchange="S.absent=+this.value;toast('تم الحفظ')"><label>طريقة الدخول</label><select><option>إيميل بنان + كلمة المرور</option></select></div>
 <div class="card" style="max-width:560px;margin-top:16px"><b>قفل الموقع بكلمة مرور</b><div class="sub" style="margin:6px 0 12px">الموقع يحمل بيانات حساسة (بنان وTeams). القفل يطلب كلمة مرور قبل فتح أي شاشة. تكتبها أنت هنا ولا تُرسل في أي محادثة.</div><label>كلمة مرور القفل</label><input type="password" dir="ltr" placeholder="••••••••" autocomplete="new-password"><div style="margin-top:12px"><button class="btn" onclick="toast('يتفعّل القفل بعد موافقتك على النشر')">تفعيل القفل</button></div><div class="sub" style="margin-top:10px">ملاحظة تقنية: قفل كل الأجهزة معاً يحتاج تخزيناً صغيراً دائماً (قاعدة مجانية مثل Upstash) - القفل على جهازك يعمل بدونها.</div></div>`)}
 };
+function demoBar(){return `<div style="position:sticky;top:0;z-index:60;background:#fffbeb;border:1px solid #f59e0b;color:#92400e;padding:8px 12px;border-radius:12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>🧪 <b>وضع تجريبي</b> — جميع البيانات وهمية وليست بيانات طلاب حقيقيين${S.demo&&S.demo.name?' · '+esc(S.demo.name):''}</span><button class="btn sm ghost" onclick="demoLogout()">خروج من الوضع التجريبي</button></div>`}
+async function demoLogin(){const e=document.getElementById('du').value.trim(),p=document.getElementById('dp').value;if(!e||!p){toast('اكتب الإيميل وكلمة المرور التجريبية');return}try{const r=await fetch('/api/demo/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})});document.getElementById('dp').value='';if(r.status===401){toast('بيانات الحساب التجريبي غير صحيحة');return}if(!r.ok){toast('تعذر الاتصال، حاول مرة أخرى');return}const d=await r.json();S.demo={name:d.name||'حساب تجريبي'};location.hash='#/today';go();toast('تم الدخول في الوضع التجريبي')}catch(x){toast('تعذر الاتصال')}}
+async function demoLogout(){try{await fetch('/api/demo/logout',{method:'POST'})}catch(e){}S.demo=undefined;go();toast('خرجت من الوضع التجريبي')}
+async function loadDemo(){try{const d=await (await fetch('/api/demo/status')).json();if(d&&d.demo)S.demo={name:d.name}}catch(e){}}
 let lastK='';function go(){const k=location.hash.slice(2)||'login';const y=scrollY;document.getElementById('root').innerHTML=(V[k]||V.login)();scrollTo(0,k===lastK?y:0);lastK=k}
 function raise(){roster.forEach((r,i)=>{if(r[1]!==null&&r[1]<=S.min&&i%2===0)S.hands[r[0]]=(S.hands[r[0]]||0)+1});go()}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -719,7 +723,7 @@ async function unlinkBanan(){await fetch('/api/banan/unlink',{method:'POST'});S.
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 window.__xrErrs=[];addEventListener('error',e=>{try{__xrErrs.push({m:String(e.message||'').slice(0,160),t:new Date().toLocaleTimeString('en-GB')});if(__xrErrs.length>20)__xrErrs.shift()}catch(x){}});
 window.__xrFailedReqs=[];{const of=window.fetch.bind(window);window.fetch=(...a)=>of(...a).then(r=>{if(!r.ok&&String(a[0]).startsWith('/api/')){__xrFailedReqs.unshift({u:String(a[0]).slice(0,60),st:r.status,t:new Date().toLocaleTimeString('en-GB')});if(__xrFailedReqs.length>20)__xrFailedReqs.pop()}return r}).catch(e=>{if(String(a[0]).startsWith('/api/')){__xrFailedReqs.unshift({u:String(a[0]).slice(0,60),st:'network',t:new Date().toLocaleTimeString('en-GB')});if(__xrFailedReqs.length>20)__xrFailedReqs.pop()}throw e})}
-addEventListener('hashchange',go);go();
+addEventListener('hashchange',go);loadDemo().then(go);go();
 </script>
 
 <script>
@@ -812,4 +816,4 @@ fab();panel();
 </script>
 
 </body>
-   </html>
+                                                                                                                                                                                                                                                                                                                                                                                                                           </html>

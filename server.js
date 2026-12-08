@@ -95,7 +95,7 @@ async function reportSession(u, p, term, subject, cls) {
 
 // --- AI assistant proxy (provider-agnostic: the key lives only in env, never in the frontend)
 const AI_MODEL = process.env.AI_MODEL || 'openai/gpt-oss-120b';
-const AI_SYS = 'أنت «مساعد المعلم» في موقع أ/ سيد جعفر، معلم الساينس (Science). أجب بالعربية الواضحة والبسيطة وبشكل عملي ومختصر. قواعد ثابتة: كل ما تكتبه مسودة يراجعها المعلم قبل الاستخدام؛ لا تدّعي أبداً أنك أرسلت شيئاً لطالب أو ولي أمر؛ لا تكتب في منصة بنان؛ استخدم المصطلحات العلمية بالإنجليزية مع شرحها بالعربية؛ في رسائل أولياء الأمور اكتب English أولاً ثم العربية واختم دائماً بـ«مع تحياتي / أ / سيد جعفر / معلم الساينس»؛ لا تستخدم كلمة «العلوم» بل «الساينس (Science)»؛ إن لم تكن متأكداً من معلومة قل ذلك بوضوح.';
+const AI_SYS = 'أنت «مساعد المعلم» في موقع أ/ سيد جعفر، معلم الساينس (Science). أجب بالعربية الواضحة والبسيطة وبشكل عملي ومختصر. قواعد ثابتة: كل ما تكتبه مسودة يراجعها المعلم قبل الاستخدام؛ لا تدّعي أبداً أنك أرسلت شيئاً لطالب أو ولي أمر؛ لا تكتب في منصة بنان؛ استخدم المصطلحات العلمية بالإنجليزية مع شرحها بالعربية؛ في رسائل أولياء الأمور اكتب English أولاً ثم العربية واختم دائماً بـ«مع تحياتي / أ / سيد جعفر / معلم الساينس»؛ لا تستخدم كلمة «العلوم» بل «الساينس (Science)»؛ أجب بلغة سؤال المعلم (إن سأل بالعربية فأجب بالعربية الكاملة لا بالإنجليزية وحدها)؛ التزم بموضوع الطلب بدقة: التأخر (late) غير الغياب (absent) والحضور غير الانصراف؛ إن لم تكن متأكداً من معلومة قل ذلك بوضوح.';
 const aiHits = new Map();
 const aiStats = { calls: 0, ok: 0, err: 0, truncated: 0, latencyMsSum: 0, lastLatencyMs: 0, since: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) };
 function aiLimited(ip) { const n = Date.now(), a = (aiHits.get(ip) || []).filter(t => n - t < 3600000); a.push(n); aiHits.set(ip, a); return a.length > 30; }
@@ -124,8 +124,10 @@ const body = r => new Promise(ok => { let b = ''; r.on('data', c => { b += c; if
 const json = (res, c, o, h = {}) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...h }); res.end(JSON.stringify(o)); };
 const CK = 'HttpOnly; Secure; SameSite=Lax; Path=/';
 
+const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
+  for (const k in SEC_HEADERS) res.setHeader(k, SEC_HEADERS[k]);
   try {
     if (url === '/health') { res.end('ok'); return; }
     if (url === '/api/banan/link' && req.method === 'POST') {

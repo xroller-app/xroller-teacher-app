@@ -471,8 +471,8 @@
 - [✅] T422 — Responsive Design.
 - [✅] T423 — Mobile First.
 - [✅] T424 — RTL Arabic.
-- [⬜] T425 — LTR English.
-- [⬜] T426 — Language Switching.
+- [🟡] T425 — LTR English. (منفذ على مستوى الشهادات فقط: تبديل عربي/English بنصوص وdir=ltr — التبديل على مستوى التطبيق كله غير منفذ)
+- [🟡] T426 — Language Switching. (مثل T425: مبدّل اللغة موجود في وحدة الشهادات فقط حالياً)
 - [⬜] T427 — Consistent Design System.
 - [⬜] T428 — Loading States.
 - [⬜] T429 — Empty States.
@@ -557,7 +557,7 @@
 ## الملخص
 - ✅: 43
 - ✔: 29
-- 🟡: 12
-- ⬜: 375
+- 🟡: 14
+- ⬜: 373
 - 🔒: 40
 - الإجمالي: 500

@@ -1,6 +1,11 @@
 # X Roller — CHANGELOG
 بترتيب زمني عكسي. كل إدخال مربوط بـ commits و/أو نشر موثق.
 
+## 08-12-2026 — T140 + T143 (فجراً)
+- **T140 AI Usage Monitoring ✅**: عدّادات حقيقية على مسار aiChat (calls/ok/errors/truncated/avg+last latency/since) تُعرض في /api/sys/health.aiUsage وفي فحص «مراقبة استخدام AI» بالطبيب الذكي.
+- **T143 Database Health ✅**: قسم db في /api/sys/health (جلسات نشطة، أحداث النشاط، تخزين داخل الذاكرة غير دائم) وفحص «قاعدة البيانات» أصبح فحصاً حقيقياً بدل النص الثابت.
+- تحقق مباشر: /api/sys/health يعرض القسمين؛ اختبار AI حقيقي (537ms) رفع العدادات إلى calls:1 ok:1؛ فحص الطبيب على الموقع المباشر: 13/13 يعمل، ai-usage:ok وint-db:ok بتفاصيل حقيقية.
+
 ## 2026-12-08 (ليلاً)
 ### منشور على الموقع المباشر (deploy dep-dcbkocl9fdbs73btkob0)
 - System Doctor MVP: شاشة «الطبيب الذكي» + 12 فحصاً حقيقياً + /api/sys/health + /api/ai/test (commit 0c658a8b وشقيقه للواجهة).

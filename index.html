@@ -505,7 +505,7 @@ const DIAGRAMS=[
 {n:'أجزاء الزهرة',body:'<path d="M200 162 V 278" stroke="#16a34a" stroke-width="6" fill="none"/><ellipse cx="160" cy="220" rx="28" ry="10" fill="#4ade80" stroke="#16a34a" stroke-width="1.5" transform="rotate(-35 160 220)"/><path d="M185 168 L178 152 L192 160 Z" fill="#16a34a"/><path d="M215 168 L222 152 L208 160 Z" fill="#16a34a"/><g fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"><ellipse cx="200" cy="82" rx="16" ry="26"/><ellipse cx="236" cy="108" rx="16" ry="26" transform="rotate(72 236 108)"/><ellipse cx="222" cy="153" rx="16" ry="26" transform="rotate(144 222 153)"/><ellipse cx="178" cy="153" rx="16" ry="26" transform="rotate(216 178 153)"/><ellipse cx="164" cy="108" rx="16" ry="26" transform="rotate(288 164 108)"/></g><circle cx="200" cy="120" r="14" fill="#fde047" stroke="#eab308" stroke-width="2"/><g stroke="#d97706" stroke-width="1.5"><line x1="212" y1="110" x2="222" y2="100"/><line x1="188" y1="110" x2="178" y2="100"/><line x1="214" y1="128" x2="224" y2="134"/><line x1="186" y1="128" x2="176" y2="134"/></g><g fill="#f59e0b"><circle cx="224" cy="98" r="3.5"/><circle cx="176" cy="98" r="3.5"/><circle cx="226" cy="136" r="3.5"/><circle cx="174" cy="136" r="3.5"/></g><circle cx="200" cy="112" r="4" fill="#eab308"/>',lbl:[[238,98,330,58,'البتلة (Petal)'],[226,100,342,125,'السداة (Stamen)'],[196,108,60,58,'الميسم (Stigma)'],[204,242,290,248,'الساق (Stem)'],[154,220,60,244,'الورقة (Leaf)']]}
 ];
 function dgSVG(d,show){return '<svg viewBox="0 0 400 300" style="width:100%;max-width:540px;height:auto;background:#fbfcff;border:1px solid #e5e9f4;border-radius:12px">'+d.body+d.lbl.map((L,i)=>{const[px,py,lx,ly,txt]=L;return '<line x1="'+px+'" y1="'+py+'" x2="'+lx+'" y2="'+(ly-4)+'" stroke="#94a3b8" stroke-width="1"/>'+(show?'<text x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="11" fill="#1f2937">'+txt+'</text>':'<circle cx="'+lx+'" cy="'+(ly-4)+'" r="8" fill="#4f46e5"/><text x="'+lx+'" y="'+(ly-0.5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">'+(i+1)+'</text>')}).join('')+'</svg>'}
-const TPLS=[['ws','ورقة عمل'],['quiz','اختبار قصير'],['hw','واجب منزلي'],['note','خطاب لولي أمر (مسودة)']];
+const TPLS=[['ws','ورقة عمل'],['quiz','اختبار قصير'],['hw','واجب منزلي'],['note','خطاب لولي أمر (مسودة)'],['plan','خطة درس'],['review','ورقة مراجعة'],['exit','بطاقة خروج'],['track','متابعة طالب']];
 function tplSheet(f,tid){const nm=(TPLS.find(x=>x[0]===tid)||TPLS[0])[1];
 return `<div id="tplSheet" dir="rtl" style="background:#fff;color:#1f2937;width:800px;max-width:100%;padding:34px 38px;border:1px solid #e5e7eb;border-radius:4px">
 <div style="display:flex;justify-content:space-between;font-size:12.5px;color:#4b5563;border-bottom:3px double #4f46e5;padding-bottom:8px"><span>المادة: الساينس (Science)</span><span>التاريخ: ${esc(f.date||'....../....../......')}</span></div>
@@ -513,7 +513,9 @@ return `<div id="tplSheet" dir="rtl" style="background:#fff;color:#1f2937;width:
 ${f.sub?`<div style="text-align:center;font-size:14px;color:#6b7280;margin-bottom:8px">${esc(f.sub)}</div>`:''}
 <div style="display:flex;justify-content:space-between;font-size:13px;color:#374151;margin:10px 0 4px"><span>الاسم: ${esc(f.name||'........................')}</span><span>الفصل: ${esc(f.cls||'........')}</span></div>
 ${tid==='note'?`<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:6px 10px;font-size:12px;margin:8px 0">📝 مسودة — تُراجَع قبل أي استخدام ولا تُرسل تلقائياً</div>`:''}
-<div style="white-space:pre-line;font-size:15px;line-height:2.05;min-height:220px;padding-top:6px">${esc(f.body||'')}</div>
+${tid==='exit'?`<div style="background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;border-radius:8px;padding:6px 10px;font-size:12px;margin:8px 0">🎫 تُسلَّم قبل نهاية الحصة — سؤال أو سؤالان قصيران فقط</div>`:''}
+${tid==='track'?`<div style="background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:8px;padding:6px 10px;font-size:12px;margin:8px 0">📊 متابعة دورية — تُحدَّث كل أسبوعين وتُحفظ في ملف الطالب</div>`:''}
+<div style="white-space:pre-line;font-size:15px;line-height:2.05;min-height:${tid==='exit'?'120px':'220px'};padding-top:6px">${esc(f.body||'')}</div>
 <div style="display:flex;justify-content:space-between;margin-top:26px;padding-top:10px;border-top:1px dashed #d1d5db;font-size:13px;color:#374151"><span>المعلم: ${esc(f.teacher||'')}</span><span>التوقيع: ................</span></div>
 </div>`}
 async function tplCanvas(){const host=document.getElementById('tplSheet');if(!host){toast('لا معاينة للتصدير');return null}
@@ -832,4 +834,4 @@ fab();panel();
 </script>
 
 </body>
-   </html>
+            </html>

@@ -205,7 +205,7 @@
 ## MODULE 10 – Science & Chemistry Lab (181-200)
 - [✅] T181 — Science Content Generator.
 - [✅] T182 — Chemistry Explanation Assistant.
-- [⬜] T183 — Periodic Table Tools.
+- [✅] T183 — Periodic Table Tools.
 - [⬜] T184 — Equation Balancer.
 - [⬜] T185 — Chemical Formula Assistant.
 - [✅] T186 — Unit Conversion.

@@ -381,11 +381,21 @@ return `<div class="app"><aside class="side"><div class="logo"><i>${I.live.repla
 <nav class="tb">${mob.map(k=>{const n=nav.find(x=>x[0]===k);return `<a href="#/${k}" class="${cur===k?'on':''}">${I[n[2]]}${n[1].replace('الحصة المباشرة','الحصة')}</a>`}).join('')}</nav>`}
 const head=(t,s,a='')=>`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div>${a}</div>`;
 const demo='<div class="note">'+I.info+'<div>نسخة تصميم ببيانات وهمية. لم يتم ربطها بـ Teams أو بنان، ولا يُرسل منها أي شيء.</div></div>';
+function prepSavedLoad(){try{S.prepSaved=JSON.parse(localStorage.getItem('xr_prep_saved')||'[]')}catch(e){S.prepSaved=[]}}
+function prepSave(){if(!S.prepOut)return;prepSavedLoad();S.prepSaved.unshift({t:S.prepTitle||'ورقة تحضير',d:new Date().toLocaleString('en-GB',{timeZone:'Asia/Riyadh'}),body:S.prepOut});S.prepSaved=S.prepSaved.slice(0,20);try{localStorage.setItem('xr_prep_saved',JSON.stringify(S.prepSaved))}catch(e){}go();toast('حُفظت الخطة محلياً على هذا الجهاز')}
+function prepLoad(i){prepSavedLoad();const p=S.prepSaved[i];if(!p)return;S.prepTitle=p.t;S.prepOut=p.body;go();toast('فُتحت الخطة المحفوظة')}
+function prepDel(i){prepSavedLoad();S.prepSaved.splice(i,1);try{localStorage.setItem('xr_prep_saved',JSON.stringify(S.prepSaved))}catch(e){}go()}
 async function prepGen(kind){
-if(S.prepBusy)return;S.prepBusy=true;S.prepTitle=kind==='quiz'?'أسئلة تقويم قصيرة':'ورقة التحضير';S.prepOut=null;go();
+if(S.prepBusy)return;S.prepBusy=true;S.prepTitle={sheet:'ورقة التحضير',quiz:'أسئلة تقويم قصيرة',summary:'ملخص الدرس',outline:'هيكل عرض تقديمي',worksheet:'ورقة عمل',diff:'تعليم متمايز',revision:'خطة مراجعة',strategies:'استراتيجيات تدريس'}[kind]||'ورقة التحضير';S.prepOut=null;go();
 const L='حصة ساينس (Science) «الدورة المائية» (Water Cycle) لصف الخامس/2';
 const prompts={sheet:`اكتب ورقة تحضير كاملة ل${L}. الأقسام المطلوبة بوضوح: 1) الأهداف ونواتج التعلم 2) التمهيد 3) شرح الدرس 4) أمثلة 5) أنشطة تفاعلية 6) أسئلة تفاعلية مع إجاباتها 7) واجب منزلي 8) تقييم تكويني 9) تقييم ختامي 10) توقيت تقريبي لكل جزء (الحصة 45 دقيقة). استخدم المصطلحات العلمية بالإنجليزية بين قوسين. اكتب نصاً عادياً فقط بدون رموز تنسيق (لا ### ولا ** ولا جداول بخطوط |)، أقساماً مرقمة وأسطراً واضحة.`,
-quiz:`اكتب 5 أسئلة تقويم قصيرة متدرجة الصعوبة عن ${L}، مع الإجابات النموذجية لكل سؤال. استخدم المصطلحات العلمية بالإنجليزية بين قوسين. اكتب نصاً عادياً فقط بدون رموز تنسيق (لا ### ولا **).`};
+quiz:`اكتب 5 أسئلة تقويم قصيرة متدرجة الصعوبة عن ${L}، مع الإجابات النموذجية لكل سؤال. استخدم المصطلحات العلمية بالإنجليزية بين قوسين. اكتب نصاً عادياً فقط بدون رموز تنسيق (لا ### ولا **).`,
+summary:`لخّص درس ${L} في نقاط واضحة قصيرة يحفظها الطالب، مع المصطلحات العلمية بالإنجليزية بين قوسين. نصاً عادياً بدون رموز تنسيق.`,
+outline:`اكتب هيكل عرض تقديمي (Presentation Outline) لدرس ${L}: 8-10 شرائح، لكل شريحة عنواناً ونقطتين أو ثلاث. نصاً عادياً بدون رموز تنسيق.`,
+worksheet:`اكتب ورقة عمل (Worksheet) لدرس ${L}: 6-8 فقرات متنوعة (أكمل، صح/خطأ، اختر، صل، سؤال مقالي قصير) مع نموذج الإجابة في النهاية. نصاً عادياً بدون رموز تنسيق.`,
+diff:`اقترح خطة تعليم متمايز (Differentiated Learning) لدرس ${L}: أنشطة لثلاثة مستويات (متقدم، متوسط، يحتاج دعماً) مع طريقة التجميع والتقويم لكل مستوى. نصاً عادياً بدون رموز تنسيق.`,
+revision:`اكتب خطة مراجعة (Revision Plan) لدرس ${L} على 3 جلسات قصيرة: ماذا يراجع الطالب في كل جلسة وكيف يختبر نفسه. نصاً عادياً بدون رموز تنسيق.`,
+strategies:`اقترح 4 استراتيجيات تدريس (Teaching Strategies) مناسبة لدرس ${L} مع طريقة تطبيق كل منها عملياً في الفصل ووقتها التقريبي. نصاً عادياً بدون رموز تنسيق.`};
 try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:prompts[kind]}],context:{screen:'التحضير'}})});
 if(r.status===429){toast('الخدمة مشغولة الآن — جرّب بعد دقيقة');S.prepBusy=false;go();return}
 const j=await r.json().catch(()=>null);
@@ -486,10 +496,11 @@ const rows=S.lg.linked?S.lg.log:[];
 return shell(`${head('سجل النشاط','كل ما فعله الموقع أو أُرسل، بالترتيب · قراءة فقط')}
 <div class="card">${rows.length?rows.map(x=>`<div class="row"><div class="time" dir="ltr">${esc(x.t)}</div><div class="grow"><b>${esc(x.what)}</b><div class="sub" dir="ltr" style="text-align:right">${esc(x.who)}</div></div></div>`).join(''):'<div class="sub">لا نشاط مسجل بعد. يسجل هنا كل ربط وعرض تقرير وكل رسالة تُجهّز أو تُرسل.</div>'}</div>
 <div class="sub" style="margin-top:12px">السجل الحالي يحتفظ بالنشاط حتى إعادة تشغيل الخادم. الحفظ الدائم يحتاج قاعدة بيانات صغيرة مجانية (مثل Upstash) - بانتظار موافقتك.</div>`)},
-prep(){return shell(`${head('تحضير الدروس بالذكاء الاصطناعي','ورقة تحضير وأسئلة للحصة القادمة من كتاب نورس · قراءة فقط')}${demo}
-<div class="card" style="margin-bottom:16px"><b>الحصة القادمة</b><div class="sub" style="margin-top:6px">الأحد · الحصة 1 · science - الخامس/2 · الدرس: الدورة المائية</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="prepGen('sheet')">✨ جهّز ورقة التحضير</button><button class="btn ghost" onclick="prepGen('quiz')">أسئلة تقويم قصيرة</button></div><div class="sub" style="margin-top:10px">يكتب المساعد ورقة التحضير والأسئلة كمسودة تراجعها وتعدلها — لا يُرسل ولا يُحفظ أي شيء تلقائياً. ربط نورس (قراءة فقط) سيُغذّيها بمحتوى الكتاب لاحقاً.</div></div>
+prep(){prepSavedLoad();return shell(`${head('تحضير الدروس بالذكاء الاصطناعي','ورقة تحضير وأسئلة للحصة القادمة من كتاب نورس · قراءة فقط')}${demo}
+<div class="card" style="margin-bottom:16px"><b>الحصة القادمة</b><div class="sub" style="margin-top:6px">الأحد · الحصة 1 · science - الخامس/2 · الدرس: الدورة المائية</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="prepGen('sheet')">✨ جهّز ورقة التحضير</button><button class="btn ghost" onclick="prepGen('quiz')">أسئلة تقويم قصيرة</button><button class="btn ghost" onclick="prepGen('summary')">ملخص الدرس</button><button class="btn ghost" onclick="prepGen('outline')">هيكل عرض تقديمي</button><button class="btn ghost" onclick="prepGen('worksheet')">ورقة عمل</button><button class="btn ghost" onclick="prepGen('diff')">تعليم متمايز</button><button class="btn ghost" onclick="prepGen('revision')">خطة مراجعة</button><button class="btn ghost" onclick="prepGen('strategies')">استراتيجيات تدريس</button></div><div class="sub" style="margin-top:10px">يكتب المساعد ورقة التحضير والأسئلة كمسودة تراجعها وتعدلها — لا يُرسل ولا يُحفظ أي شيء تلقائياً. ربط نورس (قراءة فقط) سيُغذّيها بمحتوى الكتاب لاحقاً.</div></div>
 ${S.prepBusy?`<div class="card"><div class="sub">⏳ يكتب المساعد الآن… (قد تستغرق الكتابة حتى دقيقة)</div></div>`:''}
-${S.prepOut?`<div class="card"><b>${esc(S.prepTitle||'ورقة التحضير')}</b><div class="sub" style="margin-top:4px">📝 مسودة — راجع قبل الاستخدام</div><div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.prepOut)}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="navigator.clipboard.writeText(S.prepOut).then(()=>toast('نُسخت المسودة'))">نسخ</button><button class="btn sm ghost" onclick="S.prepOut=null;go()">مسح</button></div></div>`:''}
+${S.prepOut?`<div class="card"><b>${esc(S.prepTitle||'ورقة التحضير')}</b><div class="sub" style="margin-top:4px">📝 مسودة — راجع قبل الاستخدام</div><div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.prepOut)}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="navigator.clipboard.writeText(S.prepOut).then(()=>toast('نُسخت المسودة'))">نسخ</button><button class="btn sm ghost" onclick="prepSave()">حفظ</button><button class="btn sm ghost" onclick="S.prepOut=null;go()">مسح</button></div></div>`:''}
+${(S.prepSaved||[]).length?`<div class="card"><b>خطط محفوظة على هذا الجهاز (${S.prepSaved.length})</b>${S.prepSaved.map((p,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><div class="grow"><b>${esc(p.t)}</b><div class="sub">${esc(p.d)}</div></div><button class="btn sm ghost" onclick="prepLoad(${i})">فتح</button><button class="btn sm ghost" style="color:#b45309" onclick="prepDel(${i})">حذف</button></div>`).join('')}</div>`:''}
 <div class="card"><b>نموذج شكل ورقة التحضير</b><div class="bubble" style="white-space:pre-line;margin-top:10px">الدرس: الدورة المائية (Water Cycle)
 الأهداف: أن يصف الطالب مراحل الدورة المائية · أن يربط بين التبخر والتكاثف
 التهيئة: سؤال سريع - من أين تأتي مياه المطر؟
@@ -622,4 +633,4 @@ fab();panel();
 </script>
 
 </body>
-</html>
+   </html>

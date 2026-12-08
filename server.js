@@ -97,19 +97,22 @@ async function reportSession(u, p, term, subject, cls) {
 const AI_MODEL = process.env.AI_MODEL || 'openai/gpt-oss-120b';
 const AI_SYS = 'أنت «مساعد المعلم» في موقع أ/ سيد جعفر، معلم الساينس (Science). أجب بالعربية الواضحة والبسيطة وبشكل عملي ومختصر. قواعد ثابتة: كل ما تكتبه مسودة يراجعها المعلم قبل الاستخدام؛ لا تدّعي أبداً أنك أرسلت شيئاً لطالب أو ولي أمر؛ لا تكتب في منصة بنان؛ استخدم المصطلحات العلمية بالإنجليزية مع شرحها بالعربية؛ في رسائل أولياء الأمور اكتب English أولاً ثم العربية واختم دائماً بـ«مع تحياتي / أ / سيد جعفر / معلم الساينس»؛ لا تستخدم كلمة «العلوم» بل «الساينس (Science)»؛ إن لم تكن متأكداً من معلومة قل ذلك بوضوح.';
 const aiHits = new Map();
+const aiStats = { calls: 0, ok: 0, err: 0, truncated: 0, latencyMsSum: 0, lastLatencyMs: 0, since: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) };
 function aiLimited(ip) { const n = Date.now(), a = (aiHits.get(ip) || []).filter(t => n - t < 3600000); a.push(n); aiHits.set(ip, a); return a.length > 30; }
 async function aiChat(msgs, ctx) {
   const key = process.env.GROQ_API_KEY; if (!key) return { err: 'nokey' };
   const sys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' + (ctx.day ? '، اليوم: ' + String(ctx.day).slice(0, 20) : '') + (ctx.classes ? '، حصص اليوم: ' + String(ctx.classes).slice(0, 200) : '') + '.' : '');
+  const t0 = Date.now();
   try {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: AI_MODEL, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 8000, reasoning_effort: 'low' }), signal: AbortSignal.timeout(40000) });
-    if (r.status === 429) return { err: 'busy' };
+    if (r.status === 429) { aiStats.calls++; aiStats.err++; return { err: 'busy' }; }
     const j = await r.json().catch(() => null);
     const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
     const fin = j && j.choices && j.choices[0] && j.choices[0].finish_reason;
-    if (!r.ok || !t) return { err: 'api' };
+    if (!r.ok || !t) { aiStats.calls++; aiStats.err++; return { err: 'api' }; }
+    const lat = Date.now() - t0; aiStats.calls++; aiStats.ok++; aiStats.latencyMsSum += lat; aiStats.lastLatencyMs = lat; if (fin === 'length') aiStats.truncated++;
     return { text: t, truncated: fin === 'length' };
-  } catch (e) { return { err: 'api' }; }
+  } catch (e) { aiStats.calls++; aiStats.err++; return { err: 'api' }; }
 }
 
 const actlog = [];
@@ -146,7 +149,9 @@ http.createServer(async (req, res) => {
     const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
     if (url === '/api/sys/health') {
       const m = process.memoryUsage();
-      return json(res, 200, { ok: true, uptimeSec: Math.round((Date.now() - T0) / 1000), memMB: Math.round(m.rss / 1048576), node: process.version, aiConfigured: !!process.env.GROQ_API_KEY, model: AI_MODEL, freePlanSleep: true });
+      return json(res, 200, { ok: true, uptimeSec: Math.round((Date.now() - T0) / 1000), memMB: Math.round(m.rss / 1048576), node: process.version, aiConfigured: !!process.env.GROQ_API_KEY, model: AI_MODEL, freePlanSleep: true,
+        db: { type: 'in-memory', sessions: sessions.size, activityEvents: actlog.length, persistent: false },
+        aiUsage: { calls: aiStats.calls, ok: aiStats.ok, errors: aiStats.err, truncated: aiStats.truncated, avgLatencyMs: aiStats.ok ? Math.round(aiStats.latencyMsSum / aiStats.ok) : 0, lastLatencyMs: aiStats.lastLatencyMs, since: aiStats.since } });
     }
     if (url === '/api/ai/test' && req.method === 'POST') {
       if (aiLimited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'busy' });

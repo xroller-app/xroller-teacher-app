@@ -163,6 +163,7 @@ async function tdbInit() {
     const r = await tdb('SELECT t, who, what FROM activity_log ORDER BY id DESC LIMIT 200');
     if (!actlog.length) for (const row of r.rows) actlog.push({ t: row[0].value, who: row[1].value, what: row[2].value });
     tdbState.ok = true; tdbState.lastErr = '';
+    logEv('system', 'بدء تشغيل الخادم (قاعدة Turso متصلة)');
   } catch (e) { tdbState.ok = false; tdbState.lastErr = String(e.message || e).slice(0, 160); }
 }
 function logEv(u, what) {

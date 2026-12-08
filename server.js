@@ -22,7 +22,7 @@ const sessions = new Map();
 const DEMO = {
   'demo.teacher1@xroller.app': { name: 'حساب تجريبي ١', salt: '8133f37bf0575bcd47b39030c6300bf6', hash: 'f916eb5ac384b945b7d10d7f07cac07d83377bc850b68496c6a7be06e36c90ac' },
   'demo.teacher2@xroller.app': { name: 'حساب تجريبي ٢', salt: 'e78a143b708ad29cd51b3bae4b2250b6', hash: '025dd345d23a61edabdf1d46d2a00c4fe440f8b17bf0d2e13a21ac5e9aeab170' },
-  'demo.qa@xroller.app': { name: 'حساب QA التجريبي', salt: '7d61656af70afa1e8909b91c9138bedf', hash: 'e7e26198d04f6fd8b709a040e3877b56d76e08d1bb4668c18313abf3b31f3e5e' },
+  'demo.qa@xroller.app': { name: 'حساب QA التجريبي', salt: '66b5dcaa80771b16c2bb4066891f0732', hash: 'c415f0d2efcdcee9262be0d5b40381eefadd7b50216fb39589103bb28fe7328a' },
 };
 const demoHash = (salt, pw) => crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
 async function login(u, p) {

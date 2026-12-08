@@ -1,7 +1,9 @@
 name: keep-alive
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    # Daytime Riyadh only (06:00-23:59 = 03:00-20:59 UTC) to stay well under
+    # Render's 750 free monthly instance hours (~18h/day = ~540h/month).
+    - cron: '*/10 3-20 * * *'
   workflow_dispatch:
 jobs:
   ping:

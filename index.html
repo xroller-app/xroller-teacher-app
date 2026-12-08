@@ -321,6 +321,7 @@ const DOCCHECKS=[
 {id:'ai-key',g:'srv',name:'مفتاح AI (دون عرضه)',async run(){const r=await fetch('/api/ai/health');const j=await r.json();return j.ok?{st:'ok',detail:'مضبوط · '+j.provider+' · '+j.model}:{st:'bad',detail:'المفتاح غير مضبوط في الخادم'}}},
 {id:'ai-live',g:'srv',name:'اختبار AI حقيقي',async run(){const t=Date.now();const r=await fetch('/api/ai/test',{method:'POST'});if(r.status===503)return{st:'bad',detail:'المفتاح غير مضبوط'};if(r.status===429)return{st:'warn',detail:'حد الاستخدام مؤقتاً — جرب لاحقاً'};if(!r.ok)return{st:'bad',detail:'فشل الاتصال بالمزود (HTTP '+r.status+')'};const j=await r.json();return{st:'ok',detail:'رد حقيقي خلال '+j.latencyMs+'ms: «'+j.reply+'»'}}},
 {id:'ai-usage',g:'srv',name:'مراقبة استخدام AI',async run(){const r=await fetch('/api/sys/health');if(!r.ok)return{st:'bad',detail:'تعذر جلب إحصاءات الاستخدام'};const j=await r.json();const u=j.aiUsage||{};if(!u.calls)return{st:'na',detail:'لا طلبات منذ آخر تشغيل ('+(u.since||'—')+')'};return{st:u.errors>u.ok?'warn':'ok',detail:'الطلبات: '+u.calls+' · ناجحة: '+u.ok+' · فاشلة: '+u.errors+' · مقتطعة: '+u.truncated+' · متوسط الاستجابة: '+u.avgLatencyMs+'ms · منذ '+u.since}}},
+{id:'auth-demo',g:'srv',name:'صحة الدخول (الوضع التجريبي)',async run(){try{const r=await fetch('/api/demo/status');if(!r.ok)return{st:'warn',detail:'خدمة الجلسة التجريبية لا تستجيب (HTTP '+r.status+')'};const j=await r.json();return j&&j.demo?{st:'ok',detail:'جلسة تجريبية نشطة'+(j.name?' — '+j.name:'')+' · تسجيل الدخول الحقيقي ينتظر اعتماد Module 03'}:{st:'na',detail:'لا جلسة تجريبية نشطة — سجّل من شاشة الدخول لتجربتها · الدخول الحقيقي ينتظر اعتماد Module 03'}}catch(e){return{st:'bad',detail:'تعذر فحص الجلسة'}}}},
 {id:'srv-perf',g:'srv',name:'مراقبة الأداء',async run(){const n=performance.getEntriesByType('navigation')[0];if(!n)return{st:'na',detail:'قياسات التنقل غير متاحة في هذا المتصفح'};const dcl=Math.round(n.domContentLoadedEventEnd),ld=Math.round(n.loadEventEnd);return{st:dcl<3000?'ok':'warn',detail:'DOM جاهز خلال '+dcl+'ms · تحميل كامل خلال '+ld+'ms'}}},
 {id:'srv-hist',g:'srv',name:'سجل الفحوصات السابقة',async run(){let h=[];try{h=JSON.parse(localStorage.getItem('xr_doc_hist')||'[]')}catch(e){}return h.length?{st:'ok',detail:h.length+' فحص محفوظ · الأحدث: '+h[0].t+' ('+h[0].ok+' ناجح · '+h[0].ba+' مشكلة)'}:{st:'na',detail:'لا سجل بعد — يُحفظ بعد كل فحص شامل'}}},
 {id:'int-banan',g:'int',name:'منصة بنان',async run(){const r=await fetch('/api/banan/data');const j=await r.json();return j.linked?{st:'ok',detail:'مربوط · القراءة فقط · '+(j.name||'')}:{st:'na',detail:'غير مربوط بعد'}}},
@@ -782,6 +783,7 @@ return shell(`${head('X Roller System Doctor','مركز التشخيص — كل 
 <h2 style="margin-top:16px">التكاملات</h2><div class="docgrid">${D.rs.filter(r=>r.g==='int').map(card).join('')||'<span class="sub">—</span>'}</div>
 <h2 style="margin-top:16px">الواجهة والأمان</h2><div class="docgrid">${D.rs.filter(r=>r.g==='fe').map(card).join('')||'<span class="sub">—</span>'}</div>
 ${D.ai?`<div class="daidraft">🤖 ${esc(D.ai)}</div>`:''}
+${(()=>{let h=[];try{h=JSON.parse(localStorage.getItem('xr_doc_hist')||'[]')}catch(e){}return h.length?`<h2 style="margin-top:16px">سجل الفحوصات السابقة</h2><div class="docgrid">${h.slice(0,6).map(x=>`<div class="dchk ${x.ba?'bad':x.wa?'warn':'ok'}"><i class="di"></i><div><b>${esc(x.t)}</b><span>ناجح: ${x.ok} · تحذير: ${x.wa} · مشكلة: ${x.ba}</span></div></div>`).join('')}</div>`:''})()}
 <div class="dlog" id="dlog">${(window.__xrErrs||[]).map(e=>`<div>⚠ ${esc(e.t)} — ${esc(e.m)}</div>`).join('')||'<div class="ok">لا أخطاء JavaScript مسجلة في هذه الجلسة ✓</div>'}</div>
 </div>`)},
 tasks(){const d=S.tk;if(d===undefined){loadTasks();return shell(`${head('متابعة المهام','جاري التحميل...')}<div class="card"><div class="sub">جاري تحميل المهام...</div></div>`)}
@@ -918,4 +920,4 @@ fab();panel();
 </script>
 
 </body>
-                                                                                                                                                                                                                                                                                   </html>
+   </html>

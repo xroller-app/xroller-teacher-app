@@ -267,7 +267,7 @@ const top=en?`<div class="ct1 gold-txt" style="font-size:3.4cqw;letter-spacing:.
 const nsize=name.length>26?' style="font-size:5.4cqw"':name.length>18?' style="font-size:6.2cqw"':'';
 const mid=en?`<div class="cen-pres">${T[2]}</div><div class="cnm gold-txt" style="font-family:'Great Vibes',cursive;font-weight:400;font-size:7.8cqw"${d.lay==='royal'?' plus':''}>${name}</div>`:`<div class="cnm gold-txt"${d.lay==='royal'?' style="margin-top:7cqw"':nsize}>${name}</div>`;
 const div=`<div class="cdiv"><svg viewBox="0 0 120 10" style="width:26cqw;height:1.3cqw"><path d="M0 5 H44" stroke="${d.gold}" stroke-width="1" opacity=".7"/><path d="M60 1 L66 5 60 9 54 5z" fill="${d.gold}"/><path d="M76 5 H120" stroke="${d.gold}" stroke-width="1" opacity=".7"/><circle cx="49" cy="5" r="1.3" fill="${d.gold}"/><circle cx="71" cy="5" r="1.3" fill="${d.gold}"/></svg></div>`;
-return `<div class="cw" data-di="${di}" data-name="${esc(name)}"><div class="cf cine" dir="${en?'ltr':'rtl'}" style="background:${d.bg};color:${d.gold}">${bgFX(u,d)}${frameSVG(u,d)}${top}${emb}${mid}${div}<div class="cds" style="${en?'font-family:Cinzel,serif;font-size:2cqw;letter-spacing:.05em':''}">${note}</div><div class="csg"><span><b style="${en?`font-family:'Great Vibes',cursive;font-weight:400;font-size:3.8cqw;line-height:1`:''}">${T[3]}</b>${T[4]}</span><span><b style="font-family:${en?'Cinzel':'Amiri'},serif">${T[6]}</b>${T[5]}</span></div>${d.lay==='royal'?seal(d.gold,'#8a6508'):''}</div>${xp?`<div style="text-align:center;margin:8px 0 4px"><button class="btn sm" onclick="exportCertPNG(this)">⬇ تصدير PNG للطباعة</button></div>`:''}</div>`}
+return `<div class="cw" data-di="${di}" data-name="${esc(name)}"><div class="cf cine" dir="${en?'ltr':'rtl'}" style="background:${d.bg};color:${d.gold}">${bgFX(u,d)}${frameSVG(u,d)}${top}${emb}${mid}${div}<div class="cds" style="${en?'font-family:Cinzel,serif;font-size:2cqw;letter-spacing:.05em':''}">${note}</div><div class="csg"><span><b style="${en?`font-family:'Great Vibes',cursive;font-weight:400;font-size:3.8cqw;line-height:1`:''}">${T[3]}</b>${T[4]}</span><span><b style="font-family:${en?'Cinzel':'Amiri'},serif">${T[6]}</b>${T[5]}</span></div>${d.lay==='royal'?seal(d.gold,'#8a6508'):''}</div>${xp?`<div style="text-align:center;margin:8px 0 4px;display:flex;gap:8px;justify-content:center"><button class="btn sm" onclick="exportCertPNG(this)">⬇ تصدير PNG للطباعة</button><button class="btn sm ghost" onclick="exportCertPDF(this)">⬇ تصدير PDF</button></div>`:''}</div>`}
 
 /* ---- PNG export: exact re-render of the live card onto a 1600px canvas ----
    Per his export guidance: fonts awaited explicitly, no background-clip text
@@ -286,9 +286,8 @@ function svgImg(svg){return new Promise((ok,no)=>{const u=URL.createObjectURL(ne
 function wrapText(x,text,cx,ty,maxW,lh){const words=text.split(/\s+/);const lines=[];let cur='';
  for(const w of words){const t=cur?cur+' '+w:w;if(x.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}
  if(cur)lines.push(cur);lines.forEach((l,i)=>x.fillText(l,cx,ty+(i-(lines.length-1)/2)*lh));return lines.length}
-async function exportCertPNG(btn){const cw=btn.closest('.cw'),cf=cw.querySelector('.cf');if(!cf)return;
+async function certCanvas(btn){const cw=btn.closest('.cw'),cf=cw.querySelector('.cf');if(!cf)return null;
  try{
- toast('جاري تجهيز الصورة…');
  await document.fonts.ready;
  try{await Promise.all([document.fonts.load('800 100px Changa'),document.fonts.load('700 40px Amiri'),document.fonts.load('400 40px Amiri'),document.fonts.load('700 40px Cinzel'),document.fonts.load('400 120px "Great Vibes"'),document.fonts.load('700 40px "IBM Plex Sans Arabic"')])}catch(e){}
  const W=1600,r=cf.getBoundingClientRect(),k=W/r.width,H=Math.round(r.height*k);
@@ -307,9 +306,10 @@ async function exportCertPNG(btn){const cw=btn.closest('.cw'),cf=cw.querySelecto
   if(pe.closest('.gold-txt')){const gg=x.createLinearGradient(0,(rr.top-r.top)*k,0,(rr.top-r.top)*k+rr.height*k);gg.addColorStop(.05,'#fff8d6');gg.addColorStop(.52,cs.color);gg.addColorStop(1,'#9c7a18');x.fillStyle=gg}else x.fillStyle=cs.color;
   wrapText(x,tn.nodeValue.trim().replace(/\s+/g,' '),cx,ty,Math.max(rr.width*k*1.08,fs*3),lh2);
   x.restore()}
- const a=document.createElement('a');a.download='شهادة-'+(cw.dataset.name||'student').replace(/\s+/g,'-')+'.png';a.href=cv.toDataURL('image/png');a.click();
- toast('تم تنزيل الشهادة PNG');
- }catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
+ return {cv,name:(cw.dataset.name||'student')};
+ }catch(e){return null}}
+async function exportCertPNG(btn){toast('جاري تجهيز الصورة…');const r=await certCanvas(btn);if(!r){toast('تعذّر التصدير — جرّب مرة أخرى');return}
+const a=document.createElement('a');a.download='شهادة-'+r.name.replace(/\s+/g,'-')+'.png';a.href=r.cv.toDataURL('image/png');a.click();toast('تم تنزيل الشهادة PNG')}
 function certToday(lg){const d=new Date();return lg==='en'?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):d.toLocaleDateString('en-GB').split('/').reverse().join('/')}
 
 
@@ -367,7 +367,7 @@ function docRecovery(){const D=S.doc;const bad=(D&&D.rs||[]).filter(r=>r.st==='b
  xrConfirm({title:'خطة استرجاع آمنة (مراجعة فقط)',desc:(bad.length?'المشاكل الحالية: '+bad.map(r=>r.name).join('، ')+'\n\n':'لا مشاكل حالية. الخطة العامة:\n\n')+steps.join('\n')+'\n\nلن يتغير أي شيء تلقائياً — هذه الخطة للمراجعة فقط وأنت من يقرر.',confirm:'فهمت، لا إجراء تلقائي',onYes:()=>{}})}
 
 function pick(k,i){S[k]=i;go()}
-const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['certs','الشهادات','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
+const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['certs','الشهادات','cert'],['tpl','القوالب','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
 const mob=['today','live','msgs','reports','banan','settings'];
 const S={late:5,absent:15,min:0,hands:{},msg:0,rep:'parent',sent:false,phase:0};
 const roster=[['أحمد محمد',1],['سارة خالد',2],['عمر علي',7],['ليان فهد',null],['يوسف ناصر',3],['نور سعد',9],['مها عبدالله',1],['خالد سعيد',4]];
@@ -503,6 +503,40 @@ const DIAGRAMS=[
 {n:'أجزاء الزهرة',body:'<path d="M200 162 V 278" stroke="#16a34a" stroke-width="6" fill="none"/><ellipse cx="160" cy="220" rx="28" ry="10" fill="#4ade80" stroke="#16a34a" stroke-width="1.5" transform="rotate(-35 160 220)"/><path d="M185 168 L178 152 L192 160 Z" fill="#16a34a"/><path d="M215 168 L222 152 L208 160 Z" fill="#16a34a"/><g fill="#f9a8d4" stroke="#ec4899" stroke-width="1.5"><ellipse cx="200" cy="82" rx="16" ry="26"/><ellipse cx="236" cy="108" rx="16" ry="26" transform="rotate(72 236 108)"/><ellipse cx="222" cy="153" rx="16" ry="26" transform="rotate(144 222 153)"/><ellipse cx="178" cy="153" rx="16" ry="26" transform="rotate(216 178 153)"/><ellipse cx="164" cy="108" rx="16" ry="26" transform="rotate(288 164 108)"/></g><circle cx="200" cy="120" r="14" fill="#fde047" stroke="#eab308" stroke-width="2"/><g stroke="#d97706" stroke-width="1.5"><line x1="212" y1="110" x2="222" y2="100"/><line x1="188" y1="110" x2="178" y2="100"/><line x1="214" y1="128" x2="224" y2="134"/><line x1="186" y1="128" x2="176" y2="134"/></g><g fill="#f59e0b"><circle cx="224" cy="98" r="3.5"/><circle cx="176" cy="98" r="3.5"/><circle cx="226" cy="136" r="3.5"/><circle cx="174" cy="136" r="3.5"/></g><circle cx="200" cy="112" r="4" fill="#eab308"/>',lbl:[[238,98,330,58,'البتلة (Petal)'],[226,100,342,125,'السداة (Stamen)'],[196,108,60,58,'الميسم (Stigma)'],[204,242,290,248,'الساق (Stem)'],[154,220,60,244,'الورقة (Leaf)']]}
 ];
 function dgSVG(d,show){return '<svg viewBox="0 0 400 300" style="width:100%;max-width:540px;height:auto;background:#fbfcff;border:1px solid #e5e9f4;border-radius:12px">'+d.body+d.lbl.map((L,i)=>{const[px,py,lx,ly,txt]=L;return '<line x1="'+px+'" y1="'+py+'" x2="'+lx+'" y2="'+(ly-4)+'" stroke="#94a3b8" stroke-width="1"/>'+(show?'<text x="'+lx+'" y="'+ly+'" text-anchor="middle" font-size="11" fill="#1f2937">'+txt+'</text>':'<circle cx="'+lx+'" cy="'+(ly-4)+'" r="8" fill="#4f46e5"/><text x="'+lx+'" y="'+(ly-0.5)+'" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">'+(i+1)+'</text>')}).join('')+'</svg>'}
+const TPLS=[['ws','ورقة عمل'],['quiz','اختبار قصير'],['hw','واجب منزلي'],['note','خطاب لولي أمر (مسودة)']];
+function tplSheet(f,tid){const nm=(TPLS.find(x=>x[0]===tid)||TPLS[0])[1];
+return `<div id="tplSheet" dir="rtl" style="background:#fff;color:#1f2937;width:800px;max-width:100%;padding:34px 38px;border:1px solid #e5e7eb;border-radius:4px">
+<div style="display:flex;justify-content:space-between;font-size:12.5px;color:#4b5563;border-bottom:3px double #4f46e5;padding-bottom:8px"><span>المادة: الساينس (Science)</span><span>التاريخ: ${esc(f.date||'....../....../......')}</span></div>
+<div style="text-align:center;margin:16px 0 2px;font-size:23px;font-weight:800;color:#312e81">${esc(f.title||nm)}</div>
+${f.sub?`<div style="text-align:center;font-size:14px;color:#6b7280;margin-bottom:8px">${esc(f.sub)}</div>`:''}
+<div style="display:flex;justify-content:space-between;font-size:13px;color:#374151;margin:10px 0 4px"><span>الاسم: ${esc(f.name||'........................')}</span><span>الفصل: ${esc(f.cls||'........')}</span></div>
+${tid==='note'?`<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:8px;padding:6px 10px;font-size:12px;margin:8px 0">📝 مسودة — تُراجَع قبل أي استخدام ولا تُرسل تلقائياً</div>`:''}
+<div style="white-space:pre-line;font-size:15px;line-height:2.05;min-height:220px;padding-top:6px">${esc(f.body||'')}</div>
+<div style="display:flex;justify-content:space-between;margin-top:26px;padding-top:10px;border-top:1px dashed #d1d5db;font-size:13px;color:#374151"><span>المعلم: ${esc(f.teacher||'')}</span><span>التوقيع: ................</span></div>
+</div>`}
+async function tplCanvas(){const host=document.getElementById('tplSheet');if(!host){toast('لا معاينة للتصدير');return null}
+const w=host.offsetWidth,h=host.offsetHeight;const xml=new XMLSerializer().serializeToString(host);
+const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">'+xml+'</div></foreignObject></svg>';
+const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+const cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.scale(2,2);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0);return cv}
+function printImg(url){const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة ثم أعد المحاولة');return}
+w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة</title><style>@page{margin:10mm}body{margin:0}img{width:100%;display:block}</style></he'+'ad><bo'+'dy><img src="'+url+'"></bo'+'dy></ht'+'ml>');w.document.close();w.focus();setTimeout(()=>{w.print()},500)}
+async function exportTplPNG(){try{const cv=await tplCanvas();if(!cv)return;const a=document.createElement('a');a.download='قالب-'+S.tplId+'.png';a.href=cv.toDataURL('image/png');a.click();toast('تم تنزيل القالب PNG')}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
+async function exportTplPDF(){try{const cv=await tplCanvas();if(!cv)return;printImg(cv.toDataURL('image/png'))}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
+async function exportCertPDF(btn){try{toast('جاري تجهيز الصورة…');const r=await certCanvas(btn);if(!r)return;printImg(r.cv.toDataURL('image/png'))}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
+async function tplAI(){if(S.tplBusy)return;S.tplBusy=true;go();
+const d=(S.tplDesc||'').trim();if(!d){S.tplBusy=false;toast('اكتب وصفاً أولاً');return}
+const tn=(TPLS.find(x=>x[0]===S.tplId)||TPLS[0])[1];
+try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:`اكتب محتوى قالب «${tn}» لمعلم ساينس بناءً على هذا الوصف: ${d}
+أعد JSON فقط بهذا الشكل: {"title":"عنوان قصير","sub":"الدرس أو الموضوع","body":"المحتوى — أسئلة أو نص، كل سطر مستقل، بالعربية مع المصطلح العلمي بالإنجليزية بين قوسين"}
+لا ### ولا ** ولا | ولا --- ولا أي كلام خارج JSON.`}],context:{screen:'القوالب'}})});
+const j=await r.json();const txt=j.text||'';let o=null;
+try{o=JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1))}catch(e){}
+if(o&&typeof o==='object'){if(o.title)S.tplF.title=o.title;if(o.sub)S.tplF.sub=o.sub;if(o.body)S.tplF.body=prepClean(o.body);toast('ملأ المساعد الحقول — راجع المسودة')}
+else if(txt.trim()){S.tplF.body=prepClean(txt);toast('أضاف المساعد مسودة نصية — راجعها')}
+else toast('لم يرد المساعد — جرّب ثانية')
+}catch(e){toast('تعذر الاتصال بالمساعد')}
+S.tplBusy=false;go()}
 const V={
 login(){return `<div class="login"><section class="hero"><div class="logo" style="padding:0"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><h1>صفّك تحت السيطرة، وأنت تركّز على الشرح.</h1><ul><li>${I.chk}حضور وتأخير وغياب تلقائي بالدقيقة</li><li>${I.chk}تفاعل الطلاب ورفع الأيدي لحظة بلحظة</li><li>${I.chk}تقارير الأولياء والشهادات جاهزة بعد الحصة</li></ul></section>
 <section class="form"><div><h1 style="font-size:24px">تسجيل الدخول</h1><p class="sub">ادخل بحساب بنان الخاص بك</p><label>إيميل بنان</label><input placeholder="name@school.edu.sa" dir="ltr"><label>كلمة المرور</label><input type="password" placeholder="••••••••" dir="ltr"><div style="margin-top:20px"><a class="btn" style="width:100%;justify-content:center;text-decoration:none" href="#/today">دخول</a></div><p class="sub" style="font-size:13px;margin-top:14px">تبقى مسجلاً على هذا الجهاز. كلمة المرور لا تُحفظ.</p></div></section></div>`},
@@ -609,6 +643,22 @@ ${(S.prepSaved||[]).length?`<div class="card"><b>خطط محفوظة على هذ
 الخطوات: 1) مراجعة المفردات (evaporation, condensation) 2) نشاط PhET التفاعلي 3) نقاش وتقويم
 الأسئلة: 1) رتّب مراحل الدورة المائية 2) ما مصدر الطاقة المحرك للدورة؟ 3) قارن بين التبخر والغليان</div></div>`)},
 
+tpl(){S.tplId=S.tplId||'ws';S.tplF=S.tplF||{teacher:'أ / سيد جعفر'};const F=S.tplF;
+const tabs=TPLS.map(t=>`<button class="btn sm ${S.tplId===t[0]?'':'ghost'}" onclick="S.tplId='${t[0]}';go()">${t[1]}</button>`).join('');
+return shell(`${head('القوالب الجاهزة','قوالب جاهزة للتخصيص — عاين وعدّل وصدّر PNG أو PDF · لا يُرسل أي شيء تلقائياً')}${demo}
+<div class="card" style="margin-bottom:16px"><b>نوع القالب</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${tabs}</div><div class="sub" style="margin-top:10px">للشهادات المصممة انتقل إلى شاشة <a href="#/certs" style="color:#4f46e5">الشهادات</a> — وأضفنا لها تصدير PDF أيضاً.</div></div>
+<div class="card" style="margin-bottom:16px"><b>بيانات القالب</b><div class="grid g2" style="gap:10px;margin-top:8px">
+<div><label>العنوان</label><input value="${esc(F.title||'')}" oninput="S.tplF.title=this.value" placeholder="${esc((TPLS.find(x=>x[0]===S.tplId)||TPLS[0])[1])}"></div>
+<div><label>الدرس / الموضوع</label><input value="${esc(F.sub||'')}" oninput="S.tplF.sub=this.value" placeholder="مثال: دورة الماء في الطبيعة"></div>
+<div><label>اسم الطالب (اختياري)</label><input value="${esc(F.name||'')}" oninput="S.tplF.name=this.value" placeholder="يُترك فارغاً لنسخة عامة"></div>
+<div><label>الفصل</label><input value="${esc(F.cls||'')}" oninput="S.tplF.cls=this.value" placeholder="مثال: 3 ب"></div>
+<div><label>التاريخ</label><input value="${esc(F.date||'')}" oninput="S.tplF.date=this.value" placeholder="مثال: 1447/06/18"></div>
+<div><label>اسم المعلم</label><input value="${esc(F.teacher||'')}" oninput="S.tplF.teacher=this.value"></div>
+</div>
+<label style="margin-top:10px">المحتوى (كل سطر يظهر كما هو)</label><textarea rows="8" oninput="S.tplF.body=this.value" placeholder="س1: عرّف التبخر (Evaporation).&#10;س2: ضع علامة (صح) أو (خطأ)...">${esc(F.body||'')}</textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" onclick="go()">تحديث المعاينة</button><button class="btn sm" onclick="exportTplPNG()">⬇ تصدير PNG</button><button class="btn sm" onclick="exportTplPDF()">⬇ تصدير PDF</button></div></div>
+<div class="card" style="margin-bottom:16px"><b>املأ بالمساعد 🤖</b><div class="sub" style="margin:4px 0 8px">صف ما تريد — يملأ المساعد الحقول كمسودة تراجعها أنت ولا تُرسل لأحد</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input style="flex:1;min-width:220px" value="${esc(S.tplDesc||'')}" oninput="S.tplDesc=this.value" placeholder="مثال: ورقة عمل عن الخلية لصف ثالث متوسط — 5 أسئلة متنوعة"><button class="btn sm" onclick="tplAI()" ${S.tplBusy?'disabled':''}>${S.tplBusy?'⏳ يكتب…':'✨ املأ الحقول'}</button></div></div>
+<div style="overflow-x:auto;padding-bottom:8px">${tplSheet(F,S.tplId)}</div>`)},
 lab(){S.cvCat=S.cvCat||'len';if(S.dgSel==null)S.dgSel=0;const dflt={len:['m','cm'],mass:['kg','g'],vol:['l','ml'],temp:['c','f']};S.cvFrom=S.cvFrom||dflt[S.cvCat][0];S.cvTo=S.cvTo||dflt[S.cvCat][1];
 const cat=LABCONV[S.cvCat];const units=S.cvCat==='temp'?[['c','°C مئوية'],['f','°F فهرنهايت'],['k','K كلفن']]:Object.keys(cat.u).map(k=>[k,cat.u[k][0]]);
 const opts=v=>units.map(u=>`<option value="${u[0]}" ${v===u[0]?'selected':''}>${u[1]}</option>`).join('');
@@ -675,7 +725,7 @@ addEventListener('hashchange',go);go();
    holds the key. Every reply is a DRAFT for review. Nothing is ever sent. */
 (function(){
 const SVG='<svg viewBox="0 0 48 48" fill="none"><rect x="8" y="14" width="32" height="26" rx="8" fill="#fff" opacity=".95"/><rect x="14" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><rect x="27" y="22" width="7" height="6" rx="3" fill="#4f46e5"/><path d="M18 33c2 2.4 10 2.4 12 0" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round"/><line x1="24" y1="14" x2="24" y2="8" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="6" r="3" fill="#fff"/></svg>';
-const NAMES={today:'الرئيسية',live:'الحصة المباشرة',prep:'التحضير',certs:'الشهادات',msgs:'الرسائل',wabox:'رسائل أولياء الأمور',reports:'التقارير',bmirror:'تقارير بنان',teams:'Teams',banan:'بنان',settings:'الإعدادات',aitools:'أدوات الذكاء',notify:'الإشعارات',admin:'الإدارة',refer:'المراجعة',log:'سجل النشاط',login:'تسجيل الدخول'};
+const NAMES={today:'الرئيسية',live:'الحصة المباشرة',prep:'التحضير',certs:'الشهادات',tpl:'القوالب',msgs:'الرسائل',wabox:'رسائل أولياء الأمور',reports:'التقارير',bmirror:'تقارير بنان',teams:'Teams',banan:'بنان',settings:'الإعدادات',aitools:'أدوات الذكاء',notify:'الإشعارات',admin:'الإدارة',refer:'المراجعة',log:'سجل النشاط',login:'تسجيل الدخول'};
 const PRESETS=[
  ['تحضير حصة','حضّر لي حصة ساينس: اقترح هيكل الحصة (تهيئة، عرض، نشاط تفاعلي، تقويم) مع توقيت تقريبي لكل جزء.'],
  ['٣ أسئلة متدرجة','اكتب 3 أسئلة متدرجة الصعوبة (تذكّر، فهم، تطبيق) عن الدرس الذي أحدده، مع الإجابات النموذجية.'],

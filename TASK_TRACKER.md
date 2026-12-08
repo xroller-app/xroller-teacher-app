@@ -447,7 +447,7 @@
 ## MODULE 21 – Security, Backup & Recovery (401-420)
 - [✅] T401 — HTTPS Verification.
 - [✅] T402 — Secure Cookies.
-- [✔] T403 — CSRF Protection عند الحاجة.
+- [✅] T403 — CSRF Protection عند الحاجة.
 - [⬜] T404 — Input Validation.
 - [⬜] T405 — Output Encoding.
 - [⬜] T406 — Rate Limiting.
@@ -555,8 +555,8 @@
 - [⬜] T500 — Final Technical Documentation.
 
 ## الملخص
-- ✅: 64
-- ✔: 15
+- ✅: 65
+- ✔: 14
 - 🟡: 7
 - ⬜: 373
 - 🔒: 40

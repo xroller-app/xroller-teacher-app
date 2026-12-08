@@ -20,9 +20,9 @@
 - [✔] T013 — Retry Policies.
 - [✔] T014 — Idempotency.
 - [⬜] T015 — إدارة Background Jobs.
-- [⬜] T016 — توثيق Architecture.
+- [✅] T016 — توثيق Architecture.
 - [⬜] T017 — Database Schema Documentation.
-- [⬜] T018 — Dependency Audit.
+- [✅] T018 — Dependency Audit.
 - [⬜] T019 — Code Quality.
 - [⬜] T020 — Technical Debt Tracking.
 
@@ -555,9 +555,9 @@
 - [⬜] T500 — Final Technical Documentation.
 
 ## الملخص
-- ✅: 25
+- ✅: 27
 - ✔: 35
 - 🟡: 12
-- ⬜: 388
+- ⬜: 386
 - 🔒: 40
 - الإجمالي: 500

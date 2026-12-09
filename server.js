@@ -181,13 +181,17 @@ const CK = 'HttpOnly; Secure; SameSite=Lax; Path=/';
 const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 const OWNER_USER = (process.env.OWNER_USER || '').trim().toLowerCase(), OWNER_HASH = process.env.OWNER_HASH || '';
 const SESS = new Map();
+const JOBS = {};
+function bgJob(name, everyMs, fn) { JOBS[name] = { everyMs, runs: 0, last: null, err: '' }; const run = () => { try { fn(); JOBS[name].runs++; JOBS[name].last = new Date().toISOString(); JOBS[name].err = ''; } catch (e) { JOBS[name].err = String(e.message || e).slice(0, 80); } }; setInterval(run, everyMs).unref(); setTimeout(run, 2000).unref(); }
+bgJob('sessions-cleanup', 600000, () => { const n = Date.now(); for (const [k, v] of SESS) if (v.exp < n) SESS.delete(k); for (const [k, a] of hits) if (!a.some(t => n - t < 60000)) hits.delete(k); });
 function ownerOk(u, p) {
   const [salt, h] = OWNER_HASH.split(':'); const x = crypto.scryptSync(String(p), salt || 'x', 32), y = Buffer.from(h || '', 'hex');
   const okH = y.length === 32 && crypto.timingSafeEqual(x, y); return okH && String(u).trim().toLowerCase() === OWNER_USER;
 }
 function authSess(req) { const c = dec(cookie(req, 'xs')); if (!c || !c.sid) return null; const s = SESS.get(c.sid); if (!s || s.exp < Date.now()) { SESS.delete(c.sid); return null; } return { sid: c.sid, s }; }
 http.createServer(async (req, res) => {
-  const url = req.url.split('?')[0];
+  let url = req.url.split('?')[0];
+  if (url.startsWith('/api/v1/')) { url = '/api/' + url.slice(8); res.setHeader('X-API-Version', '1'); }
   for (const k in SEC_HEADERS) res.setHeader(k, SEC_HEADERS[k]);
   try {
     if (url === '/health') { res.end('ok'); return; }
@@ -260,7 +264,7 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/sys/health') {
       const m = process.memoryUsage();
-      return json(res, 200, { ok: true, uptimeSec: Math.round((Date.now() - T0) / 1000), memMB: Math.round(m.rss / 1048576), node: process.version, aiConfigured: !!process.env.GROQ_API_KEY, model: AI_MODEL, freePlanSleep: true,
+      return json(res, 200, { jobs: JOBS, apiVersion: 1, ok: true, uptimeSec: Math.round((Date.now() - T0) / 1000), memMB: Math.round(m.rss / 1048576), node: process.version, aiConfigured: !!process.env.GROQ_API_KEY, model: AI_MODEL, freePlanSleep: true,
         db: { type: tdbState.on ? 'turso' : 'in-memory', connected: tdbState.ok, persistent: tdbState.on && tdbState.ok, writes: tdbState.writes, lastError: tdbState.lastErr, sessions: sessions.size, activityEvents: actlog.length },
         aiUsage: { calls: aiStats.calls, ok: aiStats.ok, errors: aiStats.err, truncated: aiStats.truncated, avgLatencyMs: aiStats.ok ? Math.round(aiStats.latencyMsSum / aiStats.ok) : 0, lastLatencyMs: aiStats.lastLatencyMs, since: aiStats.since } });
     }

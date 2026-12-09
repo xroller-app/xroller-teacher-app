@@ -179,6 +179,13 @@ const json = (res, c, o, h = {}) => { res.writeHead(c, { 'Content-Type': 'applic
 const CK = 'HttpOnly; Secure; SameSite=Lax; Path=/';
 
 const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
+const OWNER_USER = (process.env.OWNER_USER || '').trim().toLowerCase(), OWNER_HASH = process.env.OWNER_HASH || '';
+const SESS = new Map();
+function ownerOk(u, p) {
+  const [salt, h] = OWNER_HASH.split(':'); const x = crypto.scryptSync(String(p), salt || 'x', 32), y = Buffer.from(h || '', 'hex');
+  const okH = y.length === 32 && crypto.timingSafeEqual(x, y); return okH && String(u).trim().toLowerCase() === OWNER_USER;
+}
+function authSess(req) { const c = dec(cookie(req, 'xs')); if (!c || !c.sid) return null; const s = SESS.get(c.sid); if (!s || s.exp < Date.now()) { SESS.delete(c.sid); return null; } return { sid: c.sid, s }; }
 http.createServer(async (req, res) => {
   const url = req.url.split('?')[0];
   for (const k in SEC_HEADERS) res.setHeader(k, SEC_HEADERS[k]);
@@ -215,6 +222,33 @@ http.createServer(async (req, res) => {
     if (url === '/api/demo/logout' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `dm=; Max-Age=0; ${CK}` });
     if (url === '/api/tasks') return json(res, 200, parseTasks());
     const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
+    if (url === '/api/auth/login' && req.method === 'POST') {
+      const ip = req.socket.remoteAddress + (req.headers['x-forwarded-for'] || '');
+      if (limited(ip)) return json(res, 429, { error: 'many' });
+      const { email, password } = await body(req);
+      if (!email || !password) return json(res, 400, { error: 'missing' });
+      if (!OWNER_USER || !OWNER_HASH.includes(':')) return json(res, 503, { error: 'not-configured' });
+      if (!ownerOk(email, password)) { logEv('owner', 'محاولة دخول فاشلة'); return json(res, 401, { error: 'bad' }); }
+      const sid = crypto.randomBytes(16).toString('hex'), now = Date.now();
+      SESS.set(sid, { t: now, ua: String(req.headers['user-agent'] || '').slice(0, 70), exp: now + 8 * 3600 * 1000 });
+      logEv('owner', 'دخول المالك');
+      return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=${enc({ sid })}; Max-Age=28800; ${CK}` });
+    }
+    if (url === '/api/auth/status') { const a = authSess(req); return json(res, 200, a ? { auth: true, user: 'owner', expiresInMin: Math.round((a.s.exp - Date.now()) / 60000) } : { auth: false }); }
+    if (url === '/api/auth/logout' && req.method === 'POST') { const a = authSess(req); if (a) { SESS.delete(a.sid); logEv('owner', 'خروج المالك'); } return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=; Max-Age=0; ${CK}` }); }
+    if (url === '/api/auth/sessions') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      return json(res, 200, { sessions: [...SESS.entries()].filter(([, v]) => v.exp > Date.now()).map(([k, v]) => ({ id: k.slice(0, 6), since: new Date(v.t).toISOString(), device: v.ua, current: k === a.sid })) });
+    }
+    if (url === '/api/auth/revoke-all' && req.method === 'POST') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      for (const k of [...SESS.keys()]) if (k !== a.sid) SESS.delete(k);
+      logEv('owner', 'إنهاء كل الجلسات الأخرى'); return json(res, 200, { ok: true });
+    }
+    if (url === '/api/auth/history') {
+      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      return json(res, 200, { events: actlog.filter(e => /دخول المالك|خروج المالك|محاولة دخول فاشلة|إنهاء كل/.test(e.what)).slice(0, 50) });
+    }
     if (url === '/api/sys/backup') {
       const bk = process.env.BACKUP_KEY || '';
       const got = String(req.headers['x-backup-key'] || '');

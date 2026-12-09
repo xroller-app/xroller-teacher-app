@@ -11,7 +11,7 @@
 - [✅] T004 — إدارة Environment Variables.
 - [✅] T005 — إدارة الأخطاء المركزية.
 - [✅] T006 — Logging آمن.
-- [⬜] T007 — API Versioning عند الحاجة.
+- [✅] T007 — API Versioning عند الحاجة. (متحقق لايف 09-12)
 - [✅] T008 — Health Endpoints.
 - [✅] T009 — إدارة Sessions.
 - [✅] T010 — إدارة Configurations.
@@ -19,7 +19,7 @@
 - [✔] T012 — معالجة Timeout.
 - [✔] T013 — Retry Policies.
 - [✔] T014 — Idempotency.
-- [⬜] T015 — إدارة Background Jobs.
+- [✅] T015 — إدارة Background Jobs. (متحقق لايف 09-12)
 - [✅] T016 — توثيق Architecture.
 - [✅] T017 — Database Schema Documentation.
 - [✅] T018 — Dependency Audit.
@@ -562,9 +562,9 @@
 - [✅] T505 — شاشة «متابعة المهام» داخل الموقع: كل مهام الـ tracker بحالاتها الحقيقية مجمعة بالموديول مع فلاتر. (متحقق لايف 08-12: /api/tasks + الشاشة تعمل بفلاترها)
 
 ## الملخص
-- ✅: 133
+- ✅: 135
 - ✔: 13
 - 🟡: 13
-- ⬜: 306
+- ⬜: 304
 - 🔒: 40
 - الإجمالي: 505

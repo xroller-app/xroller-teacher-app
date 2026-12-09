@@ -215,6 +215,15 @@ http.createServer(async (req, res) => {
     if (url === '/api/demo/logout' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `dm=; Max-Age=0; ${CK}` });
     if (url === '/api/tasks') return json(res, 200, parseTasks());
     const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
+    if (url === '/api/sys/backup') {
+      const bk = process.env.BACKUP_KEY || '';
+      const got = String(req.headers['x-backup-key'] || '');
+      const okKey = bk.length >= 24 && got.length === bk.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(bk));
+      if (!okKey) return json(res, 403, { error: 'forbidden' });
+      if (!tdbState.on) return json(res, 503, { error: 'no-turso' });
+      try { const r = await tdb('SELECT id, t, who, what FROM activity_log ORDER BY id ASC'); return json(res, 200, { exportedAt: new Date().toISOString(), table: 'activity_log', columns: ['id', 't', 'who', 'what'], rows: r.rows.map(x => x.map(c => c && c.value !== undefined ? c.value : null)), count: r.rows.length }); }
+      catch (e) { return json(res, 500, { error: 'export-failed' }); }
+    }
     if (url === '/api/sys/health') {
       const m = process.memoryUsage();
       return json(res, 200, { ok: true, uptimeSec: Math.round((Date.now() - T0) / 1000), memMB: Math.round(m.rss / 1048576), node: process.version, aiConfigured: !!process.env.GROQ_API_KEY, model: AI_MODEL, freePlanSleep: true,

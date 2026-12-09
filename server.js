@@ -80,7 +80,7 @@ async function data(u, p) {
   let alerts = 0, forum = { groups: 0, withMsgs: 0 };
   try { const a = await (await follow(BASE + 'AjaxPages/ShowCountAlertAjax1.php', s.jar)).text(); alerts = parseInt(a.trim(), 10) || 0; } catch (e) {}
   try { const f = await (await follow(BASE + 'Services/CommunicationForums/CommunicationForumTeacher.php', s.jar)).text();
-    const g = (f.match(/قسم البنين \(/g) || []).length, nm = (f.match(/لا توجد رسائل بعد/g) || []).length;
+    const f2 = f.replace(/<script[\s\S]*?<\/script>/g, ''); const g = new Set([...f2.matchAll(/قسم البنين \(([^)]*)\)/g)].map(m => m[1].trim())).size, nm = (f2.match(/لا توجد رسائل بعد/g) || []).length;
     forum = { groups: g, withMsgs: Math.max(0, g - nm) }; } catch (e) {}
   return { ...home, week, alerts, forum };
 }

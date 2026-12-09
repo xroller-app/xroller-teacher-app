@@ -181,6 +181,10 @@ const CK = 'HttpOnly; Secure; SameSite=Lax; Path=/';
 const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 const OWNER_USER = (process.env.OWNER_USER || '').trim().toLowerCase(), OWNER_HASH = process.env.OWNER_HASH || '';
 const SESS = new Map();
+const AUTO = { on: false, updated: null };
+async function autoLoad() { if (!tdbState.on) return; try { await tdb('CREATE TABLE IF NOT EXISTS app_settings (k TEXT PRIMARY KEY, v TEXT)'); const r = await tdb("SELECT v FROM app_settings WHERE k='autojoin'"); if (r.rows[0]) { const j = JSON.parse(r.rows[0][0].value); AUTO.on = !!j.on; AUTO.updated = j.updated || null; } } catch (e) {} }
+setTimeout(autoLoad, 3000).unref();
+function bkOk(req) { const bk = process.env.BACKUP_KEY || '', got = String(req.headers['x-backup-key'] || ''); return bk.length >= 24 && got.length === bk.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(bk)); }
 const JOBS = {};
 function bgJob(name, everyMs, fn) { JOBS[name] = { everyMs, runs: 0, last: null, err: '' }; const run = () => { try { fn(); JOBS[name].runs++; JOBS[name].last = new Date().toISOString(); JOBS[name].err = ''; } catch (e) { JOBS[name].err = String(e.message || e).slice(0, 80); } }; setInterval(run, everyMs).unref(); setTimeout(run, 2000).unref(); }
 bgJob('sessions-cleanup', 600000, () => { const n = Date.now(); for (const [k, v] of SESS) if (v.exp < n) SESS.delete(k); for (const [k, a] of hits) if (!a.some(t => n - t < 60000)) hits.delete(k); });
@@ -252,6 +256,14 @@ http.createServer(async (req, res) => {
     if (url === '/api/auth/history') {
       if (!authSess(req)) return json(res, 401, { error: 'auth' });
       return json(res, 200, { events: actlog.filter(e => /دخول المالك|خروج المالك|محاولة دخول فاشلة|إنهاء كل/.test(e.what)).slice(0, 50) });
+    }
+    if (url === '/api/auto/state') { if (!authSess(req) && !bkOk(req)) return json(res, 401, { error: 'auth' }); return json(res, 200, { autoJoin: AUTO.on, updated: AUTO.updated }); }
+    if (url === '/api/auto/join' && req.method === 'POST') {
+      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const b = await body(req); AUTO.on = b.on === true; AUTO.updated = new Date().toISOString();
+      if (tdbState.on) tdb('INSERT OR REPLACE INTO app_settings (k, v) VALUES (?, ?)', ['autojoin', JSON.stringify({ on: AUTO.on, updated: AUTO.updated })]).catch(() => {});
+      logEv('owner', AUTO.on ? 'تشغيل الدخول التلقائي للحصص' : 'إيقاف الدخول التلقائي للحصص');
+      return json(res, 200, { autoJoin: AUTO.on, updated: AUTO.updated });
     }
     if (url === '/api/sys/backup') {
       const bk = process.env.BACKUP_KEY || '';

@@ -435,6 +435,24 @@ http.createServer(async (req, res) => {
       await kvSet('menu_perms', mp); logEv('owner', 'تعديل صلاحيات: ' + id);
       return json(res, 200, { ok: true });
     }
+    if (url === '/api/academy') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      if (req.method === 'GET') { const d = (await kvGet('academy')) || {}; return json(res, 200, { data: d }); }
+      if (req.method === 'POST') {
+        const b = await bigBody(req, 900000);
+        const d = (await kvGet('academy')) || {};
+        ['name', 'phone', 'email', 'address', 'note'].forEach(function (k) { if (typeof b[k] === 'string') d[k] = b[k].slice(0, 300); });
+        if (typeof b.logo === 'string') {
+          if (b.logo && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.logo)) return json(res, 400, { error: 'bad-image' });
+          if (b.logo.length > 700000) return json(res, 400, { error: 'big-image' });
+          d.logo = b.logo;
+        }
+        d.at = new Date().toISOString();
+        await kvSet('academy', d);
+        logEv('owner', 'تحديث بيانات الأكاديمية');
+        return json(res, 200, { ok: true, data: d });
+      }
+    }
     if (url === '/api/finance/summary') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const subs = (await kvGet('adm_subs')) || [];

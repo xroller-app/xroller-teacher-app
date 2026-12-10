@@ -165,6 +165,8 @@
       var i = nav.findIndex(function (n) { return n[0] === 'security'; });
       if (i >= 0) nav.splice(i, 1);
       if (typeof S !== 'undefined' && S.auth) {
+        var j = nav.findIndex(function (n) { return n[0] === 'perms'; });
+        if (j >= 0) nav.splice(j, 1);
         nav.push(['security', 'الأمان', 'chk']);
         nav.push(['perms', 'الصلاحيات', 'users']);
         if (S.tc === undefined && typeof loadTeachers === 'function') loadTeachers();

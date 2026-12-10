@@ -1014,6 +1014,32 @@ V.manage=function(){
  const formHtml=`<div class="card" id="admF" style="margin-bottom:16px"><h2>إضافة · ${esc(tab[1])}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${fields.map(f=>`<div><label>${esc(f[1])}</label><input data-k="${f[0]}"></div>`).join('')}</div><button class="btn" style="margin-top:12px" onclick="admAdd('${col}')">إضافة</button></div>`;
  const listHtml=items.length?items.map(x=>`<div class="row"><div class="grow"><b>${esc(String(x.name||x.who||x.label||x.cls||'—'))}</b><div class="sub">${esc(fields.map(f=>x[f[0]]?f[1]+': '+x[f[0]]:'').filter(Boolean).join(' · '))}</div></div><button class="btn sm ghost" onclick="admDel('${col}','${esc(String(x.id||''))}')">حذف</button></div>`).join(''):'<div class="sub">لا توجد بيانات بعد</div>';
  return shell(head('الإدارة','كل ما يخص المدرسة: المعلمون، الفصول، الجدول، المجموعات، الفروع، الاشتراكات، المصروفات')+`<div class="tabs">${tabsHtml}</div>${formHtml}<div class="card"><h2>${esc(tab[1])} (${items.length})</h2>${listHtml}</div>`)};
+/* ---- Shareable game page (free, self-contained, no outside service) ---- */
+TRN['لعبة للمشاركة']='Shareable game';TRN['أنشئ لعبة']='Create game';TRN['رابط اللعبة']='Game link';TRN['نسخ الرابط']='Copy link';
+nav.push(['gshare','لعبة للمشاركة','lab']);
+async function makeGame(){const t=(S.gt||'').trim();if(!t){toast('اكتب موضوع الدرس أولاً');return}if(S.gb)return;S.gb=true;S.gurl='';go();
+ const ask='اكتب لعبة تعليمية تفاعلية كاملة كملف HTML واحد فقط. الشروط: عربي من اليمين إلى اليسار، CSS وJS داخل نفس الملف، بدون أي ملفات خارجية أو خطوط خارجية أو صور خارجية، 8 أسئلة اختيار من متعدد عن الموضوع التالي، مع عدّاد نقاط، وتغذية راجعة فورية لكل إجابة، وشاشة نتيجة نهائية وزر إعادة اللعب، وتصميم جميل وبسيط يناسب طلاب الابتدائي. ابدأ بـ <!doctype html> وانتهِ بـ </html> ولا تكتب أي شرح قبل الكود أو بعده. الموضوع: '+t;
+ try{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'user',content:ask}]})});
+  if(r.status===429){toast('المساعد مشغول الآن — جرّب بعد دقيقة');S.gb=false;go();return}
+  const j=await r.json().catch(()=>null);let h=(j&&j.text)||'';
+  const f=h.match(/```html([\s\S]*?)```/i);if(f)h=f[1];
+  if(!/<html[\s\S]*<\/html>/i.test(h)){const g=h.match(/<!doctype html[\s\S]*<\/html>/i);if(g)h=g[0]}
+  if(!/<html[\s\S]*<\/html>/i.test(h)){toast('تعذّر توليد لعبة صالحة — جرّب مرة أخرى');S.gb=false;go();return}
+  const s=await fetch('/api/games',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:t,html:h})});
+  const sj=await s.json().catch(()=>null);
+  if(sj&&sj.url){S.gurl=location.origin+sj.url;toast('تم إنشاء اللعبة')}else toast('تعذّر حفظ اللعبة')
+ }catch(e){toast('تعذّر إنشاء اللعبة')}
+ S.gb=false;go()}
+function copyGame(){const u=S.gurl||'';if(!u)return;try{navigator.clipboard.writeText(u);toast('تم نسخ الرابط')}catch(e){toast(u)}}
+V.gshare=function(){
+ return shell(head('لعبة للمشاركة','لعبة كاملة في صفحة واحدة، تُنشأ من موضوع الدرس، ولها رابط خاص ترسله للطلاب')+
+ '<div class="card" style="margin-bottom:16px"><label>موضوع الدرس</label><input value="'+esc(S.gt||'')+'" oninput="S.gt=this.value" placeholder="مثال: دورة الماء في الطبيعة">'+
+ '<button class="btn" style="margin-top:12px" '+(S.gb?'disabled':'')+' onclick="makeGame()">'+(S.gb?'⏳ جاري الإنشاء...':'أنشئ لعبة')+'</button>'+
+ '<div class="sub" style="margin-top:10px">اللعبة تُحفظ داخل الموقع فقط. لا حسابات ولا خدمات خارجية ولا تكلفة.</div></div>'+
+ (S.gurl?'<div class="card"><h2>رابط اللعبة</h2><div class="bubble me" dir="ltr" style="word-break:break-all">'+esc(S.gurl)+'</div>'+
+ '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" onclick="copyGame()">نسخ الرابط</button>'+
+ '<a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(S.gurl)+'">فتح اللعبة</a></div></div>':'')+
+ '<div class="card" style="margin-top:16px"><h2>ألعاب جاهزة</h2><div class="sub">الألعاب السريعة من بنك الأسئلة موجودة في شاشة الألعاب. هذه الشاشة للعبة كاملة برابط.</div></div>')};
 let lastK='';function go(){const k=location.hash.slice(2)||'login';const y=scrollY;document.getElementById('root').innerHTML=(V[k]||V.notfound)();scrollTo(0,k===lastK?y:0);lastK=k;applyLang();injectLab()}
 function raise(){roster.forEach((r,i)=>{if(r[1]!==null&&r[1]<=S.min&&i%2===0)S.hands[r[0]]=(S.hands[r[0]]||0)+1});go()}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

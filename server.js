@@ -283,6 +283,12 @@ http.createServer(async (req, res) => {
       for (const k of [...SESS.keys()]) if (k !== a.sid) SESS.delete(k);
       logEv('owner', 'إنهاء كل الجلسات الأخرى'); return json(res, 200, { ok: true });
     }
+    if (url === '/api/activity/export') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const out = JSON.stringify({ exportedAt: new Date().toISOString(), count: actlog.length, events: actlog }, null, 1);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="activity-log.json"', 'Cache-Control': 'no-store' });
+      return res.end(out);
+    }
     if (url === '/api/activity') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       return json(res, 200, { events: actlog.slice(0, 200) });

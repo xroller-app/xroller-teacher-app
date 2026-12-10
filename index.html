@@ -997,6 +997,23 @@ V.profile=function(){
  (p.photo?'<img src="/api/profile/photo?t='+Date.now()+'" alt="profile" style="width:170px;height:170px;object-fit:cover;border-radius:16px;border:1px solid var(--line)">':'<div class="sub">لا توجد صورة بعد</div>')+
  '<div style="margin-top:12px"><input type="file" accept="image/*" onchange="pickPhoto(this)"></div>'+
  '<div class="sub" style="margin-top:8px">تُحفظ الصورة داخل قاعدة بيانات الموقع فقط، ولا تُرفع لأي خدمة خارجية.</div></div></div>')};
+/* ---- Admin area: teachers, classes, timetable, groups, branches, subscriptions, expenses ---- */
+const ADM_TABS=[['teachers','المعلمون',[['name','الاسم'],['email','الإيميل'],['kind','النوع (school/external)'],['branch','الفرع']]],['classes','الفصول',[['grade','الصف'],['name','اسم الفصل'],['students','الطلاب (فاصلة بينهم)']]],['timetable','الجدول',[['cls','الفصل'],['day','اليوم'],['period','الحصة'],['time','الوقت']]],['groups','المجموعات',[['cls','الفصل'],['name','اسم المجموعة'],['students','الطلاب']]],['branches','الفروع',[['name','اسم الفرع']]],['subs','الاشتراكات',[['who','الاسم'],['type','النوع (طالب/معلم)'],['amount','المبلغ'],['due','المستحق']]],['expenses','المصروفات',[['label','البند'],['amount','المبلغ']]]];
+TRN['الإدارة']='Management';TRN['إضافة']='Add';TRN['لا توجد بيانات بعد']='No data yet';TRN['المبلغ']='Amount';
+nav.push(['manage','الإدارة','adm']);
+async function loadAdm(col){S.adm=S.adm||{};try{const j=await (await fetch('/api/admin/'+col)).json();S.adm[col]=j.items||[]}catch(e){S.adm[col]=[]}go()}
+async function admAdd(col){const f=document.getElementById('admF');if(!f)return;const item={};f.querySelectorAll('[data-k]').forEach(e=>{if(e.value.trim())item[e.dataset.k]=e.value.trim()});
+ if(!Object.keys(item).length){toast('اكتب بيانات أولاً');return}
+ try{const r=await fetch('/api/admin/'+col,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'add',item})});const j=await r.json();S.adm=S.adm||{};S.adm[col]=j.items||[];toast('تم الحفظ');go()}catch(e){toast('تعذّر الحفظ')}}
+async function admDel(col,id){try{const r=await fetch('/api/admin/'+col,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'delete',id:id})});const j=await r.json();S.adm=S.adm||{};S.adm[col]=j.items||[];go()}catch(e){toast('تعذّر الحذف')}}
+V.manage=function(){
+ S.adm=S.adm||{};const ti=Math.min(S.atab||0,ADM_TABS.length-1),tab=ADM_TABS[ti],col=tab[0],fields=tab[2];
+ if(S.adm[col]===undefined){loadAdm(col);return shell(head('الإدارة','جاري التحميل...')+'<div class="card"><div class="sub">جاري التحميل...</div></div>')}
+ const items=S.adm[col]||[];
+ const tabsHtml=ADM_TABS.map((t,i)=>`<button class="${ti===i?'on':''}" onclick="S.atab=${i};S.adm=S.adm||{};go()">${esc(t[1])}</button>`).join('');
+ const formHtml=`<div class="card" id="admF" style="margin-bottom:16px"><h2>إضافة · ${esc(tab[1])}</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px">${fields.map(f=>`<div><label>${esc(f[1])}</label><input data-k="${f[0]}"></div>`).join('')}</div><button class="btn" style="margin-top:12px" onclick="admAdd('${col}')">إضافة</button></div>`;
+ const listHtml=items.length?items.map(x=>`<div class="row"><div class="grow"><b>${esc(String(x.name||x.who||x.label||x.cls||'—'))}</b><div class="sub">${esc(fields.map(f=>x[f[0]]?f[1]+': '+x[f[0]]:'').filter(Boolean).join(' · '))}</div></div><button class="btn sm ghost" onclick="admDel('${col}','${esc(String(x.id||''))}')">حذف</button></div>`).join(''):'<div class="sub">لا توجد بيانات بعد</div>';
+ return shell(head('الإدارة','كل ما يخص المدرسة: المعلمون، الفصول، الجدول، المجموعات، الفروع، الاشتراكات، المصروفات')+`<div class="tabs">${tabsHtml}</div>${formHtml}<div class="card"><h2>${esc(tab[1])} (${items.length})</h2>${listHtml}</div>`)};
 let lastK='';function go(){const k=location.hash.slice(2)||'login';const y=scrollY;document.getElementById('root').innerHTML=(V[k]||V.notfound)();scrollTo(0,k===lastK?y:0);lastK=k;applyLang();injectLab()}
 function raise(){roster.forEach((r,i)=>{if(r[1]!==null&&r[1]<=S.min&&i%2===0)S.hands[r[0]]=(S.hands[r[0]]||0)+1});go()}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

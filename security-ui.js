@@ -136,6 +136,50 @@
     t.menus = m; if (id === 'owner') S.mym = m;
     post('/api/admin/menus', { id: id, menus: m }).then(function () { toast('تم الحفظ'); go(); }).catch(function () { toast('تعذّر الحفظ'); });
   };
+  window.loadAcad = function () {
+    return fetch('/api/academy', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      S.acad = (j && j.data) ? j.data : {};
+      if (location.hash === '#/academy' && typeof go === 'function') go();
+      return S.acad;
+    }).catch(function () { S.acad = {}; return S.acad; });
+  };
+  window.saveAcad = function () {
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var b = { name: g('acName'), phone: g('acPhone'), email: g('acEmail'), address: g('acAddr'), note: g('acNote') };
+    post('/api/academy', b).then(function (r) {
+      if (r.ok) { toast('تم حفظ بيانات الأكاديمية'); loadAcad(); } else { toast('تعذّر الحفظ'); }
+    }).catch(function () { toast('تعذّر الحفظ'); });
+  };
+  window.acadLogo = function (inp) {
+    var f = inp.files && inp.files[0]; if (!f) return;
+    if (f.size > 600000) { toast('الصورة كبيرة — الحد 600 كيلوبايت'); return; }
+    var rd = new FileReader();
+    rd.onload = function () {
+      post('/api/academy', { logo: String(rd.result) }).then(function (r) {
+        if (r.ok) { toast('تم حفظ الشعار'); loadAcad(); } else { toast('تعذّر حفظ الشعار'); }
+      }).catch(function () { toast('تعذّر حفظ الشعار'); });
+    };
+    rd.readAsDataURL(f);
+  };
+  V.academy = function () {
+    if (!S.auth) return shell(head('بيانات الأكاديمية', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (S.acad === undefined) { loadAcad(); return shell(head('بيانات الأكاديمية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
+    var d = S.acad || {};
+    var val = function (x) { return esc(x || ''); };
+    return shell(head('بيانات الأكاديمية', 'تظهر في التقارير والشهادات والفواتير') +
+      '<div class="card" style="max-width:640px">'
+      + '<label>اسم الأكاديمية</label><input id="acName" value="' + val(d.name) + '">'
+      + '<label>رقم التواصل</label><input id="acPhone" dir="ltr" value="' + val(d.phone) + '">'
+      + '<label>البريد الإلكتروني</label><input id="acEmail" dir="ltr" value="' + val(d.email) + '">'
+      + '<label>العنوان</label><input id="acAddr" value="' + val(d.address) + '">'
+      + '<label>ملاحظة تظهر أسفل المستندات</label><input id="acNote" value="' + val(d.note) + '">'
+      + '<div style="margin-top:12px"><label>الشعار</label>'
+      + (d.logo ? '<div style="margin:8px 0"><img src="' + d.logo + '" alt="logo" style="max-height:80px;border-radius:8px"></div>' : '<div class="sub">لا يوجد شعار بعد</div>')
+      + '<input type="file" accept="image/png,image/jpeg,image/webp" onchange="acadLogo(this)"></div>'
+      + '<button class="btn" style="margin-top:14px" onclick="saveAcad()">حفظ</button>'
+      + '</div>');
+  };
+
   window.loadFin = function () {
     return fetch('/api/finance/summary', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       S.fin = j || { subs: [], expenses: [], totals: { subsCount: 0, subsTotal: 0, expCount: 0, expTotal: 0, net: 0, pastDueCount: 0 } };
@@ -252,9 +296,11 @@
       if (typeof S !== 'undefined' && S.auth) {
         for (var j = nav.length - 1; j >= 0; j--) { if (nav[j][0] === 'perms') nav.splice(j, 1); }
         for (var m2 = nav.length - 1; m2 >= 0; m2--) { if (nav[m2][0] === 'finance') nav.splice(m2, 1); }
+        for (var m3 = nav.length - 1; m3 >= 0; m3--) { if (nav[m3][0] === 'academy') nav.splice(m3, 1); }
         nav.push(['security', 'الأمان', 'chk']);
         nav.push(['perms', 'الصلاحيات', 'users']);
         nav.push(['finance', 'المالية', 'chk']);
+        nav.push(['academy', 'بيانات الأكاديمية', 'chk']);
         if (S.tc === undefined && typeof loadTeachers === 'function') loadTeachers();
       }
     } catch (e) {}

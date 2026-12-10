@@ -268,7 +268,7 @@ const top=en?`<div class="ct1 gold-txt" style="font-size:3.4cqw;letter-spacing:.
 const nsize=name.length>26?' style="font-size:5.4cqw"':name.length>18?' style="font-size:6.2cqw"':'';
 const mid=en?`<div class="cen-pres">${T[2]}</div><div class="cnm gold-txt" style="font-family:'Great Vibes',cursive;font-weight:400;font-size:7.8cqw"${d.lay==='royal'?' plus':''}>${name}</div>`:`<div class="cnm gold-txt"${d.lay==='royal'?' style="margin-top:7cqw"':nsize}>${name}</div>`;
 const div=`<div class="cdiv"><svg viewBox="0 0 120 10" style="width:26cqw;height:1.3cqw"><path d="M0 5 H44" stroke="${d.gold}" stroke-width="1" opacity=".7"/><path d="M60 1 L66 5 60 9 54 5z" fill="${d.gold}"/><path d="M76 5 H120" stroke="${d.gold}" stroke-width="1" opacity=".7"/><circle cx="49" cy="5" r="1.3" fill="${d.gold}"/><circle cx="71" cy="5" r="1.3" fill="${d.gold}"/></svg></div>`;
-return `<div class="cw" data-di="${di}" data-name="${esc(name)}"><div class="cf cine" dir="${en?'ltr':'rtl'}" style="background:${d.bg};color:${d.gold}">${bgFX(u,d)}${frameSVG(u,d)}${top}${emb}${mid}${div}<div class="cds" style="${en?'font-family:Cinzel,serif;font-size:2cqw;letter-spacing:.05em':''}">${note}</div><div class="csg"><span><b style="${en?`font-family:'Great Vibes',cursive;font-weight:400;font-size:3.8cqw;line-height:1`:''}">${T[3]}</b>${T[4]}</span><span><b style="font-family:${en?'Cinzel':'Amiri'},serif">${T[6]}</b>${T[5]}</span></div>${d.lay==='royal'?seal(d.gold,'#8a6508'):''}</div>${xp?`<div style="text-align:center;margin:8px 0 4px;display:flex;gap:8px;justify-content:center"><button class="btn sm" onclick="exportCertPNG(this)">⬇ تصدير PNG للطباعة</button><button class="btn sm ghost" onclick="exportCertPDF(this)">🖨 طباعة / حفظ PDF</button></div>`:''}</div>`}
+return `<div class="cw" data-di="${di}" data-name="${esc(name)}"><div class="cf cine" dir="${en?'ltr':'rtl'}" style="background:${d.bg};color:${d.gold}">${bgFX(u,d)}${frameSVG(u,d)}${top}${emb}${mid}${div}<div class="cds" style="${en?'font-family:Cinzel,serif;font-size:2cqw;letter-spacing:.05em':''}">${note}</div><div class="csg"><span><b style="${en?`font-family:'Great Vibes',cursive;font-weight:400;font-size:3.8cqw;line-height:1`:''}">${T[3]}</b>${T[4]}</span><span><b style="font-family:${en?'Cinzel':'Amiri'},serif">${T[6]}</b>${T[5]}</span></div>${d.lay==='royal'?seal(d.gold,'#8a6508'):''}</div>${xp?`<div style="text-align:center;margin:8px 0 4px;display:flex;gap:8px;justify-content:center"><button class="btn sm" onclick="exportCertPNG(this)">⬇ تصدير PNG للطباعة</button><button class="btn sm ghost" onclick="exportCertPDF(this)">⬇ تصدير PDF</button></div>`:''}</div>`}
 
 /* ---- PNG export: exact re-render of the live card onto a 1600px canvas ----
    Per his export guidance: fonts awaited explicitly, no background-clip text
@@ -528,7 +528,30 @@ function printImg(url){const w=window.open('','_blank');if(!w){toast('اسمح �
 w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة</title><style>@page{margin:10mm}body{margin:0}img{width:100%;display:block}</style></he'+'ad><bo'+'dy><img src="'+url+'"></bo'+'dy></ht'+'ml>');w.document.close();w.focus();setTimeout(()=>{w.print()},500)}
 async function exportTplPNG(){try{const cv=await tplCanvas();if(!cv)return;const a=document.createElement('a');a.download='قالب-'+S.tplId+'.png';a.href=cv.toDataURL('image/png');a.click();toast('تم تنزيل القالب PNG')}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
 async function exportTplPDF(){try{const cv=await tplCanvas();if(!cv)return;printImg(cv.toDataURL('image/png'))}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
-async function exportCertPDF(btn){try{toast('جاري تجهيز الصورة…');const r=await certCanvas(btn);if(!r)return;printImg(r.cv.toDataURL('image/png'))}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
+function certPDFBytes(cv){
+ const data=cv.toDataURL('image/jpeg',0.95),b64=data.slice(data.indexOf(',')+1),raw=atob(b64),L=raw.length;
+ const W=842,H=Math.round(842*cv.height/cv.width),enc=new TextEncoder(),parts=[];let off=0;const objOff=[];
+ const put=(x)=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length};
+ const obj=(n,body)=>{objOff[n]=off;put(n+' 0 obj\n'+body+'\nendobj\n')};
+ put('%PDF-1.4\n');
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+ obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+W+' '+H+'] /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>');
+ const cc='q '+W+' 0 0 '+H+' 0 0 cm /Im0 Do Q';
+ obj(4,'<< /Length '+cc.length+' >>\nstream\n'+cc+'\nendstream');
+ objOff[5]=off;
+ put('5 0 obj\n<< /Type /XObject /Subtype /Image /Width '+cv.width+' /Height '+cv.height+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+L+' >>\nstream\n');
+ const bin=new Uint8Array(L);for(let i=0;i<L;i++)bin[i]=raw.charCodeAt(i);
+ put(bin);put('\nendstream\nendobj\n');
+ const xref=off;let x='xref\n0 6\n0000000000 65535 f \n';
+ for(let i=1;i<=5;i++)x+=String(objOff[i]).padStart(10,'0')+' 00000 n \n';
+ put(x+'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF');
+ const out=new Uint8Array(off);let p2=0;for(const b of parts){out.set(b,p2);p2+=b.length}
+ return out}
+async function exportCertPDF(btn){toast('جاري تجهيز ملف PDF…');try{const r=await certCanvas(btn);if(!r){toast('تعذّر التصدير — جرّب مرة أخرى');return}
+ const u=URL.createObjectURL(new Blob([certPDFBytes(r.cv)],{type:'application/pdf'}));
+ const a=document.createElement('a');a.href=u;a.download='شهادة-'+r.name.replace(/\s+/g,'-')+'.pdf';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(u),5000);toast('تم تنزيل الشهادة PDF')}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
 async function tplAI(){if(S.tplBusy)return;S.tplBusy=true;go();
 const d=(S.tplDesc||'').trim();if(!d){S.tplBusy=false;toast('اكتب وصفاً أولاً');return}
 const tn=(TPLS.find(x=>x[0]===S.tplId)||TPLS[0])[1];
@@ -830,7 +853,7 @@ return shell(`${head('القوالب الجاهزة','قوالب جاهزة لل
 <div><label>اسم المعلم</label><input value="${esc(F.teacher||'')}" oninput="S.tplF.teacher=this.value"></div>
 </div>
 <label style="margin-top:10px">المحتوى (كل سطر يظهر كما هو)</label><textarea rows="8" oninput="S.tplF.body=this.value" placeholder="س1: عرّف التبخر (Evaporation).&#10;س2: ضع علامة (صح) أو (خطأ)...">${esc(F.body||'')}</textarea>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" onclick="go()">تحديث المعاينة</button><button class="btn sm" onclick="exportTplPNG()">⬇ تصدير PNG</button><button class="btn sm" onclick="exportTplPDF()">🖨 طباعة / حفظ PDF</button></div></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn sm" onclick="go()">تحديث المعاينة</button><button class="btn sm" onclick="exportTplPNG()">⬇ تصدير PNG</button><button class="btn sm" onclick="exportTplPDF()">⬇ تصدير PDF</button></div></div>
 <div class="card" style="margin-bottom:16px"><b>املأ بالمساعد 🤖</b><div class="sub" style="margin:4px 0 8px">صف ما تريد — يملأ المساعد الحقول كمسودة تراجعها أنت ولا تُرسل لأحد</div><div style="display:flex;gap:8px;flex-wrap:wrap"><input style="flex:1;min-width:220px" value="${esc(S.tplDesc||'')}" oninput="S.tplDesc=this.value" placeholder="مثال: ورقة عمل عن الخلية لصف ثالث متوسط — 5 أسئلة متنوعة"><button class="btn sm" onclick="tplAI()" ${S.tplBusy?'disabled':''}>${S.tplBusy?'⏳ يكتب…':'✨ املأ الحقول'}</button></div></div>
 <div style="overflow-x:auto;padding-bottom:8px">${tplSheet(F,S.tplId)}</div>`)},
 lab(){S.cvCat=S.cvCat||'len';if(S.dgSel==null)S.dgSel=0;const dflt={len:['m','cm'],mass:['kg','g'],vol:['l','ml'],temp:['c','f']};S.cvFrom=S.cvFrom||dflt[S.cvCat][0];S.cvTo=S.cvTo||dflt[S.cvCat][1];
@@ -904,6 +927,15 @@ async function linkTeams(){const e=document.getElementById('tm').value.trim(),p=
 async function unlinkTeams(){await fetch('/api/teams/unlink',{method:'POST'});S.tm=undefined;go();toast('تم الفصل')}
 function eye(i,b){const e=document.getElementById(i);const h=e.type==='password';e.type=h?'text':'password';b.textContent=h?'🙈':'👁'}
 async function loadBanan(){try{S.bd=await (await fetch('/api/banan/data')).json()}catch(e){S.bd={linked:false}}go()}
+let __xrA=null;
+setInterval(async()=>{if(document.hidden)return;try{const r=await fetch('/api/banan/data');if(!r.ok)return;const d=await r.json();if(!d||!d.linked)return;
+const a=+d.alerts||0,f=(d.forum&&d.forum.withMsgs)||0;
+if(__xrA&&a>__xrA.a)toast('🔔 إشعار جديد على بنان — العدد '+a);
+if(__xrA&&f>__xrA.f)toast('💬 رسائل جديدة في مجموعات بنان');
+__xrA={a:a,f:f};
+if(S.bd&&S.bd.linked){const ch=(+S.bd.alerts||0)!==a||(((S.bd.forum||{}).withMsgs)||0)!==f;if(ch){S.bd.alerts=a;S.bd.forum=d.forum;if(!location.hash||location.hash==='#/today')go()}}
+document.title=(a||f)?('('+(a||f)+') X Roller'):'X Roller';
+}catch(e){}},600000);
 async function linkBanan(){const e=document.getElementById('bn').value.trim(),p=document.getElementById('bp').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)||!p){toast('اكتب الإيميل وكلمة المرور');return}const b=document.getElementById('bb');b.disabled=true;b.textContent='جاري الدخول...';try{const r=await fetch('/api/banan/link',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})});document.getElementById('bp').value='';if(r.status===401){toast('الإيميل أو كلمة المرور غير صحيحة');b.disabled=false;b.textContent='ربط الحساب';return}if(!r.ok){toast('تعذر الاتصال ببنان، حاول مرة أخرى');b.disabled=false;b.textContent='ربط الحساب';return}S.bd=undefined;go();toast('تم الربط')}catch(x){toast('تعذر الاتصال');b.disabled=false;b.textContent='ربط الحساب'}}
 async function loadLog(){try{S.lg=await (await fetch('/api/log')).json()}catch(e){S.lg={linked:false,log:[]}}go()}
 async function loadMirror(){try{S.rm=await (await fetch('/api/banan/report/meta',{method:'POST'})).json()}catch(e){S.rm={linked:false}}go()}

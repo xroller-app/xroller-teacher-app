@@ -25,6 +25,8 @@
     'لا توجد نتائج': 'No results',
     'استيراد الكشف': 'Import roster',
     'استيراد ملف JSON': 'Import JSON file',
+    'تأكيد الاستيراد': 'Confirm import',
+    'إلغاء': 'Cancel',
     'حذف الكشف': 'Delete roster',
     'ملاحظات تحتاج مراجعة': 'Rows flagged for review',
     'فقط': 'only',
@@ -115,7 +117,7 @@
       + '\n' + TRN['الجوالات'] + ': ' + [s.p1, s.p2, s.pm].filter(Boolean).map(fmtPh).join(' / ');
     try { navigator.clipboard.writeText(t); toast(TRN['تم النسخ']); } catch (e) { toast(t); }
   };
-  window.rsImport = function (el) {
+  window.rsPick = function (el) {
     var f = el.files && el.files[0]; if (!f) return;
     var rd = new FileReader();
     rd.onload = function () {
@@ -123,15 +125,23 @@
       try { data = JSON.parse(rd.result); } catch (e) { toast('ملف غير صالح'); return; }
       var arr = Array.isArray(data) ? data : (data && data.students);
       if (!Array.isArray(arr) || !arr.length) { toast('لا يوجد طلاب في الملف'); return; }
-      if (!confirm('استبدال الكشف الحالي بـ ' + arr.length + ' طالب؟')) return;
-      fetch('/api/roster/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ students: arr, mode: 'replace', source: f.name }) })
-        .then(function (x) { return x.json(); }).then(function (j) {
-          if (j && j.ok) { toast('تم الاستيراد: ' + j.count); rs().rows = null; loadRosterStats(); loadRoster(); }
-          else toast('تعذّر الاستيراد');
-        }).catch(function () { toast('تعذّر الاستيراد'); });
+      window.__rsPending = { arr: arr, name: f.name };
+      rs().pend = arr.length + ' — ' + f.name;
+      go();
     };
     rd.readAsText(f);
   };
+  window.rsConfirm = function () {
+    var p = window.__rsPending; if (!p) return;
+    rs().busy2 = true; go();
+    fetch('/api/roster/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ students: p.arr, mode: 'replace', source: p.name }) })
+      .then(function (x) { return x.json(); }).then(function (j) {
+        rs().busy2 = false;
+        if (j && j.ok) { toast('تم الاستيراد: ' + j.count); window.__rsPending = null; rs().pend = ''; rs().rows = null; rs().st = null; go(); loadRosterStats(); loadRoster(); }
+        else { toast('تعذّر الاستيراد'); go(); }
+      }).catch(function () { rs().busy2 = false; toast('تعذّر الاستيراد'); go(); });
+  };
+  window.rsCancel = function () { window.__rsPending = null; rs().pend = ''; go(); };
   window.rsClear = function () {
     if (!confirm('حذف كشف الطلاب بالكامل من الموقع؟')) return;
     fetch('/api/roster/clear', { method: 'POST' }).then(function () { toast('تم الحذف'); rs().rows = null; rs().st = null; go(); loadRosterStats(); });
@@ -169,7 +179,9 @@
       + '<input id="rsQ" value="' + esc(r.q) + '" oninput="rsQ(this.value)" placeholder="' + TRN['ابحث بالاسم أو الهوية أو الجوال'] + '"></div>';
     var imp = '<div class="card" style="margin-top:16px"><h2>' + TRN['استيراد الكشف'] + '</h2>'
       + '<div class="sub">' + TRN['استيراد ملف JSON'] + ' — ' + 'students.json' + '</div>'
-      + '<div style="margin-top:10px"><input type="file" accept=".json,application/json" onchange="rsImport(this)"></div>'
+      + (r.pend
+        ? '<div class="note" style="margin-top:10px">' + esc(r.pend) + '</div><div style="display:flex;gap:10px;margin-top:10px"><button class="btn" ' + (r.busy2 ? 'disabled' : '') + ' onclick="rsConfirm()">' + TRN['تأكيد الاستيراد'] + '</button><button class="btn ghost" onclick="rsCancel()">' + TRN['إلغاء'] + '</button></div>'
+        : '<div style="margin-top:10px"><input type="file" accept=".json,application/json" onchange="rsPick(this)"></div>')
       + '<button class="btn sm ghost" style="margin-top:12px" onclick="rsClear()">' + TRN['حذف الكشف'] + '</button></div>';
     return shell(head(TRN['الطلاب والفصول'], TRN['كشف طلاب المدرسة — يظهر لك وحدك']) + note + stats + grades + classes + search
       + '<div id="rsList">' + rowsHtml() + '</div>' + imp);

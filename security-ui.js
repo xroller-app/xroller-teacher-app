@@ -4,6 +4,11 @@
 (function () {
   var L = {
     'الأمان': 'Security',
+    'الصلاحيات': 'Permissions',
+    'مفتوحة': 'On',
+    'مغلقة': 'Off',
+    'فتح الكل': 'All on',
+    'إغلاق الكل': 'All off',
     'أكواد الاسترجاع': 'Recovery codes',
     'تغيير كلمة المرور': 'Change password',
     'إنشاء أكواد جديدة': 'Generate new codes',
@@ -114,12 +119,56 @@
       '<div style="margin-top:10px"><a href="#/login" style="color:#4f46e5;font-size:14px">رجوع لتسجيل الدخول</a></div></div>');
   };
 
+  /* ---- الصلاحيات: لكل مستخدم، لكل قائمة مفتاح تشغيل/إيقاف (كل القوائم مفتوحة افتراضياً) ---- */
+  window.permSet = function (id, key, on) {
+    var t = (S.tc || []).filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    t.menus = t.menus || {}; t.menus[key] = !!on;
+    if (id === 'owner') S.mym = t.menus;
+    post('/api/admin/menus', { id: id, menus: t.menus }).then(function (r) {
+      if (r.ok) { toast('تم الحفظ'); go(); } else { toast('تعذّر الحفظ'); go(); }
+    }).catch(function () { toast('تعذّر الحفظ'); });
+  };
+  window.permAll = function (id, on) {
+    var t = (S.tc || []).filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    var m = {}; nav.forEach(function (n) { if (n[0] !== 'login') m[n[0]] = !!on; });
+    t.menus = m; if (id === 'owner') S.mym = m;
+    post('/api/admin/menus', { id: id, menus: m }).then(function () { toast('تم الحفظ'); go(); }).catch(function () { toast('تعذّر الحفظ'); });
+  };
+  V.perms = function () {
+    if (!S.auth) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (S.tc === undefined) { loadTeachers(); return shell(head('الصلاحيات', 'القوائم لكل مستخدم') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
+    var users = S.tc || [];
+    if (!users.length) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">لا يوجد مستخدمون</div></div>');
+    var sel = Math.min(S.psel || 0, users.length - 1), u = users[sel] || {}, m = u.menus || {};
+    var tabs = users.map(function (x, i) {
+      return '<button class="' + (i === sel ? 'on' : '') + '" onclick="S.psel=' + i + ';go()">' + esc(x.name || x.id) + ' · ' + esc(x.kind === 'demo' ? 'تجريبي' : 'مدرسة') + '</button>';
+    }).join('');
+    var rows = nav.filter(function (n) { return n[0] !== 'login'; }).map(function (n) {
+      var on = m[n[0]] !== false;
+      return '<div class="row"><div class="grow"><b>' + esc(n[1]) + '</b><div class="sub" dir="ltr">#/' + esc(n[0]) + '</div></div>'
+        + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="permSet(\'' + esc(u.id) + '\',\'' + esc(n[0]) + '\',this.checked)">'
+        + '<span class="sub">' + (on ? 'مفتوحة' : 'مغلقة') + '</span></label></div>';
+    }).join('');
+    return shell(head('الصلاحيات', 'لكل مستخدم: النوع، وكل قائمة بمفتاح تشغيل/إيقاف — كل القوائم مفتوحة افتراضياً') +
+      '<div class="tabs">' + tabs + '</div>' +
+      '<div class="card"><h2>' + esc(u.name || u.id) + ' · ' + esc(u.email || '') + '</h2>' +
+      '<div class="sub">' + esc(u.kind === 'demo' ? 'حساب تجريبي (بيانات وهمية)' : 'حساب المدرسة') + '</div>' +
+      '<div style="display:flex;gap:10px;margin:10px 0"><button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',true)">فتح الكل</button>'
+      + '<button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',false)">إغلاق الكل</button></div>' + rows + '</div>');
+  };
+
   var _go = window.go;
   window.go = function () {
     try {
       var i = nav.findIndex(function (n) { return n[0] === 'security'; });
       if (i >= 0) nav.splice(i, 1);
-      if (typeof S !== 'undefined' && S.auth) nav.push(['security', 'الأمان', 'chk']);
+      if (typeof S !== 'undefined' && S.auth) {
+        nav.push(['security', 'الأمان', 'chk']);
+        nav.push(['perms', 'الصلاحيات', 'users']);
+        if (S.tc === undefined && typeof loadTeachers === 'function') loadTeachers();
+      }
     } catch (e) {}
     var r = _go.apply(this, arguments);
     try {

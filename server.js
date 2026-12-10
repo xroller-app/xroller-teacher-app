@@ -429,6 +429,20 @@ http.createServer(async (req, res) => {
       await kvSet('menu_perms', mp); logEv('owner', 'تعديل صلاحيات: ' + id);
       return json(res, 200, { ok: true });
     }
+    if (url === '/api/finance/summary') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const subs = (await kvGet('adm_subs')) || [];
+      const exp = (await kvGet('adm_expenses')) || [];
+      const num = function (x) { const n = parseFloat(String(x == null ? '' : x).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+      const subsTotal = subs.reduce(function (s2, x) { return s2 + num(x.amount); }, 0);
+      const expTotal = exp.reduce(function (s2, x) { return s2 + num(x.amount); }, 0);
+      const today = new Date().toISOString().slice(0, 10);
+      const pastDue = subs.filter(function (x) { return x.due && String(x.due).slice(0, 10) < today; });
+      return json(res, 200, {
+        subs: subs, expenses: exp,
+        totals: { subsCount: subs.length, subsTotal: subsTotal, expCount: exp.length, expTotal: expTotal, net: subsTotal - expTotal, pastDueCount: pastDue.length }
+      });
+    }
     if (url === '/api/admin/closed') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const cm = (await kvGet('closed_users')) || {}, now = Date.now();

@@ -159,6 +159,22 @@
       + '<button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',false)">إغلاق الكل</button></div>' + rows + '</div>');
   };
 
+  var _loadLog = window.loadLog;
+  window.loadLog = function () {
+    try {
+      if (typeof S !== 'undefined' && S.auth) {
+        fetch('/api/activity', { credentials: 'same-origin' }).then(function (r) {
+          return r.ok ? r.json() : null;
+        }).then(function (j) {
+          if (j && j.events) { S.lg = { linked: true, log: j.events }; if (typeof go === 'function') go(); }
+          else if (_loadLog) _loadLog();
+        }).catch(function () { if (_loadLog) _loadLog(); });
+        return;
+      }
+    } catch (e) {}
+    if (_loadLog) _loadLog();
+  };
+
   var _go = window.go;
   window.go = function () {
     try {

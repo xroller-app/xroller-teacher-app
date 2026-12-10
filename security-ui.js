@@ -136,4 +136,5 @@
     } catch (e) {}
     return r;
   };
+  setTimeout(function () { try { if ((location.hash.slice(2) || 'login') === 'login') go(); } catch (e) {} }, 700);
 })();

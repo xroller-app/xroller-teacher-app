@@ -50,23 +50,23 @@
 
   function rowsHtml() {
     var r = rs();
-    if (r.rows === null) return '<div class="card"><div class="sub">' + TRN['جارٍ التحميل...'] + '</div></div>';
-    if (!r.rows.length) return '<div class="card"><div class="sub">' + TRN['لا توجد نتائج'] + '</div></div>';
-    var h = '<div class="card"><h2>' + r.total + ' ' + TRN['صفوف'] + '</h2>';
+    if (r.rows === null) return '<div class="card"><div class="sub">' + 'جارٍ التحميل...' + '</div></div>';
+    if (!r.rows.length) return '<div class="card"><div class="sub">' + 'لا توجد نتائج' + '</div></div>';
+    var h = '<div class="card"><h2>' + r.total + ' ' + 'صفوف' + '</h2>';
     for (var i = 0; i < r.rows.length; i++) {
       var s = r.rows[i];
       var fl = (s.flags && s.flags.length) ? ' <span class="chip" style="background:#fff4e5">⚠ ' + esc(s.flags.join(', ')) + '</span>' : '';
       h += '<div class="row"><div class="grow">'
         + '<b>' + esc(s.name) + '</b> <span class="chip"><bdi>' + esc(s.cls) + '</bdi></span>' + fl
         + '<div class="sub">' + esc(s.status) + (s.nat ? ' · ' + esc(s.nat) : '') + (s.notes ? ' · ' + esc(s.notes) : '') + '</div>'
-        + '<div class="sub" dir="ltr">' + TRN['هوية الطالب'] + ': ' + esc(s.sid || '—') + ' · ' + TRN['هوية الأب'] + ': ' + esc(s.fid || '—') + '</div>'
+        + '<div class="sub" dir="ltr">' + 'هوية الطالب' + ': ' + esc(s.sid || '—') + ' · ' + 'هوية الأب' + ': ' + esc(s.fid || '—') + '</div>'
         + '<div class="sub" dir="ltr">' + phLink(s.p1) + (s.p2 ? ' · ' + phLink(s.p2) : '') + (s.pm ? ' · ' + phLink(s.pm) : '') + '</div>'
-        + '</div><button class="btn sm ghost" data-st="' + esc(s.id) + '" onclick="rsCopy(this)">' + TRN['نسخ'] + '</button></div>';
+        + '</div><button class="btn sm ghost" data-st="' + esc(s.id) + '" onclick="rsCopy(this)">' + 'نسخ' + '</button></div>';
     }
     h += '<div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap">'
-      + '<button class="btn sm ghost" ' + (r.page <= 1 ? 'disabled' : '') + ' onclick="rsPage(-1)">' + TRN['السابق'] + '</button>'
-      + '<span class="sub">' + TRN['صفحة'] + ' ' + r.page + ' ' + TRN['من'] + ' ' + r.pages + '</span>'
-      + '<button class="btn sm ghost" ' + (r.page >= r.pages ? 'disabled' : '') + ' onclick="rsPage(1)">' + TRN['التالي'] + '</button>'
+      + '<button class="btn sm ghost" ' + (r.page <= 1 ? 'disabled' : '') + ' onclick="rsPage(-1)">' + 'السابق' + '</button>'
+      + '<span class="sub">' + 'صفحة' + ' ' + r.page + ' ' + 'من' + ' ' + r.pages + '</span>'
+      + '<button class="btn sm ghost" ' + (r.page >= r.pages ? 'disabled' : '') + ' onclick="rsPage(1)">' + 'التالي' + '</button>'
       + '</div></div>';
     return h;
   }
@@ -113,9 +113,9 @@
     var r = rs(), s = null;
     for (var i = 0; i < (r.rows || []).length; i++) if (r.rows[i].id === b.getAttribute('data-st')) s = r.rows[i];
     if (!s) return;
-    var t = s.name + ' — ' + s.cls + '\n' + TRN['هوية الطالب'] + ': ' + (s.sid || '') + '\n' + TRN['هوية الأب'] + ': ' + (s.fid || '')
-      + '\n' + TRN['الجوالات'] + ': ' + [s.p1, s.p2, s.pm].filter(Boolean).map(fmtPh).join(' / ');
-    try { navigator.clipboard.writeText(t); toast(TRN['تم النسخ']); } catch (e) { toast(t); }
+    var t = s.name + ' — ' + s.cls + '\n' + 'هوية الطالب' + ': ' + (s.sid || '') + '\n' + 'هوية الأب' + ': ' + (s.fid || '')
+      + '\n' + 'الجوالات' + ': ' + [s.p1, s.p2, s.pm].filter(Boolean).map(fmtPh).join(' / ');
+    try { navigator.clipboard.writeText(t); toast('تم النسخ'); } catch (e) { toast(t); }
   };
   window.rsPick = function (el) {
     var f = el.files && el.files[0]; if (!f) return;
@@ -148,42 +148,42 @@
   };
 
   V.students = function () {
-    if (!S.auth) return shell(head(TRN['كشف الطلاب'], '') + '<div class="card"><div class="sub">' + TRN['سجّل الدخول أولاً'] + '</div></div>');
+    if (!S.auth) return shell(head('كشف الطلاب', '') + '<div class="card"><div class="sub">' + 'سجّل الدخول أولاً' + '</div></div>');
     var r = rs(), st = r.st;
     if (r.rows === null) loadRoster();
     if (st === null) loadRosterStats();
-    var note = '<div class="note">' + TRN['بيانات محمية: هذا الكشف يحتوي هويات الطلاب وجوالات أولياء الأمور، ولا يظهر لأي حساب آخر ولا في أي صفحة عامة.'] + '</div>';
+    var note = '<div class="note">' + 'بيانات محمية: هذا الكشف يحتوي هويات الطلاب وجوالات أولياء الأمور، ولا يظهر لأي حساب آخر ولا في أي صفحة عامة.' + '</div>';
     var stats = '';
     if (st && st.imported) {
-      stats = '<div class="grid g2" style="margin-bottom:16px"><div class="card"><h2>' + st.count + ' ' + TRN['الطالب'] + '</h2><div class="sub">' + st.classes.length + ' ' + TRN['الفصل'] + ' · ' + st.grades.map(function (g) { return esc(g.grade) + ': ' + g.count; }).join(' · ') + '</div>'
+      stats = '<div class="grid g2" style="margin-bottom:16px"><div class="card"><h2>' + st.count + ' ' + 'الطالب' + '</h2><div class="sub">' + st.classes.length + ' ' + 'الفصل' + ' · ' + st.grades.map(function (g) { return esc(g.grade) + ': ' + g.count; }).join(' · ') + '</div>'
         + (st.at ? '<div class="sub" dir="ltr">' + esc(String(st.at).slice(0, 16).replace('T', ' ')) + '</div>' : '') + '</div>'
-        + '<div class="card"><h2>' + st.flagged + '</h2><div class="sub">' + TRN['ملاحظات تحتاج مراجعة'] + '</div>'
-        + '<button class="btn sm ghost" style="margin-top:8px" onclick="rsFlag(\'' + (r.flag ? '' : 'flagged') + '\')">' + (r.flag ? TRN['الكل'] : TRN['أظهر المراجعة فقط']) + '</button></div></div>';
+        + '<div class="card"><h2>' + st.flagged + '</h2><div class="sub">' + 'ملاحظات تحتاج مراجعة' + '</div>'
+        + '<button class="btn sm ghost" style="margin-top:8px" onclick="rsFlag(\'' + (r.flag ? '' : 'flagged') + '\')">' + (r.flag ? 'الكل' : 'أظهر المراجعة فقط') + '</button></div></div>';
     } else if (st && !st.imported) {
-      stats = '<div class="card" style="margin-bottom:16px"><div class="sub">' + TRN['لا توجد بيانات بعد'] + '</div></div>';
+      stats = '<div class="card" style="margin-bottom:16px"><div class="sub">' + 'لا توجد بيانات بعد' + '</div></div>';
     }
     var grades = '';
     if (st && st.grades && st.grades.length) {
-      grades = '<div class="tabs"><button class="' + (r.grade === '' ? 'on' : '') + '" onclick="rsGrade(\'\')">' + TRN['كل الصفوف'] + '</button>'
+      grades = '<div class="tabs"><button class="' + (r.grade === '' ? 'on' : '') + '" onclick="rsGrade(\'\')">' + 'كل الصفوف' + '</button>'
         + st.grades.map(function (g) { return '<button class="' + (r.grade === g.grade ? 'on' : '') + '" onclick="rsGrade(\'' + esc(g.grade) + '\')">' + esc(g.grade) + ' (' + g.count + ')</button>'; }).join('') + '</div>';
     }
     var classes = '';
     if (st && st.classes && st.classes.length) {
       var list = st.classes.filter(function (c) { return !r.grade || c.grade === r.grade; });
       classes = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'
-        + '<button class="btn sm ' + (r.cls === '' ? '' : 'ghost') + '" onclick="rsClass(\'\')">' + TRN['كل الفصول'] + '</button>'
+        + '<button class="btn sm ' + (r.cls === '' ? '' : 'ghost') + '" onclick="rsClass(\'\')">' + 'كل الفصول' + '</button>'
         + list.map(function (c) { return '<button class="btn sm ' + (r.cls === c.cls ? '' : 'ghost') + '" onclick="rsClass(\'' + esc(c.cls) + '\')"><bdi>' + esc(c.cls) + '</bdi> (' + c.count + ')</button>'; }).join('')
         + '</div>';
     }
-    var search = '<div class="card" style="margin-bottom:16px"><label>' + TRN['ابحث بالاسم أو الهوية أو الجوال'] + '</label>'
-      + '<input id="rsQ" value="' + esc(r.q) + '" oninput="rsQ(this.value)" placeholder="' + TRN['ابحث بالاسم أو الهوية أو الجوال'] + '"></div>';
-    var imp = '<div class="card" style="margin-top:16px"><h2>' + TRN['استيراد الكشف'] + '</h2>'
-      + '<div class="sub">' + TRN['استيراد ملف JSON'] + ' — ' + 'students.json' + '</div>'
+    var search = '<div class="card" style="margin-bottom:16px"><label>' + 'ابحث بالاسم أو الهوية أو الجوال' + '</label>'
+      + '<input id="rsQ" value="' + esc(r.q) + '" oninput="rsQ(this.value)" placeholder="' + 'ابحث بالاسم أو الهوية أو الجوال' + '"></div>';
+    var imp = '<div class="card" style="margin-top:16px"><h2>' + 'استيراد الكشف' + '</h2>'
+      + '<div class="sub">' + 'استيراد ملف JSON' + ' — ' + 'students.json' + '</div>'
       + (r.pend
-        ? '<div class="note" style="margin-top:10px">' + esc(r.pend) + '</div><div style="display:flex;gap:10px;margin-top:10px"><button class="btn" ' + (r.busy2 ? 'disabled' : '') + ' onclick="rsConfirm()">' + TRN['تأكيد الاستيراد'] + '</button><button class="btn ghost" onclick="rsCancel()">' + TRN['إلغاء'] + '</button></div>'
+        ? '<div class="note" style="margin-top:10px">' + esc(r.pend) + '</div><div style="display:flex;gap:10px;margin-top:10px"><button class="btn" ' + (r.busy2 ? 'disabled' : '') + ' onclick="rsConfirm()">' + 'تأكيد الاستيراد' + '</button><button class="btn ghost" onclick="rsCancel()">' + 'إلغاء' + '</button></div>'
         : '<div style="margin-top:10px"><input type="file" accept=".json,application/json" onchange="rsPick(this)"></div>')
-      + '<button class="btn sm ghost" style="margin-top:12px" onclick="rsClear()">' + TRN['حذف الكشف'] + '</button></div>';
-    return shell(head(TRN['الطلاب والفصول'], TRN['كشف طلاب المدرسة — يظهر لك وحدك']) + note + stats + grades + classes + search
+      + '<button class="btn sm ghost" style="margin-top:12px" onclick="rsClear()">' + 'حذف الكشف' + '</button></div>';
+    return shell(head('الطلاب والفصول', 'كشف طلاب المدرسة — يظهر لك وحدك') + note + stats + grades + classes + search
       + '<div id="rsList">' + rowsHtml() + '</div>' + imp);
   };
 

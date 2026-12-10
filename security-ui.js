@@ -120,6 +120,9 @@
       var i = nav.findIndex(function (n) { return n[0] === 'security'; });
       if (i >= 0) nav.splice(i, 1);
       if (typeof S !== 'undefined' && S.auth) nav.push(['security', 'الأمان', 'chk']);
+    } catch (e) {}
+    var r = _go.apply(this, arguments);
+    try {
       var k = (location.hash.slice(2) || 'login');
       if (k === 'login') {
         var root = document.getElementById('root');
@@ -131,6 +134,6 @@
         }
       }
     } catch (e) {}
-    return _go.apply(this, arguments);
+    return r;
   };
 })();

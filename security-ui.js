@@ -262,6 +262,28 @@
     try {
       var k = (location.hash.slice(2) || 'login');
       if (k === 'perms' && S.auth && S.closed === undefined) { loadClosed().then(function () { if (typeof go === 'function') go(); }); }
+      if (k === 'log' && S.auth) {
+        var root2 = document.getElementById('root');
+        if (root2 && !document.getElementById('xrLogExtra')) {
+          var note2 = document.createElement('div');
+          note2.id = 'xrLogExtra';
+          note2.className = 'note';
+          note2.style.cssText = 'margin:10px 0';
+          note2.textContent = 'السجل محفوظ في قاعدة البيانات (Turso) ويبقى بعد إعادة التشغيل والنشر، وآخر 200 حركة تظهر هنا.';
+          var btn2 = document.createElement('button');
+          btn2.className = 'btn sm ghost';
+          btn2.textContent = 'تصدير السجل كامل (JSON)';
+          btn2.onclick = function () { window.location.href = '/api/activity/export'; };
+          var box2 = document.createElement('div');
+          box2.style.cssText = 'margin:10px 0';
+          box2.appendChild(btn2);
+          var host2 = root2.querySelector('.card') || root2;
+          if (host2.parentNode) {
+            host2.parentNode.insertBefore(note2, host2.nextSibling);
+            host2.parentNode.insertBefore(box2, note2.nextSibling);
+          }
+        }
+      }
       if (k === 'log' && S.auth && !S._actLoaded) {
         S._actLoaded = 1;
         fetch('/api/activity', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {

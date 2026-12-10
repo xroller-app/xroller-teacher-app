@@ -371,6 +371,23 @@ http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, items: cut });
       }
     }
+    if (url === '/api/games' && req.method === 'POST') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const b = await bigBody(req, 500000);
+      const html = String(b.html || '');
+      if (html.length < 200 || html.length > 400000) return json(res, 400, { error: 'bad-html' });
+      const gid = crypto.randomBytes(5).toString('hex');
+      await kvSet('game_' + gid, { title: String(b.title || '').slice(0, 80), html: html, at: new Date().toISOString() });
+      logEv('owner', 'إنشاء لعبة قابلة للمشاركة');
+      return json(res, 200, { ok: true, id: gid, url: '/g/' + gid });
+    }
+    if (url.indexOf('/g/') === 0 && req.method === 'GET') {
+      const gid = url.slice(3).replace(/[^a-z0-9]/g, '');
+      const g = await kvGet('game_' + gid);
+      if (!g || !g.html) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end('<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif;padding:40px">اللعبة غير موجودة أو حُذفت.</p>'); }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+      return res.end(g.html);
+    }
     if (url === '/api/log') {
       const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
       return json(res, 200, { linked: true, log: actlog.slice(0, 100) });

@@ -68,6 +68,7 @@ table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;fo
 .tb a{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mut);text-decoration:none;gap:2px;font-weight:500;min-width:56px}.tb a.on{color:var(--brand)}
 .login{grid-template-columns:1fr}.hero{padding:32px 24px}.hero h1{font-size:28px}.hero ul{display:none}
 .kpi b{font-size:22px}}
+.xrlang{position:fixed;top:12px;left:12px;z-index:60;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:var(--sh)}html[dir=ltr] .xrlang{left:auto;right:12px}
 
 .cw{container-type:inline-size;margin-bottom:16px}
 .cf{position:relative;aspect-ratio:1.414;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px -14px rgba(20,20,60,.45),0 2px 6px rgba(0,0,0,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:9cqw 10cqw}
@@ -165,8 +166,6 @@ table{width:100%;border-collapse:collapse}th{color:var(--mut);font-weight:500;fo
 .dlog div.ok{color:#6ee7b7}
 .daidraft{margin-top:12px;background:rgba(129,140,248,.1);border:1px solid rgba(129,140,248,.3);border-radius:12px;padding:12px;font-size:13px;white-space:pre-wrap;color:#e3e9ff}
 
-.xrlang{position:fixed;top:12px;left:12px;z-index:60;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:var(--sh)}html[dir=ltr] .xrlang{left:auto;right:12px}
-.xrlang{position:fixed;top:12px;left:12px;z-index:60;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:var(--sh)}html[dir=ltr] .xrlang{left:auto;right:12px}
 </style>
 </head>
 <body>
@@ -527,9 +526,7 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'">
 const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
 const cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.scale(2,2);x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0);return cv}
 function printImg(url){const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة ثم أعد المحاولة');return}
-w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة</title><style>@page{margin:10mm}body{margin:0}img{width:100%;display:block}.xrlang{position:fixed;top:12px;left:12px;z-index:60;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:var(--sh)}html[dir=ltr] .xrlang{left:auto;right:12px}
-.xrlang{position:fixed;top:12px;left:12px;z-index:60;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:var(--sh)}html[dir=ltr] .xrlang{left:auto;right:12px}
-</style></he'+'ad><bo'+'dy><img src="'+url+'"></bo'+'dy></ht'+'ml>');w.document.close();w.focus();setTimeout(()=>{w.print()},500)}
+w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة</title><style>@page{margin:10mm}body{margin:0}img{width:100%;display:block}</style></he'+'ad><bo'+'dy><img src="'+url+'"></bo'+'dy></ht'+'ml>');w.document.close();w.focus();setTimeout(()=>{w.print()},500)}
 async function exportTplPNG(){try{const cv=await tplCanvas();if(!cv)return;const a=document.createElement('a');a.download='قالب-'+S.tplId+'.png';a.href=cv.toDataURL('image/png');a.click();toast('تم تنزيل القالب PNG')}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
 async function exportTplPDF(){try{const cv=await tplCanvas();if(!cv)return;printImg(cv.toDataURL('image/png'))}catch(e){toast('تعذّر التصدير — جرّب مرة أخرى')}}
 function certPDFBytes(cv){

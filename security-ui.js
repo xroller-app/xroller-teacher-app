@@ -136,6 +136,39 @@
     t.menus = m; if (id === 'owner') S.mym = m;
     post('/api/admin/menus', { id: id, menus: m }).then(function () { toast('تم الحفظ'); go(); }).catch(function () { toast('تعذّر الحفظ'); });
   };
+  window.loadFin = function () {
+    return fetch('/api/finance/summary', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      S.fin = j || { subs: [], expenses: [], totals: { subsCount: 0, subsTotal: 0, expCount: 0, expTotal: 0, net: 0, pastDueCount: 0 } };
+      return S.fin;
+    }).catch(function () { S.fin = null; return null; });
+  };
+  V.finance = function () {
+    if (!S.auth) return shell(head('المالية', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (S.fin === undefined) { loadFin().then(function () { if (typeof go === 'function') go(); }); return shell(head('المالية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
+    if (S.fin === null) return shell(head('المالية', '') + '<div class="card"><div class="sub">تعذّر تحميل البيانات المالية</div><button class="btn sm ghost" onclick="S.fin=undefined;go()">إعادة المحاولة</button></div>');
+    var f = S.fin, tt = f.totals || {};
+    var money = function (n) { return (Math.round((n || 0) * 100) / 100).toLocaleString('en-US'); };
+    var subs = (f.subs || []).map(function (x) {
+      return '<div class="row"><div class="grow"><b>' + esc(x.who || '—') + '</b><div class="sub">' + esc(x.type || '') + '</div></div>'
+        + '<div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div>'
+        + '<div class="sub" dir="ltr">' + esc(String(x.due || '').slice(0, 10)) + '</div></div>';
+    }).join('');
+    var exps = (f.expenses || []).map(function (x) {
+      return '<div class="row"><div class="grow"><b>' + esc(x.label || '—') + '</b></div><div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div></div>';
+    }).join('');
+    return shell(head('المالية', 'مجاميع من بيانات الاشتراكات والمصروفات المسجلة فقط') +
+      '<div class="note">تنبيه: لا يوجد حتى الآن حقل «مدفوع» على الاشتراك، فالأرقام هنا مجاميع المبالغ المسجلة وتواريخ الاستحقاق كما هي. تتبّع المدفوع/المتبقي يحتاج إضافة حالة الدفع أولاً.</div>' +
+      '<div class="grid g2" style="margin-bottom:16px">'
+      + '<div class="card"><h2>' + money(tt.subsTotal) + '</h2><div class="sub">إجمالي الاشتراكات · ' + (tt.subsCount || 0) + ' سجل</div></div>'
+      + '<div class="card"><h2>' + money(tt.expTotal) + '</h2><div class="sub">المصروفات · ' + (tt.expCount || 0) + ' بند</div></div>'
+      + '<div class="card"><h2>' + money(tt.net) + '</h2><div class="sub">الصافي (اشتراكات − مصروفات)</div></div>'
+      + '<div class="card"><h2>' + (tt.pastDueCount || 0) + '</h2><div class="sub">اشتراكات تاريخ استحقاقها مضى</div></div>'
+      + '</div>'
+      + '<div class="card"><h2>الاشتراكات</h2>' + (subs || '<div class="sub">لا توجد اشتراكات مسجلة بعد</div>') + '</div>'
+      + '<div class="card"><h2>المصروفات</h2>' + (exps || '<div class="sub">لا توجد مصروفات مسجلة بعد</div>') + '</div>'
+      + '<button class="btn sm ghost" onclick="S.fin=undefined;go()">تحديث</button>');
+  };
+
   function loadClosed() {
     return fetch('/api/admin/closed', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       S.closed = {};
@@ -218,8 +251,10 @@
       if (i >= 0) nav.splice(i, 1);
       if (typeof S !== 'undefined' && S.auth) {
         for (var j = nav.length - 1; j >= 0; j--) { if (nav[j][0] === 'perms') nav.splice(j, 1); }
+        for (var m2 = nav.length - 1; m2 >= 0; m2--) { if (nav[m2][0] === 'finance') nav.splice(m2, 1); }
         nav.push(['security', 'الأمان', 'chk']);
         nav.push(['perms', 'الصلاحيات', 'users']);
+        nav.push(['finance', 'المالية', 'chk']);
         if (S.tc === undefined && typeof loadTeachers === 'function') loadTeachers();
       }
     } catch (e) {}

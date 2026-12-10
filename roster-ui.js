@@ -147,6 +147,9 @@
     fetch('/api/roster/clear', { method: 'POST' }).then(function () { toast('تم الحذف'); rs().rows = null; rs().st = null; go(); loadRosterStats(); });
   };
 
+  function stuWord(n) { var m = n % 100; return (m >= 3 && m <= 10) ? 'طلاب' : 'طالب'; }
+  function clsWord(n) { var m = n % 100; return (m >= 3 && m <= 10) ? 'فصول' : 'فصل'; }
+
   V.students = function () {
     if (!S.auth) return shell(head('كشف الطلاب', '') + '<div class="card"><div class="sub">' + 'سجّل الدخول أولاً' + '</div></div>');
     var r = rs(), st = r.st;
@@ -155,7 +158,7 @@
     var note = '<div class="note">' + 'بيانات محمية: هذا الكشف يحتوي هويات الطلاب وجوالات أولياء الأمور، ولا يظهر لأي حساب آخر ولا في أي صفحة عامة.' + '</div>';
     var stats = '';
     if (st && st.imported) {
-      stats = '<div class="grid g2" style="margin-bottom:16px"><div class="card"><h2>' + st.count + ' ' + 'الطالب' + '</h2><div class="sub">' + st.classes.length + ' ' + 'الفصل' + ' · ' + st.grades.map(function (g) { return esc(g.grade) + ': ' + g.count; }).join(' · ') + '</div>'
+      stats = '<div class="grid g2" style="margin-bottom:16px"><div class="card"><h2>' + st.count + ' ' + stuWord(st.count) + '</h2><div class="sub">' + st.classes.length + ' ' + clsWord(st.classes.length) + ' · ' + st.grades.map(function (g) { return esc(g.grade) + ': ' + g.count; }).join(' · ') + '</div>'
         + (st.at ? '<div class="sub" dir="ltr">' + esc(String(st.at).slice(0, 16).replace('T', ' ')) + '</div>' : '') + '</div>'
         + '<div class="card"><h2>' + st.flagged + '</h2><div class="sub">' + 'ملاحظات تحتاج مراجعة' + '</div>'
         + '<button class="btn sm ghost" style="margin-top:8px" onclick="rsFlag(\'' + (r.flag ? '' : 'flagged') + '\')">' + (r.flag ? 'الكل' : 'أظهر المراجعة فقط') + '</button></div></div>';

@@ -57,7 +57,7 @@
       var s = r.rows[i];
       var fl = (s.flags && s.flags.length) ? ' <span class="chip" style="background:#fff4e5">⚠ ' + esc(s.flags.join(', ')) + '</span>' : '';
       h += '<div class="row"><div class="grow">'
-        + '<b>' + esc(s.name) + '</b> <span class="chip">' + esc(s.cls) + '</span>' + fl
+        + '<b>' + esc(s.name) + '</b> <span class="chip"><bdi>' + esc(s.cls) + '</bdi></span>' + fl
         + '<div class="sub">' + esc(s.status) + (s.nat ? ' · ' + esc(s.nat) : '') + (s.notes ? ' · ' + esc(s.notes) : '') + '</div>'
         + '<div class="sub" dir="ltr">' + TRN['هوية الطالب'] + ': ' + esc(s.sid || '—') + ' · ' + TRN['هوية الأب'] + ': ' + esc(s.fid || '—') + '</div>'
         + '<div class="sub" dir="ltr">' + phLink(s.p1) + (s.p2 ? ' · ' + phLink(s.p2) : '') + (s.pm ? ' · ' + phLink(s.pm) : '') + '</div>'
@@ -172,7 +172,7 @@
       var list = st.classes.filter(function (c) { return !r.grade || c.grade === r.grade; });
       classes = '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">'
         + '<button class="btn sm ' + (r.cls === '' ? '' : 'ghost') + '" onclick="rsClass(\'\')">' + TRN['كل الفصول'] + '</button>'
-        + list.map(function (c) { return '<button class="btn sm ' + (r.cls === c.cls ? '' : 'ghost') + '" onclick="rsClass(\'' + esc(c.cls) + '\')">' + esc(c.cls) + ' · ' + c.count + '</button>'; }).join('')
+        + list.map(function (c) { return '<button class="btn sm ' + (r.cls === c.cls ? '' : 'ghost') + '" onclick="rsClass(\'' + esc(c.cls) + '\')"><bdi>' + esc(c.cls) + '</bdi> (' + c.count + ')</button>'; }).join('')
         + '</div>';
     }
     var search = '<div class="card" style="margin-bottom:16px"><label>' + TRN['ابحث بالاسم أو الهوية أو الجوال'] + '</label>'

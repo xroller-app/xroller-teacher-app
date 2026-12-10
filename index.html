@@ -956,6 +956,47 @@ function mountLang(){
  if(!document.getElementById('xrLang')){const b=document.createElement('button');b.id='xrLang';b.className='xrlang';b.onclick=toggleLang;document.body.appendChild(b)}
  paintLangBtn();
 }
+/* ---- Profile + Permissions ---- */
+TRN['الملف الشخصي']='Profile';TRN['بياناتي']='My details';TRN['الصورة الشخصية']='Profile photo';
+TRN['طرق تواصل أخرى']='Other contact methods';TRN['بيانات التواصل تظهر للإدارة فقط.']='Contact details are visible to the admin only.';
+TRN['لا توجد صورة بعد']='No photo yet';TRN['المستخدمون']='Users';TRN['من مدرسة بنان']='From the Banan school';TRN['مستخدم خارجي']='External user';
+TRN['كل القوائم مفتوحة افتراضياً. إيقاف قائمة يخفيها عن هذا المستخدم فقط.']='All menus are open by default. Turning one off hides it for this user only.';
+nav.push(['profile','الملف الشخصي','set']);
+async function loadProfile(){try{S.pf=await (await fetch('/api/profile')).json()}catch(e){S.pf={}}go()}
+async function saveProfile(){const g=id=>{const e=document.getElementById(id);return e?e.value:''};
+ try{const r=await fetch('/api/profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:g('pfN'),phone:g('pfP'),email:g('pfE'),contacts:g('pfC')})});
+  if(!r.ok){toast('تعذّر الحفظ');return}
+  toast('تم حفظ البيانات');S.pf=await (await fetch('/api/profile')).json();go()}catch(e){toast('تعذّر الحفظ')}}
+function pickPhoto(el){const f=el.files&&el.files[0];if(!f)return;if(!/^image\//.test(f.type)){toast('اختر صورة');return}
+ const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=async()=>{
+  const M=640,k=Math.min(1,M/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+  cv.width=Math.round(im.width*k)||1;cv.height=Math.round(im.height*k)||1;
+  cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  const d=cv.toDataURL('image/jpeg',0.86);
+  try{const r=await fetch('/api/profile/photo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dataUrl:d})});
+   if(!r.ok){toast('الصورة كبيرة أو غير مدعومة');return}
+   toast('تم حفظ الصورة');S.pf=await (await fetch('/api/profile')).json();go()}catch(e){toast('تعذّر رفع الصورة')}};
+  im.src=rd.result};rd.readAsDataURL(f)}
+async function loadTeachers(){try{const j=await (await fetch('/api/admin/teachers')).json();S.tc=j.teachers||[];const me=(S.tc||[])[0];if(me)S.mym=me.menus||{}}catch(e){S.tc=[]}go()}
+async function setMenu(key,on){const t=(S.tc||[])[S.tsel||0];if(!t)return;t.menus=t.menus||{};t.menus[key]=on;S.mym=t.menus;
+ try{await fetch('/api/admin/menus',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:t.id,menus:t.menus})});toast(on?'تم فتح القائمة':'تم إغلاق القائمة');go()}catch(e){toast('تعذّر الحفظ')}}
+function applyMenuPerms(){const m=S.mym;if(!m)return;document.querySelectorAll('aside .nav a').forEach(a=>{const k=(a.getAttribute('href')||'').replace('#/','');a.style.display=(m[k]===false)?'none':''})}
+const __goRaw=go;go=function(){__goRaw();applyMenuPerms()};
+V.profile=function(){
+ if(S.pf===undefined){loadProfile();return shell(head('الملف الشخصي','جاري التحميل...')+'<div class="card"><div class="sub">جاري التحميل...</div></div>')}
+ const p=S.pf||{};
+ return shell(head('الملف الشخصي','بياناتك الشخصية — تُحفظ داخل الموقع فقط')+
+ '<div class="grid g2"><div class="card"><h2>بياناتي</h2>'+
+ '<label>الاسم</label><input id="pfN" value="'+esc(p.name||'')+'">'+
+ '<label>الهاتف</label><input id="pfP" dir="ltr" value="'+esc(p.phone||'')+'">'+
+ '<label>الإيميل</label><input id="pfE" dir="ltr" value="'+esc(p.email||'')+'">'+
+ '<label>طرق تواصل أخرى</label><textarea id="pfC" rows="3">'+esc(p.contacts||'')+'</textarea>'+
+ '<div class="sub">بيانات التواصل تظهر للإدارة فقط.</div>'+
+ '<button class="btn" style="margin-top:12px" onclick="saveProfile()">حفظ</button></div>'+
+ '<div class="card"><h2>الصورة الشخصية</h2>'+
+ (p.photo?'<img src="/api/profile/photo?t='+Date.now()+'" alt="profile" style="width:170px;height:170px;object-fit:cover;border-radius:16px;border:1px solid var(--line)">':'<div class="sub">لا توجد صورة بعد</div>')+
+ '<div style="margin-top:12px"><input type="file" accept="image/*" onchange="pickPhoto(this)"></div>'+
+ '<div class="sub" style="margin-top:8px">تُحفظ الصورة داخل قاعدة بيانات الموقع فقط، ولا تُرفع لأي خدمة خارجية.</div></div></div>')};
 let lastK='';function go(){const k=location.hash.slice(2)||'login';const y=scrollY;document.getElementById('root').innerHTML=(V[k]||V.notfound)();scrollTo(0,k===lastK?y:0);lastK=k;applyLang();injectLab()}
 function raise(){roster.forEach((r,i)=>{if(r[1]!==null&&r[1]<=S.min&&i%2===0)S.hands[r[0]]=(S.hands[r[0]]||0)+1});go()}
 function esc(t){return String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}

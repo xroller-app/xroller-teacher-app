@@ -136,12 +136,48 @@
     t.menus = m; if (id === 'owner') S.mym = m;
     post('/api/admin/menus', { id: id, menus: m }).then(function () { toast('تم الحفظ'); go(); }).catch(function () { toast('تعذّر الحفظ'); });
   };
+  function loadClosed() {
+    return fetch('/api/admin/closed', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      S.closed = {};
+      ((j && j.items) || []).forEach(function (x) { S.closed[x.id] = x; });
+      return S.closed;
+    }).catch(function () { S.closed = {}; return S.closed; });
+  }
+  window.accClose = function (id) {
+    var el = document.getElementById('accDays');
+    var days = el ? (parseInt(el.value, 10) || 30) : 30;
+    post('/api/admin/close', { id: id, days: days }).then(function (r) {
+      if (r.ok) { toast('تم إغلاق الحساب — مهلة ' + days + ' يوم'); loadClosed().then(function () { go(); }); }
+      else { toast(r.j && r.j.error === 'owner' ? 'لا يمكن إغلاق حساب المالك' : 'تعذّر إغلاق الحساب'); }
+    }).catch(function () { toast('تعذّر إغلاق الحساب'); });
+  };
+  window.accReopen = function (id) {
+    post('/api/admin/reopen', { id: id }).then(function (r) {
+      if (r.ok) { toast('تم إلغاء الإغلاق'); loadClosed().then(function () { go(); }); }
+      else { toast('تعذّر إلغاء الإغلاق'); }
+    }).catch(function () { toast('تعذّر إلغاء الإغلاق'); });
+  };
   V.perms = function () {
     if (!S.auth) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
     if (S.tc === undefined) { loadTeachers(); return shell(head('الصلاحيات', 'القوائم لكل مستخدم') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
     var users = S.tc || [];
     if (!users.length) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">لا يوجد مستخدمون</div></div>');
     var sel = Math.min(S.psel || 0, users.length - 1), u = users[sel] || {}, m = u.menus || {};
+    var closeBox = '';
+    if (u.id && u.id !== 'owner') {
+      var cc = (S.closed || {})[u.id];
+      var left = cc && cc.until ? Math.max(0, Math.ceil((cc.until - Date.now()) / 86400000)) : 0;
+      closeBox = '<div class="note" style="margin:10px 0">' + (cc
+        ? 'الحساب مغلق: لا يستطيع الدخول الآن. البيانات تُحذف بعد ' + left + ' يوم، ويمكنك إلغاء الإغلاق في أي وقت قبل ذلك.'
+        : 'الحساب نشط. الإغلاق يمنع الدخول فوراً ويترك مهلة قبل حذف البيانات، ويمكن التراجع عنه.') + '</div>'
+        + '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">'
+        + (cc
+          ? '<button class="btn sm" onclick="accReopen(\'' + esc(u.id) + '\')">إلغاء الإغلاق</button>'
+          : '<select id="accDays" style="max-width:150px"><option value="7">7 أيام</option><option value="30" selected>30 يوم</option><option value="90">90 يوم</option></select>'
+            + '<button class="btn sm ghost" onclick="accClose(\'' + esc(u.id) + '\')">إغلاق الحساب</button>')
+        + '</div>';
+    }
+
     var tabs = users.map(function (x, i) {
       return '<button class="' + (i === sel ? 'on' : '') + '" onclick="S.psel=' + i + ';go()">' + esc(x.name || x.id) + ' · ' + esc(x.kind === 'demo' ? 'تجريبي' : 'مدرسة') + '</button>';
     }).join('');
@@ -156,7 +192,7 @@
       '<div class="card"><h2>' + esc(u.name || u.id) + ' · ' + esc(u.email || '') + '</h2>' +
       '<div class="sub">' + esc(u.kind === 'demo' ? 'حساب تجريبي (بيانات وهمية)' : 'حساب المدرسة') + '</div>' +
       '<div style="display:flex;gap:10px;margin:10px 0"><button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',true)">فتح الكل</button>'
-      + '<button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',false)">إغلاق الكل</button></div>' + rows + '</div>');
+      + '<button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',false)">إغلاق الكل</button></div>' + closeBox + rows + '</div>');
   };
 
   var _loadLog = window.loadLog;
@@ -190,6 +226,7 @@
     var r = _go.apply(this, arguments);
     try {
       var k = (location.hash.slice(2) || 'login');
+      if (k === 'perms' && S.auth && S.closed === undefined) { loadClosed().then(function () { if (typeof go === 'function') go(); }); }
       if (k === 'log' && S.auth && !S._actLoaded) {
         S._actLoaded = 1;
         fetch('/api/activity', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {

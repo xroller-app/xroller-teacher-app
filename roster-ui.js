@@ -192,7 +192,7 @@
     try {
       var i = nav.findIndex(function (n) { return n[0] === 'students'; });
       if (i >= 0) nav.splice(i, 1);
-      if (typeof S !== 'undefined' && S.auth) nav.push(['students', TRN['الطلاب والفصول'], 'users']);
+      if (typeof S !== 'undefined' && S.auth) nav.push(['students', 'الطلاب والفصول', 'users']);
     } catch (e) {}
     return _go.apply(this, arguments);
   };

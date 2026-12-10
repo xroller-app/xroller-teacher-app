@@ -136,6 +136,33 @@
     t.menus = m; if (id === 'owner') S.mym = m;
     post('/api/admin/menus', { id: id, menus: m }).then(function () { toast('تم الحفظ'); go(); }).catch(function () { toast('تعذّر الحفظ'); });
   };
+  var REMIND = [
+    { k: 'ودّي', t: 'السلام عليكم أستاذ/ة {الاسم}،\nمعك {المعلم} معلم الساينس.\nتذكير بسيط بخصوص اشتراك {الشهر}: المبلغ {المبلغ} ريال، والاستحقاق {التاريخ}.\nلو فيه أي ظرف، كلّمني ونرتّبها سوا. شكراً لتعاونك.' },
+    { k: 'مختصر', t: 'تذكير: اشتراك {الشهر} للطالب/ة {الاسم} بمبلغ {المبلغ} ريال، مستحق {التاريخ}.\nشكراً — {المعلم}' },
+    { k: 'رسمي', t: 'تحية طيبة،\nنودّ تذكيركم بأن اشتراك الطالب/ة {الاسم} لشهر {الشهر} بمبلغ {المبلغ} ريال أصبح مستحقاً بتاريخ {التاريخ}.\nيرجى التكرم بالسداد أو التواصل معنا لأي استفسار.\nمع تحياتي، {المعلم}' }
+  ];
+  window.remindCopy = function (i) {
+    var txt = (REMIND[i] || {}).t || '';
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt); }
+      else {
+        var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      toast('تم النسخ');
+    } catch (e) { toast('تعذّر النسخ'); }
+  };
+  V.remind = function () {
+    if (!S.auth) return shell(head('تذكير بالدفع', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    var cards = REMIND.map(function (r, i) {
+      return '<div class="card"><h2>' + esc(r.k) + '</h2>'
+        + '<div class="bubble me" dir="auto" style="white-space:pre-line">' + esc(r.t) + '</div>'
+        + '<button class="btn sm ghost" style="margin-top:10px" onclick="remindCopy(' + i + ')">نسخ النص</button></div>';
+    }).join('');
+    return shell(head('تذكير بالدفع', 'نصوص جاهزة تنسخها وترسلها بنفسك — لا يُرسل شيء من الموقع') +
+      '<div class="note">الموقع لا يرسل أي رسالة بنفسه. انسخ النص، استبدل {الاسم} و{المبلغ} و{التاريخ} و{الشهر} و{المعلم}، ثم أرسله من واتساب أو بنان.</div>'
+      + cards);
+  };
+
   window.loadAcad = function () {
     return fetch('/api/academy', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       S.acad = (j && j.data) ? j.data : {};
@@ -297,10 +324,12 @@
         for (var j = nav.length - 1; j >= 0; j--) { if (nav[j][0] === 'perms') nav.splice(j, 1); }
         for (var m2 = nav.length - 1; m2 >= 0; m2--) { if (nav[m2][0] === 'finance') nav.splice(m2, 1); }
         for (var m3 = nav.length - 1; m3 >= 0; m3--) { if (nav[m3][0] === 'academy') nav.splice(m3, 1); }
+        for (var m4 = nav.length - 1; m4 >= 0; m4--) { if (nav[m4][0] === 'remind') nav.splice(m4, 1); }
         nav.push(['security', 'الأمان', 'chk']);
         nav.push(['perms', 'الصلاحيات', 'users']);
         nav.push(['finance', 'المالية', 'chk']);
         nav.push(['academy', 'بيانات الأكاديمية', 'chk']);
+        nav.push(['remind', 'تذكير بالدفع', 'chk']);
         if (S.tc === undefined && typeof loadTeachers === 'function') loadTeachers();
       }
     } catch (e) {}
@@ -323,10 +352,11 @@
           var box2 = document.createElement('div');
           box2.style.cssText = 'margin:10px 0';
           box2.appendChild(btn2);
-          var host2 = root2.querySelector('.card') || root2;
+          var cards2 = root2.querySelectorAll('.card');
+          var host2 = cards2.length ? cards2[cards2.length - 1] : root2;
           if (host2.parentNode) {
-            host2.parentNode.insertBefore(note2, host2.nextSibling);
-            host2.parentNode.insertBefore(box2, note2.nextSibling);
+            host2.parentNode.insertBefore(note2, host2);
+            host2.parentNode.insertBefore(box2, host2);
           }
         }
       }

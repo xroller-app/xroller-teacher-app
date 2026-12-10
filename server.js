@@ -247,6 +247,9 @@ http.createServer(async (req, res) => {
     if (url === '/api/demo/login' && req.method === 'POST') {
       if (limited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'many' });
       const { email, password } = await body(req); if (!email || !password) return json(res, 400, { error: 'missing' });
+      const cm = (await kvGet('closed_users')) || {};
+      const ck = String(email).trim().toLowerCase();
+      if (cm[ck] && cm[ck].until && cm[ck].until > Date.now()) return json(res, 403, { error: 'closed', daysLeft: Math.ceil((cm[ck].until - Date.now()) / 86400000) });
       const a = DEMO[String(email).trim().toLowerCase()];
       const h = a ? demoHash(a.salt, String(password)) : crypto.createHash('sha256').update('x').digest('hex');
       if (!a || h !== a.hash) return json(res, 401, { error: 'bad' });
@@ -424,6 +427,35 @@ http.createServer(async (req, res) => {
       const mp = (await kvGet('menu_perms')) || {};
       mp[id] = (b.menus && typeof b.menus === 'object') ? b.menus : {};
       await kvSet('menu_perms', mp); logEv('owner', 'تعديل صلاحيات: ' + id);
+      return json(res, 200, { ok: true });
+    }
+    if (url === '/api/admin/closed') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const cm = (await kvGet('closed_users')) || {}, now = Date.now();
+      const items = Object.keys(cm).map(function (id) {
+        const c = cm[id] || {};
+        return { id: id, at: c.at || null, until: c.until || null, daysLeft: c.until ? Math.max(0, Math.ceil((c.until - now) / 86400000)) : 0 };
+      });
+      return json(res, 200, { items: items });
+    }
+    if (url === '/api/admin/close' && req.method === 'POST') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const b = await body(req); const id = String(b.id || '').trim().toLowerCase().slice(0, 80);
+      if (!id) return json(res, 400, { error: 'missing' });
+      if (id === 'owner' || id === String(OWNER_USER || 'owner').toLowerCase()) return json(res, 400, { error: 'owner' });
+      let days = parseInt(b.days, 10); if (!(days > 0)) days = 30; if (days > 365) days = 365;
+      const cm = (await kvGet('closed_users')) || {};
+      cm[id] = { at: new Date().toISOString(), until: Date.now() + days * 86400000 };
+      await kvSet('closed_users', cm);
+      logEv('owner', 'إغلاق حساب ' + id + ' (مهلة ' + days + ' يوم)');
+      return json(res, 200, { ok: true, days: days });
+    }
+    if (url === '/api/admin/reopen' && req.method === 'POST') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const b = await body(req); const id = String(b.id || '').trim().toLowerCase().slice(0, 80);
+      if (!id) return json(res, 400, { error: 'missing' });
+      const cm = (await kvGet('closed_users')) || {};
+      if (cm[id]) { delete cm[id]; await kvSet('closed_users', cm); logEv('owner', 'إلغاء إغلاق حساب ' + id); }
       return json(res, 200, { ok: true });
     }
     const ADMIN_COLS = { teachers: 1, subs: 1, expenses: 1, classes: 1, timetable: 1, groups: 1, branches: 1 };

@@ -414,7 +414,7 @@ http.createServer(async (req, res) => {
       return json(res, 200, { teachers: list });
     }
     if (url === '/api/admin/menus' && req.method === 'POST') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b = await body(req); const id = String(b.id || '').slice(0, 80);
       if (!id) return json(res, 400, { error: 'missing' });
       const mp = (await kvGet('menu_perms')) || {};

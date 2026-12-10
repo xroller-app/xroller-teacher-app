@@ -352,6 +352,25 @@ http.createServer(async (req, res) => {
       await kvSet('menu_perms', mp); logEv('owner', 'تعديل صلاحيات: ' + id);
       return json(res, 200, { ok: true });
     }
+    const ADMIN_COLS = { teachers: 1, subs: 1, expenses: 1, classes: 1, timetable: 1, groups: 1, branches: 1 };
+    const am = url.match(/^\/api\/admin\/([a-z]+)$/);
+    if (am && ADMIN_COLS[am[1]]) {
+      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const col = 'adm_' + am[1];
+      if (req.method === 'GET') { const list = (await kvGet(col)) || []; return json(res, 200, { items: list }); }
+      if (req.method === 'POST') {
+        const b = await bigBody(req, 300000);
+        const list = (await kvGet(col)) || [];
+        const op = String(b.op || 'add');
+        if (op === 'add') { const it = (b.item && typeof b.item === 'object') ? b.item : {}; it.id = it.id || crypto.randomBytes(6).toString('hex'); it.at = new Date().toISOString(); list.unshift(it); }
+        else if (op === 'delete') { const i = list.findIndex(x => x.id === b.id); if (i >= 0) list.splice(i, 1); }
+        else if (op === 'update') { const i = list.findIndex(x => x.id === b.id); if (i >= 0 && b.item) list[i] = Object.assign({}, list[i], b.item); }
+        const cut = list.slice(0, 500);
+        await kvSet(col, cut);
+        logEv('owner', 'إدارة ' + am[1] + ' (' + op + ')');
+        return json(res, 200, { ok: true, items: cut });
+      }
+    }
     if (url === '/api/log') {
       const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
       return json(res, 200, { linked: true, log: actlog.slice(0, 100) });

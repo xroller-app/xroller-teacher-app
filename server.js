@@ -280,6 +280,10 @@ http.createServer(async (req, res) => {
       for (const k of [...SESS.keys()]) if (k !== a.sid) SESS.delete(k);
       logEv('owner', 'إنهاء كل الجلسات الأخرى'); return json(res, 200, { ok: true });
     }
+    if (url === '/api/activity') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      return json(res, 200, { events: actlog.slice(0, 200) });
+    }
     if (url === '/api/auth/history') {
       if (!authSess(req)) return json(res, 401, { error: 'auth' });
       return json(res, 200, { events: actlog.filter(e => /دخول المالك|خروج المالك|محاولة دخول فاشلة|إنهاء كل/.test(e.what)).slice(0, 50) });

@@ -242,7 +242,7 @@ http.createServer(async (req, res) => {
       if (!OWNER_USER || !OWNER_HASH.includes(':')) return json(res, 503, { error: 'not-configured' });
       if (!ownerOk(email, password)) { logEv('owner', 'محاولة دخول فاشلة'); return json(res, 401, { error: 'bad' }); }
       const sid = crypto.randomBytes(16).toString('hex'), now = Date.now();
-      SESS.set(sid, { t: now, ua: String(req.headers['user-agent'] || '').slice(0, 70), exp: now + 8 * 3600 * 1000 });
+      SESS.set(sid, { t: now, o: 1, ua: String(req.headers['user-agent'] || '').slice(0, 70), exp: now + 8 * 3600 * 1000 });
       logEv('owner', 'دخول المالك');
       return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=${enc({ sid })}; Max-Age=28800; ${CK}` });
     }
@@ -388,6 +388,84 @@ http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
       return res.end(g.html);
     }
+
+    /* ---- Student roster (owner-only, server-side).
+       Holds minors' national IDs and parents' phone numbers. Rules enforced here:
+       every route below needs an authenticated OWNER session (SESS rows carry o:1 and are
+       created only by /api/auth/login); the data lives in the site database only, never in
+       the repo, never in index.html or any static file, never in an anonymous or demo response.
+       Responses carry no-store + noindex, and only counts are written to the activity log. */
+    if (url === '/robots.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+      return res.end('User-agent: *\nDisallow: /\n');
+    }
+    const RNO = { 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet', 'Vary': 'Cookie' };
+    const ownerOnly = (req, res) => {
+      if (!OWNER_USER || !OWNER_HASH.includes(':')) { json(res, 403, { error: 'owner-only' }, RNO); return null; }
+      const a = authSess(req);
+      if (!a || !a.s || a.s.o !== 1) { json(res, 401, { error: 'auth' }, RNO); return null; }
+      return a;
+    };
+    if (url === '/api/roster/stats') {
+      if (!ownerOnly(req, res)) return;
+      const R = (await kvGet('roster')) || null;
+      if (!R || !Array.isArray(R.students) || !R.students.length) return json(res, 200, { imported: false, count: 0, grades: [], classes: [], flagged: 0 }, RNO);
+      const byGrade = {}, byClass = {};
+      for (const s of R.students) { byGrade[s.grade] = (byGrade[s.grade] || 0) + 1; const k = s.grade + '||' + s.cls; byClass[k] = (byClass[k] || 0) + 1; }
+      const classes = Object.keys(byClass).map(k => { const p = k.split('||'); return { grade: p[0], cls: p[1], count: byClass[k] }; })
+        .sort((x, y) => String(x.grade).localeCompare(String(y.grade), 'ar') || String(x.cls).localeCompare(String(y.cls), 'ar'));
+      const flagged = R.students.filter(s => (s.flags || []).length).length;
+      return json(res, 200, { imported: true, at: R.at || null, source: R.source || '', count: R.students.length, flagged, grades: Object.keys(byGrade).map(g => ({ grade: g, count: byGrade[g] })), classes }, RNO);
+    }
+    if (url === '/api/roster') {
+      if (!ownerOnly(req, res)) return;
+      const R = (await kvGet('roster')) || null;
+      if (!R || !Array.isArray(R.students)) return json(res, 200, { imported: false, total: 0, page: 1, pages: 0, rows: [] }, RNO);
+      const qs = new URLSearchParams(req.url.split('?')[1] || '');
+      const q = String(qs.get('q') || '').trim().toLowerCase().slice(0, 60);
+      const g = String(qs.get('grade') || '').trim(), c = String(qs.get('cls') || '').trim(), fl = String(qs.get('flag') || '').trim();
+      let list = R.students;
+      if (g) list = list.filter(s => s.grade === g);
+      if (c) list = list.filter(s => s.cls === c);
+      if (fl === 'flagged') list = list.filter(s => (s.flags || []).length);
+      if (q) list = list.filter(s => String(s.name || '').toLowerCase().includes(q) || String(s.sid || '').includes(q) || String(s.fid || '').includes(q) || String(s.p1 || '').includes(q) || String(s.p2 || '').includes(q) || String(s.pm || '').includes(q));
+      const size = Math.min(50, Math.max(10, parseInt(qs.get('size') || '25', 10) || 25));
+      const pages = Math.max(1, Math.ceil(list.length / size));
+      const page = Math.min(pages, Math.max(1, parseInt(qs.get('page') || '1', 10) || 1));
+      return json(res, 200, { imported: true, total: list.length, page, pages, size, rows: list.slice((page - 1) * size, page * size) }, RNO);
+    }
+    if (url === '/api/roster/import' && req.method === 'POST') {
+      if (!ownerOnly(req, res)) return;
+      const b = await bigBody(req, 6000000);
+      const arr = Array.isArray(b.students) ? b.students : null;
+      if (!arr || !arr.length) return json(res, 400, { error: 'empty' }, RNO);
+      if (arr.length > 5000) return json(res, 400, { error: 'too-many' }, RNO);
+      const t = v => String(v == null ? '' : v).slice(0, 120);
+      const clean = [];
+      for (const s of arr) {
+        if (!s || typeof s !== 'object') continue;
+        const rec = { id: t(s.id), grade: t(s.grade), cls: t(s.cls), name: t(s.name), sid: t(s.sid), fid: t(s.fid), nat: t(s.nat), p1: t(s.p1), p2: t(s.p2), pm: t(s.pm), status: t(s.status), notes: t(s.notes).slice(0, 200), flags: Array.isArray(s.flags) ? s.flags.slice(0, 6).map(x => t(x).slice(0, 20)) : [] };
+        if (rec.name) clean.push(rec);
+      }
+      if (!clean.length) return json(res, 400, { error: 'empty' }, RNO);
+      const prev = (await kvGet('roster')) || {};
+      const students = (b.mode === 'append' && Array.isArray(prev.students)) ? prev.students.concat(clean) : clean;
+      await kvSet('roster', { at: new Date().toISOString(), source: t(b.source).slice(0, 80), students });
+      try {
+        const cls = {}; for (const s of students) { const k = s.grade + '||' + s.cls; cls[k] = (cls[k] || 0) + 1; }
+        const keep = ((await kvGet('adm_classes')) || []).filter(x => x && x.src !== 'roster');
+        const seeded = Object.keys(cls).map(k => { const p = k.split('||'); return { id: 'rc_' + crypto.createHash('sha1').update(k).digest('hex').slice(0, 8), grade: p[0], name: p[1], students: String(cls[k]) + ' طالب', src: 'roster' }; });
+        await kvSet('adm_classes', keep.concat(seeded).slice(0, 500));
+      } catch (e) {}
+      logEv('owner', 'استيراد كشف الطلاب (' + students.length + ' طالب)');
+      return json(res, 200, { ok: true, count: students.length }, RNO);
+    }
+    if (url === '/api/roster/clear' && req.method === 'POST') {
+      if (!ownerOnly(req, res)) return;
+      await kvSet('roster', { at: new Date().toISOString(), source: '', students: [] });
+      logEv('owner', 'حذف كشف الطلاب');
+      return json(res, 200, { ok: true }, RNO);
+    }
     if (url === '/api/log') {
       const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
       return json(res, 200, { linked: true, log: actlog.slice(0, 100) });
@@ -408,5 +486,8 @@ http.createServer(async (req, res) => {
   } catch (e) { return json(res, 502, { error: 'banan' }); }
   const f = path.join(__dirname, url === '/' ? 'index.html' : path.normalize(url).replace(/^(\.\.[\/\\])+/, ''));
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }
-  fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; } res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(d); });
+  fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; }
+    let out = d;
+    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
+    res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(out); });
 }).listen(PORT, () => { console.log('listening', PORT); tdbInit(); });

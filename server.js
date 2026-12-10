@@ -196,6 +196,29 @@ function ownerOk(u, p) {
   const [salt, h] = OWNER_HASH.split(':'); const x = crypto.scryptSync(String(p), salt || 'x', 32), y = Buffer.from(h || '', 'hex');
   const okH = y.length === 32 && crypto.timingSafeEqual(x, y); return okH && String(u).trim().toLowerCase() === OWNER_USER;
 }
+const B32 = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+async function ownerAuthRec() {
+  const o = await kvGet('owner_auth');
+  if (o && o.salt && o.hash) return o;
+  const [salt, h] = String(OWNER_HASH || '').split(':');
+  return { salt: salt || 'x', hash: h || '' };
+}
+async function ownerOk2(u, p) {
+  if (!OWNER_USER) return false;
+  if (String(u || '').trim().toLowerCase() !== OWNER_USER) return false;
+  const a = await ownerAuthRec();
+  const y = Buffer.from(a.hash || '', 'hex');
+  if (y.length !== 32) return false;
+  const x = crypto.scryptSync(String(p || ''), a.salt || 'x', 32);
+  return crypto.timingSafeEqual(x, y);
+}
+function rcHash(c) { return crypto.scryptSync(String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), 'xr-rc', 32).toString('hex'); }
+function newRc() { const b = crypto.randomBytes(10); let t = ''; for (let i = 0; i < 10; i++) t += B32[b[i] % 32]; return t.slice(0, 5) + '-' + t.slice(5); }
+function pwOk(p) { return typeof p === 'string' && p.length >= 8 && p.length <= 200; }
+async function setOwnerPassword(p) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  await kvSet('owner_auth', { salt: salt, hash: crypto.scryptSync(String(p), salt, 32).toString('hex'), at: new Date().toISOString() });
+}
 function authSess(req) { const c = dec(cookie(req, 'xs')); if (!c || !c.sid) return null; const s = SESS.get(c.sid); if (!s || s.exp < Date.now()) { SESS.delete(c.sid); return null; } return { sid: c.sid, s }; }
 http.createServer(async (req, res) => {
   let url = req.url.split('?')[0];
@@ -239,8 +262,8 @@ http.createServer(async (req, res) => {
       if (limited(ip)) return json(res, 429, { error: 'many' });
       const { email, password } = await body(req);
       if (!email || !password) return json(res, 400, { error: 'missing' });
-      if (!OWNER_USER || !OWNER_HASH.includes(':')) return json(res, 503, { error: 'not-configured' });
-      if (!ownerOk(email, password)) { logEv('owner', 'محاولة دخول فاشلة'); return json(res, 401, { error: 'bad' }); }
+      if (!OWNER_USER) return json(res, 503, { error: 'not-configured' });
+      if (!(await ownerOk2(email, password))) { logEv('owner', 'محاولة دخول فاشلة'); return json(res, 401, { error: 'bad' }); }
       const sid = crypto.randomBytes(16).toString('hex'), now = Date.now();
       SESS.set(sid, { t: now, o: 1, ua: String(req.headers['user-agent'] || '').slice(0, 70), exp: now + 8 * 3600 * 1000 });
       logEv('owner', 'دخول المالك');
@@ -260,6 +283,53 @@ http.createServer(async (req, res) => {
     if (url === '/api/auth/history') {
       if (!authSess(req)) return json(res, 401, { error: 'auth' });
       return json(res, 200, { events: actlog.filter(e => /دخول المالك|خروج المالك|محاولة دخول فاشلة|إنهاء كل/.test(e.what)).slice(0, 50) });
+    }
+
+    /* ---- Account recovery without any paid service: one-time backup codes,
+       stored only as scrypt hashes, plus a password change from an active session.
+       No SMS, no email provider, no third party. */
+    if (url === '/api/auth/recovery/status') {
+      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const rc = (await kvGet('recovery_codes')) || null;
+      const codes = (rc && Array.isArray(rc.codes)) ? rc.codes : [];
+      return json(res, 200, { generated: !!codes.length, at: rc ? rc.at : null, remaining: codes.filter(c => !c.used).length, total: codes.length });
+    }
+    if (url === '/api/auth/recovery/setup' && req.method === 'POST') {
+      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const codes = [], recs = [];
+      for (let i = 0; i < 10; i++) { const c = newRc(); codes.push(c); recs.push({ h: rcHash(c), used: false, at: null }); }
+      await kvSet('recovery_codes', { at: new Date().toISOString(), codes: recs });
+      logEv('owner', 'إنشاء أكواد استرجاع جديدة (10)');
+      return json(res, 200, { ok: true, codes: codes });
+    }
+    if (url === '/api/auth/recovery/use' && req.method === 'POST') {
+      const ip = req.socket.remoteAddress + (req.headers['x-forwarded-for'] || '');
+      if (limited(ip)) return json(res, 429, { error: 'many' });
+      const b = await body(req);
+      const code = String(b.code || '').trim(), np = String(b.password || '');
+      if (!code || !pwOk(np)) return json(res, 400, { error: 'missing' });
+      const rc = (await kvGet('recovery_codes')) || null;
+      const codes = (rc && Array.isArray(rc.codes)) ? rc.codes : [];
+      const want = Buffer.from(rcHash(code), 'hex');
+      let idx = -1;
+      for (let i = 0; i < codes.length; i++) { const c = codes[i]; if (c.used) continue; const got = Buffer.from(String(c.h || ''), 'hex'); if (got.length === want.length && crypto.timingSafeEqual(got, want)) { idx = i; break; } }
+      if (idx < 0) { logEv('owner', 'محاولة استرجاع بكود غير صالح'); return json(res, 401, { error: 'bad-code' }); }
+      codes[idx].used = true; codes[idx].at = new Date().toISOString();
+      await kvSet('recovery_codes', { at: rc.at, codes: codes });
+      await setOwnerPassword(np);
+      for (const k of [...SESS.keys()]) SESS.delete(k);
+      logEv('owner', 'استرجاع الحساب بكود احتياطي + كلمة مرور جديدة');
+      return json(res, 200, { ok: true, remaining: codes.filter(c => !c.used).length });
+    }
+    if (url === '/api/auth/password' && req.method === 'POST') {
+      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const b = await body(req);
+      const cur = String(b.current || ''), np = String(b.next || '');
+      if (!pwOk(np)) return json(res, 400, { error: 'weak' });
+      if (!(await ownerOk2(OWNER_USER, cur))) return json(res, 401, { error: 'bad' });
+      await setOwnerPassword(np);
+      logEv('owner', 'تغيير كلمة المرور');
+      return json(res, 200, { ok: true });
     }
     if (url === '/api/auto/state') { if (!authSess(req) && !bkOk(req)) return json(res, 401, { error: 'auth' }); return json(res, 200, { autoJoin: AUTO.on, updated: AUTO.updated }); }
     if (url === '/api/auto/join' && req.method === 'POST') {
@@ -488,6 +558,6 @@ http.createServer(async (req, res) => {
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }
   fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; }
     let out = d;
-    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
+    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
     res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(out); });
 }).listen(PORT, () => { console.log('listening', PORT); tdbInit(); });

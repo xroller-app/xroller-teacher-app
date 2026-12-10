@@ -1,0 +1,136 @@
+/* ================= الأمان: أكواد الاسترجاع وتغيير كلمة المرور =================
+   استرجاع الحساب من غير أي خدمة مدفوعة: 10 أكواد تُعرض مرة واحدة، تُحفظ على
+   السيرفر كـ hashes فقط، وكل كود يُستخدم مرة واحدة. */
+(function () {
+  var L = {
+    'الأمان': 'Security',
+    'أكواد الاسترجاع': 'Recovery codes',
+    'تغيير كلمة المرور': 'Change password',
+    'إنشاء أكواد جديدة': 'Generate new codes',
+    'استرجاع الحساب بكود': 'Recover with a code',
+    'كلمة المرور الحالية': 'Current password',
+    'كلمة المرور الجديدة': 'New password',
+    'تأكيد كلمة المرور': 'Confirm password',
+    'حفظ': 'Save',
+    'الكود': 'Code',
+    'استرجاع': 'Recover',
+    'الأكواد تُعرض مرة واحدة فقط. احفظها في مكان آمن — كل كود يُستخدم مرة واحدة، ولو ضاع الكود وكلمة المرور ما فيش استرجاع من الموقع.':
+      'Codes are shown once. Keep them safe — each works once, and if you lose both the codes and the password the site cannot recover the account.',
+    'باقي': 'remaining',
+    'من': 'of',
+    'تم إنشاء 10 أكواد جديدة': 'Generated 10 new codes',
+    'تم تغيير كلمة المرور': 'Password changed',
+    'كلمة المرور الحالية غير صحيحة': 'Current password is not correct',
+    'كلمة المرور قصيرة (8 حروف على الأقل)': 'Password too short (8 characters minimum)',
+    'الكود غير صحيح أو مستخدم': 'Code is wrong or already used',
+    'الكلمتان غير متطابقتين': 'Passwords do not match',
+    'تم الاسترجاع. ادخل بكلمة المرور الجديدة.': 'Recovered. Sign in with the new password.',
+    'لا توجد أكواد بعد': 'No codes yet',
+    'نسيت كلمة المرور؟ استرجاع بكود': 'Forgot the password? Recover with a code',
+    'نسخ الأكواد': 'Copy codes',
+    'تم النسخ': 'Copied'
+  };
+  for (var k in L) TRN[k] = L[k];
+
+  function sec() { S.sec = S.sec || { st: null, codes: null, err: '', msg: '', busy: false }; return S.sec; }
+  function post(u, b) {
+    return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+
+  window.loadSec = function () {
+    fetch('/api/auth/recovery/status').then(function (r) { return r.json(); }).then(function (j) {
+      sec().st = (j && !j.error) ? j : { generated: false, remaining: 0, total: 0 };
+      if (location.hash === '#/security') go();
+    }).catch(function () { sec().st = { generated: false, remaining: 0, total: 0 }; });
+  };
+  window.genCodes = function () {
+    var s = sec(); if (s.busy) return; s.busy = true; s.err = ''; s.msg = '';
+    post('/api/auth/recovery/setup', {}).then(function (r) {
+      s.busy = false;
+      if (r.ok && r.j && r.j.codes) { s.codes = r.j.codes; s.msg = 'تم إنشاء 10 أكواد جديدة'; loadSec(); go(); }
+      else { s.err = 'تعذّر إنشاء الأكواد'; go(); }
+    }).catch(function () { s.busy = false; s.err = 'تعذّر إنشاء الأكواد'; go(); });
+  };
+  window.copyCodes = function () {
+    var s = sec(); if (!s.codes) return;
+    try { navigator.clipboard.writeText(s.codes.join('\n')); toast('تم النسخ'); } catch (e) { toast(s.codes.join(' ')); }
+  };
+  window.changePw = function () {
+    var s = sec(); s.err = ''; s.msg = '';
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var cur = g('pwC'), n1 = g('pwN'), n2 = g('pwN2');
+    if (n1.length < 8) { s.err = 'كلمة المرور قصيرة (8 حروف على الأقل)'; go(); return; }
+    if (n1 !== n2) { s.err = 'الكلمتان غير متطابقتين'; go(); return; }
+    post('/api/auth/password', { current: cur, next: n1 }).then(function (r) {
+      if (r.ok) { s.msg = 'تم تغيير كلمة المرور'; go(); }
+      else { s.err = (r.j && r.j.error === 'weak') ? 'كلمة المرور قصيرة (8 حروف على الأقل)' : 'كلمة المرور الحالية غير صحيحة'; go(); }
+    }).catch(function () { s.err = 'تعذّر الحفظ'; go(); });
+  };
+  window.doRecover = function () {
+    var s = sec(); s.err = ''; s.msg = '';
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
+    var c = g('rcCode').trim(), n1 = g('rcN'), n2 = g('rcN2');
+    if (!c) { s.err = 'الكود غير صحيح أو مستخدم'; go(); return; }
+    if (n1.length < 8) { s.err = 'كلمة المرور قصيرة (8 حروف على الأقل)'; go(); return; }
+    if (n1 !== n2) { s.err = 'الكلمتان غير متطابقتين'; go(); return; }
+    post('/api/auth/recovery/use', { code: c, password: n1 }).then(function (r) {
+      if (r.ok) { S.auth = false; location.hash = '#/login'; toast('تم الاسترجاع. ادخل بكلمة المرور الجديدة.'); }
+      else { s.err = (r.j && r.j.error === 'many') ? 'محاولات كثيرة — انتظر دقيقة' : 'الكود غير صحيح أو مستخدم'; go(); }
+    }).catch(function () { s.err = 'تعذّر الاتصال'; go(); });
+  };
+
+  V.security = function () {
+    if (!S.auth) return shell(head('الأمان', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    var s = sec();
+    if (s.st === null) { loadSec(); return shell(head('الأمان', 'الحساب والاسترجاع') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
+    var st = s.st || {};
+    var codesHtml = s.codes
+      ? '<div class="note" style="font-family:monospace;direction:ltr;line-height:2;font-size:15px">' + s.codes.map(function (c) { return esc(c); }).join('<br>') + '</div>'
+        + '<div style="margin-top:10px"><button class="btn sm" onclick="copyCodes()">نسخ الأكواد</button></div>'
+      : '';
+    return shell(head('الأمان', 'أكواد الاسترجاع وكلمة المرور — كل شيء داخل الموقع، بدون رسائل SMS ولا خدمات مدفوعة') +
+      (s.err ? '<div class="note" style="background:#fde8e8">' + esc(s.err) + '</div>' : '') +
+      (s.msg ? '<div class="note">' + esc(s.msg) + '</div>' : '') +
+      '<div class="grid g2"><div class="card"><h2>أكواد الاسترجاع</h2>' +
+      '<div class="sub">' + (st.generated ? (st.remaining + ' ' + 'باقي' + ' ' + 'من' + ' ' + st.total) : 'لا توجد أكواد بعد') + '</div>' +
+      '<div class="sub" style="margin-top:8px">الأكواد تُعرض مرة واحدة فقط. احفظها في مكان آمن — كل كود يُستخدم مرة واحدة، ولو ضاع الكود وكلمة المرور ما فيش استرجاع من الموقع.</div>' +
+      '<button class="btn" style="margin-top:12px" ' + (s.busy ? 'disabled' : '') + ' onclick="genCodes()">إنشاء أكواد جديدة</button>' +
+      codesHtml + '</div>' +
+      '<div class="card"><h2>تغيير كلمة المرور</h2>' +
+      '<label>كلمة المرور الحالية</label><input id="pwC" type="password" autocomplete="current-password">' +
+      '<label>كلمة المرور الجديدة</label><input id="pwN" type="password" autocomplete="new-password">' +
+      '<label>تأكيد كلمة المرور</label><input id="pwN2" type="password" autocomplete="new-password">' +
+      '<button class="btn" style="margin-top:12px" onclick="changePw()">حفظ</button></div></div>');
+  };
+
+  V.recover = function () {
+    var s = sec();
+    return shell(head('استرجاع الحساب بكود', 'استخدم أحد أكواد الاسترجاع التي حفظتها، وحدّد كلمة مرور جديدة') +
+      (s.err ? '<div class="note" style="background:#fde8e8">' + esc(s.err) + '</div>' : '') +
+      '<div class="card" style="max-width:520px"><label>الكود</label><input id="rcCode" dir="ltr" placeholder="XXXXX-XXXXX" autocomplete="off">' +
+      '<label>كلمة المرور الجديدة</label><input id="rcN" type="password" autocomplete="new-password">' +
+      '<label>تأكيد كلمة المرور</label><input id="rcN2" type="password" autocomplete="new-password">' +
+      '<button class="btn" style="margin-top:12px" onclick="doRecover()">استرجاع</button>' +
+      '<div style="margin-top:10px"><a href="#/login" style="color:#4f46e5;font-size:14px">رجوع لتسجيل الدخول</a></div></div>');
+  };
+
+  var _go = window.go;
+  window.go = function () {
+    try {
+      var i = nav.findIndex(function (n) { return n[0] === 'security'; });
+      if (i >= 0) nav.splice(i, 1);
+      if (typeof S !== 'undefined' && S.auth) nav.push(['security', 'الأمان', 'chk']);
+      var k = (location.hash.slice(2) || 'login');
+      if (k === 'login') {
+        var root = document.getElementById('root');
+        if (root && !document.getElementById('xrForgot')) {
+          var d = document.createElement('div');
+          d.id = 'xrForgot'; d.style.cssText = 'text-align:center;margin:16px auto 0;max-width:420px';
+          d.innerHTML = '<a href="#/recover" style="color:#4f46e5;font-size:14px">نسيت كلمة المرور؟ استرجاع بكود</a>';
+          root.appendChild(d);
+        }
+      }
+    } catch (e) {}
+    return _go.apply(this, arguments);
+  };
+})();

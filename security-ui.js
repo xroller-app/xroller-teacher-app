@@ -190,6 +190,13 @@
     var r = _go.apply(this, arguments);
     try {
       var k = (location.hash.slice(2) || 'login');
+      if (k === 'log' && S.auth && !S._actLoaded) {
+        S._actLoaded = 1;
+        fetch('/api/activity', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (j && j.events) { S.lg = { linked: true, log: j.events }; if (typeof go === 'function') go(); }
+        }).catch(function () {});
+      }
+
       if (k === 'login') {
         var root = document.getElementById('root');
         if (root && !document.getElementById('xrForgot')) {

@@ -186,12 +186,24 @@ const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'D
 const OWNER_USER = (process.env.OWNER_USER || '').trim().toLowerCase(), OWNER_HASH = process.env.OWNER_HASH || '';
 const SESS = new Map();
 const AUTO = { on: false, updated: null };
+async function sessLoad() {
+  try {
+    const m = await kvGet('sessions');
+    if (!m || typeof m !== 'object') return;
+    const now = Date.now();
+    Object.keys(m).forEach(function (k) { const v = m[k]; if (v && v.exp > now) SESS.set(k, v); });
+  } catch (e) {}
+}
+function sessSave() {
+  try { const o = {}; SESS.forEach(function (v, k) { o[k] = v; }); kvSet('sessions', o); } catch (e) {}
+}
+setTimeout(sessLoad, 2500).unref();
 async function autoLoad() { if (!tdbState.on) return; try { await tdb('CREATE TABLE IF NOT EXISTS app_settings (k TEXT PRIMARY KEY, v TEXT)'); const r = await tdb("SELECT v FROM app_settings WHERE k='autojoin'"); if (r.rows[0]) { const j = JSON.parse(r.rows[0][0].value); AUTO.on = !!j.on; AUTO.updated = j.updated || null; } } catch (e) {} }
 setTimeout(autoLoad, 3000).unref();
 function bkOk(req) { const bk = process.env.BACKUP_KEY || '', got = String(req.headers['x-backup-key'] || ''); return bk.length >= 24 && got.length === bk.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(bk)); }
 const JOBS = {};
 function bgJob(name, everyMs, fn) { JOBS[name] = { everyMs, runs: 0, last: null, err: '' }; const run = () => { try { fn(); JOBS[name].runs++; JOBS[name].last = new Date().toISOString(); JOBS[name].err = ''; } catch (e) { JOBS[name].err = String(e.message || e).slice(0, 80); } }; setInterval(run, everyMs).unref(); setTimeout(run, 2000).unref(); }
-bgJob('sessions-cleanup', 600000, () => { const n = Date.now(); for (const [k, v] of SESS) if (v.exp < n) SESS.delete(k); for (const [k, a] of hits) if (!a.some(t => n - t < 60000)) hits.delete(k); });
+bgJob('sessions-cleanup', 600000, () => { const n = Date.now(); let dropped = 0; for (const [k, v] of SESS) if (v.exp < n) { SESS.delete(k); dropped++; } if (dropped) sessSave(); for (const [k, a] of hits) if (!a.some(t => n - t < 60000)) hits.delete(k); });
 function ownerOk(u, p) {
   const [salt, h] = OWNER_HASH.split(':'); const x = crypto.scryptSync(String(p), salt || 'x', 32), y = Buffer.from(h || '', 'hex');
   const okH = y.length === 32 && crypto.timingSafeEqual(x, y); return okH && String(u).trim().toLowerCase() === OWNER_USER;
@@ -269,11 +281,12 @@ http.createServer(async (req, res) => {
       if (!(await ownerOk2(email, password))) { logEv('owner', 'محاولة دخول فاشلة'); return json(res, 401, { error: 'bad' }); }
       const sid = crypto.randomBytes(16).toString('hex'), now = Date.now();
       SESS.set(sid, { t: now, o: 1, ua: String(req.headers['user-agent'] || '').slice(0, 70), exp: now + 8 * 3600 * 1000 });
+      sessSave();
       logEv('owner', 'دخول المالك');
       return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=${enc({ sid })}; Max-Age=28800; ${CK}` });
     }
     if (url === '/api/auth/status') { const a = authSess(req); return json(res, 200, a ? { auth: true, user: 'owner', expiresInMin: Math.round((a.s.exp - Date.now()) / 60000) } : { auth: false }); }
-    if (url === '/api/auth/logout' && req.method === 'POST') { const a = authSess(req); if (a) { SESS.delete(a.sid); logEv('owner', 'خروج المالك'); } return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=; Max-Age=0; ${CK}` }); }
+    if (url === '/api/auth/logout' && req.method === 'POST') { const a = authSess(req); if (a) { SESS.delete(a.sid); sessSave(); logEv('owner', 'خروج المالك'); } return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=; Max-Age=0; ${CK}` }); }
     if (url === '/api/auth/sessions') {
       const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
       return json(res, 200, { sessions: [...SESS.entries()].filter(([, v]) => v.exp > Date.now()).map(([k, v]) => ({ id: k.slice(0, 6), since: new Date(v.t).toISOString(), device: v.ua, current: k === a.sid })) });
@@ -281,6 +294,7 @@ http.createServer(async (req, res) => {
     if (url === '/api/auth/revoke-all' && req.method === 'POST') {
       const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
       for (const k of [...SESS.keys()]) if (k !== a.sid) SESS.delete(k);
+      sessSave();
       logEv('owner', 'إنهاء كل الجلسات الأخرى'); return json(res, 200, { ok: true });
     }
     if (url === '/api/activity/export') {
@@ -331,6 +345,7 @@ http.createServer(async (req, res) => {
       await kvSet('recovery_codes', { at: rc.at, codes: codes });
       await setOwnerPassword(np);
       for (const k of [...SESS.keys()]) SESS.delete(k);
+      sessSave();
       logEv('owner', 'استرجاع الحساب بكود احتياطي + كلمة مرور جديدة');
       return json(res, 200, { ok: true, remaining: codes.filter(c => !c.used).length });
     }

@@ -178,6 +178,10 @@ const body = r => new Promise(ok => { let b = ''; r.on('data', c => { b += c; if
 const json = (res, c, o, h = {}) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...h }); res.end(JSON.stringify(o)); };
 const CK = 'HttpOnly; Secure; SameSite=Lax; Path=/';
 
+const memKV = {};
+async function kvGet(k) { if (!tdbState.on) return memKV[k] || null; try { const r = await tdb('SELECT v FROM app_settings WHERE k=?', [k]); return r.rows[0] ? JSON.parse(r.rows[0][0].value) : null; } catch (e) { return memKV[k] || null; } }
+async function kvSet(k, v) { memKV[k] = v; if (!tdbState.on) return; try { await tdb('CREATE TABLE IF NOT EXISTS app_settings (k TEXT PRIMARY KEY, v TEXT)'); await tdb('INSERT OR REPLACE INTO app_settings (k, v) VALUES (?, ?)', [k, JSON.stringify(v)]); tdbState.writes++; } catch (e) { tdbState.lastErr = String(e.message || e).slice(0, 120); } }
+const bigBody = (r, cap) => new Promise(ok => { let b = ''; r.on('data', c => { b += c; if (b.length > cap) { r.destroy(); ok({}); } }); r.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({}); } }); });
 const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
 const OWNER_USER = (process.env.OWNER_USER || '').trim().toLowerCase(), OWNER_HASH = process.env.OWNER_HASH || '';
 const SESS = new Map();
@@ -303,6 +307,50 @@ http.createServer(async (req, res) => {
       if (out.err === 'busy') return json(res, 429, { error: 'busy' });
       if (out.err) return json(res, 502, { error: 'api' });
       return json(res, 200, { text: out.text, truncated: !!out.truncated });
+    }
+    if (url === '/api/profile' && req.method === 'GET') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const p = (await kvGet('profile')) || {};
+      return json(res, 200, { name: p.name || '', phone: p.phone || '', email: p.email || '', contacts: p.contacts || '', photo: !!(await kvGet('photo')) });
+    }
+    if (url === '/api/profile' && req.method === 'POST') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const b = await body(req);
+      const p = { name: String(b.name || '').slice(0, 80), phone: String(b.phone || '').slice(0, 30), email: String(b.email || '').slice(0, 120), contacts: String(b.contacts || '').slice(0, 300), at: new Date().toISOString() };
+      await kvSet('profile', p); logEv('owner', 'تحديث الملف الشخصي');
+      return json(res, 200, { ok: true, profile: p });
+    }
+    if (url === '/api/profile/photo' && req.method === 'POST') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const b = await bigBody(req, 1600000);
+      const d = String(b.dataUrl || '');
+      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d) || d.length > 1500000) return json(res, 400, { error: 'bad-image' });
+      await kvSet('photo', { d, at: new Date().toISOString() });
+      logEv('owner', 'تحديث صورة الملف الشخصي');
+      return json(res, 200, { ok: true });
+    }
+    if (url === '/api/profile/photo' && req.method === 'GET') {
+      const p = await kvGet('photo');
+      const m = p && p.d && p.d.match(/^data:(image\/[a-z]+);base64,(.+)$/);
+      if (!m) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('none'); }
+      res.writeHead(200, { 'Content-Type': m[1], 'Cache-Control': 'private, max-age=120' });
+      return res.end(Buffer.from(m[2], 'base64'));
+    }
+    if (url === '/api/admin/teachers') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const mp = (await kvGet('menu_perms')) || {};
+      const list = [{ id: 'owner', name: 'أ. سيد جعفر', email: OWNER_USER || 'owner', kind: 'school', menus: mp.owner || {} }]
+        .concat(Object.keys(DEMO).map(k => ({ id: k, name: DEMO[k].name, email: k, kind: 'demo', menus: mp[k] || {} })));
+      return json(res, 200, { teachers: list });
+    }
+    if (url === '/api/admin/menus' && req.method === 'POST') {
+      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const b = await body(req); const id = String(b.id || '').slice(0, 80);
+      if (!id) return json(res, 400, { error: 'missing' });
+      const mp = (await kvGet('menu_perms')) || {};
+      mp[id] = (b.menus && typeof b.menus === 'object') ? b.menus : {};
+      await kvSet('menu_perms', mp); logEv('owner', 'تعديل صلاحيات: ' + id);
+      return json(res, 200, { ok: true });
     }
     if (url === '/api/log') {
       const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });

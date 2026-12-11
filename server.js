@@ -525,18 +525,28 @@ http.createServer(async (req, res) => {
       if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
       const b = await body(req);
       const subs = (await kvGet('adm_subs')) || [];
-      const rec = { who: String(b.who || '').slice(0, 80), type: String(b.type || '').slice(0, 60), amount: Math.max(0, finNum(b.amount)), paid: Math.max(0, finNum(b.paid)), due: String(b.due || '').slice(0, 10), paidAt: String(b.paidAt || '').slice(0, 10) };
-      rec.status = (b.status === 'paid' || (rec.amount > 0 && rec.paid >= rec.amount)) ? 'paid' : 'unpaid';
+      const id = String(b.id || '').trim();
+      const idx = id ? subs.findIndex(function (x) { return String(x.id) === id; }) : -1;
+      if (id && idx < 0) return json(res, 404, { error: 'missing' });
+      const base = idx >= 0 ? (subs[idx] || {}) : {};
+      const pick = function (k) { return b[k] !== undefined ? b[k] : base[k]; };
+      const rec = {
+        who: String(pick('who') || '').slice(0, 80),
+        type: String(pick('type') || '').slice(0, 60),
+        amount: Math.max(0, finNum(pick('amount'))),
+        paid: Math.max(0, finNum(pick('paid'))),
+        due: String(pick('due') || '').slice(0, 10),
+        paidAt: String(pick('paidAt') || '').slice(0, 10)
+      };
+      if (!rec.who) return json(res, 400, { error: 'who' });
+      const stRaw = b.status !== undefined ? String(b.status) : String(base.status || '');
+      rec.status = (stRaw === 'paid' || (rec.amount > 0 && rec.paid >= rec.amount)) ? 'paid' : 'unpaid';
       if (rec.status === 'paid' && rec.paid <= 0) rec.paid = rec.amount;
       if (rec.status === 'paid' && !rec.paidAt) rec.paidAt = new Date().toISOString().slice(0, 10);
-      if (rec.status !== 'paid' && rec.paid >= rec.amount && rec.amount > 0) rec.paid = rec.paid;
-      const id = String(b.id || '').trim();
-      let idx = id ? subs.findIndex(function (x) { return String(x.id) === id; }) : -1;
-      if (!rec.who) return json(res, 400, { error: 'who' });
-      if (idx >= 0) { subs[idx] = Object.assign({ id: id }, rec); }
+      if (idx >= 0) { subs[idx] = Object.assign({}, base, rec, { id: id }); }
       else { rec.id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); subs.push(rec); }
       await kvSet('adm_subs', subs);
-      logEv(fw.key, (idx >= 0 ? 'تعديل اشتراك: ' : 'إضافة اشتراك: ') + rec.who + ' — ' + (rec.status === 'paid' ? 'مدفوع' : 'غير مدفوع'));
+      logEv(fw.key, (idx >= 0 ? 'تعديل اشتراك: ' : 'إضافة اشتراك: ') + rec.who + ' — ' + (rec.status === 'paid' ? 'مدفوع' : 'غير مدفوع') + (rec.paid ? ' · ' + rec.paid : ''));
       return json(res, 200, { ok: true, id: idx >= 0 ? id : rec.id });
     }
     if (url === '/api/finance/sub/delete' && req.method === 'POST') {

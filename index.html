@@ -372,6 +372,7 @@ function docRecovery(){const D=S.doc;const bad=(D&&D.rs||[]).filter(r=>r.st==='b
 function pick(k,i){S[k]=i;go()}
 const nav=[['today','اليوم','home'],['doctor','الطبيب الذكي','set'],['live','الحصة المباشرة','live'],['msgs','الرسائل','chat'],['reports','التقارير','rep'],['bmirror','تقارير بنان','rep'],['aitools','أدوات AI','set'],['wabox','واتساب','chat'],['prep','تحضير الدروس','cert'],['bank','بنك الأسئلة','chk'],['play','الألعاب','lab'],['lab','مختبر الساينس','lab'],['log','سجل النشاط','clock'],['tasks','متابعة المهام','chk'],['certs','الشهادات','cert'],['tpl','القوالب','cert'],['refer','الإحالات','ref'],['banan','ربط بنان','users'],['notify','التأخير والغياب','chat'],['teams','ربط Teams','live'],['admin','الأدمن','adm'],['settings','الإعدادات','set']];
 const mob=['today','live','msgs','reports','banan','settings'];
+const OWNER_ONLY=['log','tasks','admin','manage','profile','security','perms','finance','academy','remind','students'];
 const S={late:5,absent:15,min:0,hands:{},msg:0,rep:'parent',sent:false,phase:0};
 const roster=[['أحمد محمد',1],['سارة خالد',2],['عمر علي',7],['ليان فهد',null],['يوسف ناصر',3],['نور سعد',9],['مها عبدالله',1],['خالد سعيد',4]];
 const classes=[['الثالث الابتدائي /1 ت','7:00 - 7:40','ok','انتهت'],['الرابع الابتدائي /2','9:00 - 9:35','live','جارية'],['الخامس الابتدائي /1','9:45 - 10:20','mut','قادمة']];
@@ -381,7 +382,7 @@ const teachers=[['سيد جعفر','الساينس (Science)','3 فصول','نش
 const st=j=>{const m=S.min;if(j===null||j>m)return m===0?['لم يدخل','mut','']:[m>=S.absent?'غائب':'لم يدخل',m>=S.absent?'bad':'mut',m>=S.absent?'abs':''];return j>S.late?['متأخر '+j+' د','warn','late']:['حاضر','ok',''];};
 const h=(s)=>s;
 function shell(c){const cur=location.hash.slice(2)||'today';
-return `<div class="app"><aside class="side"><div class="logo"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><nav class="nav">${nav.map(n=>`<a href="#/${n[0]}" class="${cur===n[0]?'on':''}">${I[n[2]]}${n[1]}</a>`).join('')}</nav><div class="me"><div class="av">س</div><div><b style="color:#fff">أ. سيد جعفر</b><div style="font-size:12px">معلم الساينس</div></div></div></aside><main>${S.demo?demoBar():''}${S.auth?ownerBar()+autoCard():''}${c}</main></div>
+return `<div class="app"><aside class="side"><div class="logo"><i>${I.live.replace('<svg','<svg style="stroke:#fff"')}</i>X Roller</div><nav class="nav">${nav.filter(n=>S.auth||OWNER_ONLY.indexOf(n[0])<0).map(n=>`<a href="#/${n[0]}" class="${cur===n[0]?'on':''}">${I[n[2]]}${n[1]}</a>`).join('')}</nav><div class="me"><div class="av">س</div><div><b style="color:#fff">أ. سيد جعفر</b><div style="font-size:12px">معلم الساينس</div></div></div></aside><main>${S.demo?demoBar():''}${S.auth?ownerBar()+autoCard():''}${c}</main></div>
 <nav class="tb">${mob.map(k=>{const n=nav.find(x=>x[0]===k);return `<a href="#/${k}" class="${cur===k?'on':''}">${I[n[2]]}${n[1].replace('الحصة المباشرة','الحصة')}</a>`}).join('')}</nav>`}
 const head=(t,s,a='')=>`<div class="top"><div><h1>${t}</h1><div class="sub">${s}</div></div>${a}</div>`;
 const demo='<div class="note">'+I.info+'<div>نسخة تصميم ببيانات وهمية. لم يتم ربطها بـ Teams أو بنان، ولا يُرسل منها أي شيء.</div></div>';

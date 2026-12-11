@@ -213,19 +213,20 @@
       return S.fin;
     }).catch(function () { S.fin = null; return null; });
   };
-  window.finReload = function () { S.fin = undefined; loadFin().then(function () { if (typeof go === 'function') go(); }); };
+  function fv(id) { var e = document.getElementById(id); return e ? String(e.value || '') : ''; }
+window.finReload = function () { S.fin = undefined; loadFin().then(function () { if (typeof go === 'function') go(); }); };
 window.finPick = function (id) { S.finSel = id; go(); };
 window.finSaveSub = function () {
-  var who = String(g('fWho') || '').trim();
+  var who = String(fv('fWho') || '').trim();
   if (!who) { toast('اكتب اسم الطالب أو ولي الأمر'); return; }
-  post('/api/finance/sub', { who: who, type: g('fType') || '', amount: g('fAmt') || 0, due: g('fDue') || '' }).then(function (r) {
+  post('/api/finance/sub', { who: who, type: fv('fType') || '', amount: fv('fAmt') || 0, due: fv('fDue') || '' }).then(function (r) {
     if (r.ok) { toast('حُفظ الاشتراك'); finReload(); } else { toast('تعذّر الحفظ'); }
   }).catch(function () { toast('تعذّر الحفظ'); });
 };
 window.finPay = function () {
-  var id = g('fPaySub');
+  var id = fv('fPaySub');
   if (!id) { toast('اختر الاشتراك أولاً'); return; }
-  var body = { id: id, paid: g('fPayAmt') || 0, paidAt: g('fPayDate') || '', status: g('fPayStatus') || 'unpaid' };
+  var body = { id: id, paid: fv('fPayAmt') || 0, paidAt: fv('fPayDate') || '', status: fv('fPayStatus') || 'unpaid' };
   post('/api/finance/sub', body).then(function (r) {
     if (r.ok) { toast('سُجّلت الدفعة'); finReload(); } else { toast('تعذّر تسجيل الدفعة'); }
   }).catch(function () { toast('تعذّر تسجيل الدفعة'); });
@@ -236,9 +237,9 @@ window.finDelSub = function (id) {
   }).catch(function () { toast('تعذّر الحذف'); });
 };
 window.finAddExp = function () {
-  var label = String(g('fExpLabel') || '').trim();
+  var label = String(fv('fExpLabel') || '').trim();
   if (!label) { toast('اكتب بند المصروف'); return; }
-  post('/api/finance/expense', { label: label, amount: g('fExpAmt') || 0 }).then(function (r) {
+  post('/api/finance/expense', { label: label, amount: fv('fExpAmt') || 0 }).then(function (r) {
     if (r.ok) { toast('حُفظ المصروف'); finReload(); } else { toast('تعذّر الحفظ'); }
   }).catch(function () { toast('تعذّر الحفظ'); });
 };

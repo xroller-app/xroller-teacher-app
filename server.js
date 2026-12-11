@@ -468,19 +468,123 @@ http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, data: d });
       }
     }
-    if (url === '/api/finance/summary') {
-      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
-      const subs = (await kvGet('adm_subs')) || [];
-      const exp = (await kvGet('adm_expenses')) || [];
-      const num = function (x) { const n = parseFloat(String(x == null ? '' : x).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
-      const subsTotal = subs.reduce(function (s2, x) { return s2 + num(x.amount); }, 0);
-      const expTotal = exp.reduce(function (s2, x) { return s2 + num(x.amount); }, 0);
-      const today = new Date().toISOString().slice(0, 10);
-      const pastDue = subs.filter(function (x) { return x.due && String(x.due).slice(0, 10) < today; });
-      return json(res, 200, {
-        subs: subs, expenses: exp,
-        totals: { subsCount: subs.length, subsTotal: subsTotal, expCount: exp.length, expTotal: expTotal, net: subsTotal - expTotal, pastDueCount: pastDue.length }
+    // ---------- Finance: subscriptions, payments, dues, per-field permissions ----------
+    const finWho = function (rq) {
+      const a = authSess(rq);
+      if (a && a.s && a.s.o === 1) return { owner: true, key: 'owner' };
+      const d = dec(cookie(rq, 'dm'));
+      if (d && d.demo) { const k = String(d.u || '').trim().toLowerCase(); if (k) return { owner: false, key: k }; }
+      return null;
+    };
+    const finGrant = async function (who) {
+      if (!who) return null;
+      if (who.owner) return { amounts: true, paid: true, dues: true, record: true };
+      const p = ((await kvGet('fin_perms')) || {})[who.key] || {};
+      return { amounts: !!p.amounts, paid: !!p.paid, dues: !!p.dues, record: !!p.record };
+    };
+    const finNum = function (x) { const n = parseFloat(String(x == null ? '' : x).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+    const finSubs = async function () {
+      const raw = (await kvGet('adm_subs')) || [];
+      return raw.map(function (x, i) {
+        const amount = finNum(x.amount), paid = finNum(x.paid);
+        const st = (x.status === 'paid' || (amount > 0 && paid >= amount)) ? 'paid' : 'unpaid';
+        return { id: String(x.id || ('s' + (i + 1))), who: String(x.who || ''), type: String(x.type || ''), amount: amount, paid: paid, remaining: Math.max(0, amount - paid), status: st, due: String(x.due || '').slice(0, 10), paidAt: String(x.paidAt || '').slice(0, 10) };
       });
+    };
+    if (url === '/api/finance/summary' || url === '/api/finance/dues') {
+      const fw = finWho(req); const g = await finGrant(fw);
+      if (!fw || !g || !(g.amounts || g.paid || g.dues)) return json(res, 401, { error: 'auth' });
+      const all = await finSubs();
+      const today = new Date().toISOString().slice(0, 10);
+      const dues = all.filter(function (x) { return x.remaining > 0; }).sort(function (a, b) { return String(a.due || '9999').localeCompare(String(b.due || '9999')); });
+      if (url === '/api/finance/dues') {
+        if (!(g.dues || g.paid)) return json(res, 403, { error: 'forbidden' });
+        return json(res, 200, { count: dues.length, items: dues.map(function (x) { const o = { id: x.id, who: x.who, type: x.type, status: x.status, due: x.due, overdue: !!(x.due && x.due < today) }; if (g.amounts) o.amount = x.amount; if (g.paid) { o.paid = x.paid; o.remaining = x.remaining; } return o; }) });
+      }
+      const view = all.map(function (x) {
+        const o = { id: x.id, who: x.who, type: x.type, status: x.status, due: x.due };
+        if (g.amounts) o.amount = x.amount;
+        if (g.paid) { o.paid = x.paid; o.remaining = x.remaining; o.paidAt = x.paidAt; }
+        return o;
+      });
+      const totals = { subsCount: all.length, paidCount: all.filter(function (x) { return x.status === 'paid'; }).length, unpaidCount: all.filter(function (x) { return x.status !== 'paid'; }).length, pastDueCount: all.filter(function (x) { return x.status !== 'paid' && x.due && x.due < today; }).length };
+      let expenses = [];
+      if (g.amounts) {
+        const expRaw = (await kvGet('adm_expenses')) || [];
+        expenses = expRaw.map(function (x) { return { id: String(x.id || ''), label: String(x.label || ''), amount: finNum(x.amount) }; });
+        totals.subsTotal = all.reduce(function (s, x) { return s + x.amount; }, 0);
+        totals.expCount = expenses.length;
+        totals.expTotal = expenses.reduce(function (s, x) { return s + x.amount; }, 0);
+        totals.net = totals.subsTotal - totals.expTotal;
+      }
+      if (g.paid) { totals.paidTotal = all.reduce(function (s, x) { return s + x.paid; }, 0); totals.remainingTotal = all.reduce(function (s, x) { return s + x.remaining; }, 0); }
+      return json(res, 200, { subs: view, expenses: expenses, dues: dues.map(function (x) { return { id: x.id, who: x.who, due: x.due, status: x.status, overdue: !!(x.due && x.due < today) }; }), totals: totals, can: g });
+    }
+    if (url === '/api/finance/sub' && req.method === 'POST') {
+      const fw = finWho(req); const g = await finGrant(fw);
+      if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
+      const b = await body(req);
+      const subs = (await kvGet('adm_subs')) || [];
+      const rec = { who: String(b.who || '').slice(0, 80), type: String(b.type || '').slice(0, 60), amount: Math.max(0, finNum(b.amount)), paid: Math.max(0, finNum(b.paid)), due: String(b.due || '').slice(0, 10), paidAt: String(b.paidAt || '').slice(0, 10) };
+      rec.status = (b.status === 'paid' || (rec.amount > 0 && rec.paid >= rec.amount)) ? 'paid' : 'unpaid';
+      if (rec.status === 'paid' && rec.paid <= 0) rec.paid = rec.amount;
+      if (rec.status === 'paid' && !rec.paidAt) rec.paidAt = new Date().toISOString().slice(0, 10);
+      if (rec.status !== 'paid' && rec.paid >= rec.amount && rec.amount > 0) rec.paid = rec.paid;
+      const id = String(b.id || '').trim();
+      let idx = id ? subs.findIndex(function (x) { return String(x.id) === id; }) : -1;
+      if (!rec.who) return json(res, 400, { error: 'who' });
+      if (idx >= 0) { subs[idx] = Object.assign({ id: id }, rec); }
+      else { rec.id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); subs.push(rec); }
+      await kvSet('adm_subs', subs);
+      logEv(fw.key, (idx >= 0 ? 'تعديل اشتراك: ' : 'إضافة اشتراك: ') + rec.who + ' — ' + (rec.status === 'paid' ? 'مدفوع' : 'غير مدفوع'));
+      return json(res, 200, { ok: true, id: idx >= 0 ? id : rec.id });
+    }
+    if (url === '/api/finance/sub/delete' && req.method === 'POST') {
+      const fw = finWho(req); const g = await finGrant(fw);
+      if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
+      const b = await body(req); const id = String(b.id || '').trim();
+      const subs = (await kvGet('adm_subs')) || [];
+      const next = subs.filter(function (x) { return String(x.id) !== id; });
+      if (next.length === subs.length) return json(res, 404, { error: 'missing' });
+      await kvSet('adm_subs', next);
+      logEv(fw.key, 'حذف سجل اشتراك');
+      return json(res, 200, { ok: true });
+    }
+    if (url === '/api/finance/expense' && req.method === 'POST') {
+      const fw = finWho(req); const g = await finGrant(fw);
+      if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
+      const b = await body(req); const label = String(b.label || '').slice(0, 80);
+      if (!label) return json(res, 400, { error: 'label' });
+      const exp = (await kvGet('adm_expenses')) || [];
+      exp.push({ id: 'e' + Date.now().toString(36), label: label, amount: Math.max(0, finNum(b.amount)) });
+      await kvSet('adm_expenses', exp);
+      logEv(fw.key, 'إضافة مصروف: ' + label);
+      return json(res, 200, { ok: true });
+    }
+    if (url === '/api/finance/expense/delete' && req.method === 'POST') {
+      const fw = finWho(req); const g = await finGrant(fw);
+      if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
+      const b = await body(req); const id = String(b.id || '').trim();
+      const exp = (await kvGet('adm_expenses')) || [];
+      const next = exp.filter(function (x) { return String(x.id) !== id; });
+      await kvSet('adm_expenses', next);
+      logEv(fw.key, 'حذف مصروف');
+      return json(res, 200, { ok: true });
+    }
+    if (url === '/api/finance/perms') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      if (req.method === 'POST') {
+        const b = await body(req);
+        const key = String(b.user || '').trim().toLowerCase().slice(0, 80);
+        if (!key) return json(res, 400, { error: 'user' });
+        const mp = (await kvGet('fin_perms')) || {};
+        mp[key] = { amounts: !!b.amounts, paid: !!b.paid, dues: !!b.dues, record: !!b.record };
+        await kvSet('fin_perms', mp);
+        logEv('owner', 'تحديث صلاحيات مالية: ' + key);
+        return json(res, 200, { ok: true, perms: mp[key] });
+      }
+      const mp = (await kvGet('fin_perms')) || {};
+      return json(res, 200, { perms: mp });
     }
     if (url === '/api/admin/closed') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });

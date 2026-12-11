@@ -85,7 +85,7 @@
   };
 
   V.security = function () {
-    if (!S.auth) return shell(head('الأمان', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (!S.auth) return shell(head('الأمان', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
     var s = sec();
     if (s.st === null) { loadSec(); return shell(head('الأمان', 'الحساب والاسترجاع') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
     var st = s.st || {};
@@ -152,7 +152,7 @@
     } catch (e) { toast('تعذّر النسخ'); }
   };
   V.remind = function () {
-    if (!S.auth) return shell(head('تذكير بالدفع', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (!S.auth) return shell(head('تذكير بالدفع', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
     var cards = REMIND.map(function (r, i) {
       return '<div class="card"><h2>' + esc(r.k) + '</h2>'
         + '<div class="bubble me" dir="auto" style="white-space:pre-line">' + esc(r.t) + '</div>'
@@ -189,7 +189,7 @@
     rd.readAsDataURL(f);
   };
   V.academy = function () {
-    if (!S.auth) return shell(head('بيانات الأكاديمية', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (!S.auth) return shell(head('بيانات الأكاديمية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
     if (S.acad === undefined) { loadAcad(); return shell(head('بيانات الأكاديمية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
     var d = S.acad || {};
     var val = function (x) { return esc(x || ''); };
@@ -214,7 +214,7 @@
     }).catch(function () { S.fin = null; return null; });
   };
   V.finance = function () {
-    if (!S.auth) return shell(head('المالية', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (!S.auth) return shell(head('المالية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
     if (S.fin === undefined) { loadFin().then(function () { if (typeof go === 'function') go(); }); return shell(head('المالية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
     if (S.fin === null) return shell(head('المالية', '') + '<div class="card"><div class="sub">تعذّر تحميل البيانات المالية</div><button class="btn sm ghost" onclick="S.fin=undefined;go()">إعادة المحاولة</button></div>');
     var f = S.fin, tt = f.totals || {};
@@ -262,7 +262,7 @@
     }).catch(function () { toast('تعذّر إلغاء الإغلاق'); });
   };
   V.perms = function () {
-    if (!S.auth) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">سجّل الدخول أولاً</div></div>');
+    if (!S.auth) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
     if (S.tc === undefined) { loadTeachers(); return shell(head('الصلاحيات', 'القوائم لكل مستخدم') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
     var users = S.tc || [];
     if (!users.length) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">لا يوجد مستخدمون</div></div>');

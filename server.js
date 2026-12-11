@@ -182,7 +182,7 @@ const memKV = {};
 async function kvGet(k) { if (!tdbState.on) return memKV[k] || null; try { const r = await tdb('SELECT v FROM app_settings WHERE k=?', [k]); return r.rows[0] ? JSON.parse(r.rows[0][0].value) : null; } catch (e) { return memKV[k] || null; } }
 async function kvSet(k, v) { memKV[k] = v; if (!tdbState.on) return; try { await tdb('CREATE TABLE IF NOT EXISTS app_settings (k TEXT PRIMARY KEY, v TEXT)'); await tdb('INSERT OR REPLACE INTO app_settings (k, v) VALUES (?, ?)', [k, JSON.stringify(v)]); tdbState.writes++; } catch (e) { tdbState.lastErr = String(e.message || e).slice(0, 120); } }
 const bigBody = (r, cap) => new Promise(ok => { let b = ''; r.on('data', c => { b += c; if (b.length > cap) { r.destroy(); ok({}); } }); r.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({}); } }); });
-const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()' };
+const SEC_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()', 'Strict-Transport-Security': 'max-age=31536000; includeSubDomains' };
 const OWNER_USER = (process.env.OWNER_USER || '').trim().toLowerCase(), OWNER_HASH = process.env.OWNER_HASH || '';
 const SESS = new Map();
 const AUTO = { on: false, updated: null };
@@ -288,11 +288,11 @@ http.createServer(async (req, res) => {
     if (url === '/api/auth/status') { const a = authSess(req); return json(res, 200, a ? { auth: true, user: 'owner', expiresInMin: Math.round((a.s.exp - Date.now()) / 60000) } : { auth: false }); }
     if (url === '/api/auth/logout' && req.method === 'POST') { const a = authSess(req); if (a) { SESS.delete(a.sid); sessSave(); logEv('owner', 'خروج المالك'); } return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=; Max-Age=0; ${CK}` }); }
     if (url === '/api/auth/sessions') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       return json(res, 200, { sessions: [...SESS.entries()].filter(([, v]) => v.exp > Date.now()).map(([k, v]) => ({ id: k.slice(0, 6), since: new Date(v.t).toISOString(), device: v.ua, current: k === a.sid })) });
     }
     if (url === '/api/auth/revoke-all' && req.method === 'POST') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       for (const k of [...SESS.keys()]) if (k !== a.sid) SESS.delete(k);
       sessSave();
       logEv('owner', 'إنهاء كل الجلسات الأخرى'); return json(res, 200, { ok: true });
@@ -308,7 +308,7 @@ http.createServer(async (req, res) => {
       return json(res, 200, { events: actlog.slice(0, 200) });
     }
     if (url === '/api/auth/history') {
-      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const aO = authSess(req); if (!(aO && aO.s && aO.s.o === 1)) return json(res, 401, { error: 'auth' });
       return json(res, 200, { events: actlog.filter(e => /دخول المالك|خروج المالك|محاولة دخول فاشلة|إنهاء كل/.test(e.what)).slice(0, 50) });
     }
 
@@ -316,13 +316,13 @@ http.createServer(async (req, res) => {
        stored only as scrypt hashes, plus a password change from an active session.
        No SMS, no email provider, no third party. */
     if (url === '/api/auth/recovery/status') {
-      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const aO = authSess(req); if (!(aO && aO.s && aO.s.o === 1)) return json(res, 401, { error: 'auth' });
       const rc = (await kvGet('recovery_codes')) || null;
       const codes = (rc && Array.isArray(rc.codes)) ? rc.codes : [];
       return json(res, 200, { generated: !!codes.length, at: rc ? rc.at : null, remaining: codes.filter(c => !c.used).length, total: codes.length });
     }
     if (url === '/api/auth/recovery/setup' && req.method === 'POST') {
-      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const aO = authSess(req); if (!(aO && aO.s && aO.s.o === 1)) return json(res, 401, { error: 'auth' });
       const codes = [], recs = [];
       for (let i = 0; i < 10; i++) { const c = newRc(); codes.push(c); recs.push({ h: rcHash(c), used: false, at: null }); }
       await kvSet('recovery_codes', { at: new Date().toISOString(), codes: recs });
@@ -350,7 +350,7 @@ http.createServer(async (req, res) => {
       return json(res, 200, { ok: true, remaining: codes.filter(c => !c.used).length });
     }
     if (url === '/api/auth/password' && req.method === 'POST') {
-      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const aO = authSess(req); if (!(aO && aO.s && aO.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b = await body(req);
       const cur = String(b.current || ''), np = String(b.next || '');
       if (!pwOk(np)) return json(res, 400, { error: 'weak' });
@@ -361,7 +361,7 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/auto/state') { if (!authSess(req) && !bkOk(req)) return json(res, 401, { error: 'auth' }); return json(res, 200, { autoJoin: AUTO.on, updated: AUTO.updated }); }
     if (url === '/api/auto/join' && req.method === 'POST') {
-      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const aO = authSess(req); if (!(aO && aO.s && aO.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b = await body(req); AUTO.on = b.on === true; AUTO.updated = new Date().toISOString();
       if (tdbState.on) tdb('INSERT OR REPLACE INTO app_settings (k, v) VALUES (?, ?)', ['autojoin', JSON.stringify({ on: AUTO.on, updated: AUTO.updated })]).catch(() => {});
       logEv('owner', AUTO.on ? 'تشغيل الدخول التلقائي للحصص' : 'إيقاف الدخول التلقائي للحصص');
@@ -407,19 +407,19 @@ http.createServer(async (req, res) => {
       return json(res, 200, { text: out.text, truncated: !!out.truncated });
     }
     if (url === '/api/profile' && req.method === 'GET') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const p = (await kvGet('profile')) || {};
       return json(res, 200, { name: p.name || '', phone: p.phone || '', email: p.email || '', contacts: p.contacts || '', photo: !!(await kvGet('photo')) });
     }
     if (url === '/api/profile' && req.method === 'POST') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b = await body(req);
       const p = { name: String(b.name || '').slice(0, 80), phone: String(b.phone || '').slice(0, 30), email: String(b.email || '').slice(0, 120), contacts: String(b.contacts || '').slice(0, 300), at: new Date().toISOString() };
       await kvSet('profile', p); logEv('owner', 'تحديث الملف الشخصي');
       return json(res, 200, { ok: true, profile: p });
     }
     if (url === '/api/profile/photo' && req.method === 'POST') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b = await bigBody(req, 1600000);
       const d = String(b.dataUrl || '');
       if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(d) || d.length > 1500000) return json(res, 400, { error: 'bad-image' });
@@ -435,7 +435,7 @@ http.createServer(async (req, res) => {
       return res.end(Buffer.from(m[2], 'base64'));
     }
     if (url === '/api/admin/teachers') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const mp = (await kvGet('menu_perms')) || {};
       const list = [{ id: 'owner', name: 'أ. سيد جعفر', email: OWNER_USER || 'owner', kind: 'school', menus: mp.owner || {} }]
         .concat(Object.keys(DEMO).map(k => ({ id: k, name: DEMO[k].name, email: k, kind: 'demo', menus: mp[k] || {} })));
@@ -514,7 +514,7 @@ http.createServer(async (req, res) => {
     const ADMIN_COLS = { teachers: 1, subs: 1, expenses: 1, classes: 1, timetable: 1, groups: 1, branches: 1 };
     const am = url.match(/^\/api\/admin\/([a-z]+)$/);
     if (am && ADMIN_COLS[am[1]]) {
-      if (!authSess(req)) return json(res, 401, { error: 'auth' });
+      const aO = authSess(req); if (!(aO && aO.s && aO.s.o === 1)) return json(res, 401, { error: 'auth' });
       const col = 'adm_' + am[1];
       if (req.method === 'GET') { const list = (await kvGet(col)) || []; return json(res, 200, { items: list }); }
       if (req.method === 'POST') {
@@ -531,7 +531,7 @@ http.createServer(async (req, res) => {
       }
     }
     if (url === '/api/games' && req.method === 'POST') {
-      const a = authSess(req); if (!a) return json(res, 401, { error: 'auth' });
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b = await bigBody(req, 500000);
       const html = String(b.html || '');
       if (html.length < 200 || html.length > 400000) return json(res, 400, { error: 'bad-html' });

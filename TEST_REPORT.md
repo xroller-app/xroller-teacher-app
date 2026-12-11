@@ -24,6 +24,8 @@
 | زر «نسخ النص» ينسخ فعلاً | NOT TESTED | متصفح headless؛ يحتاج تجربة يدوية |
 | «761 طالب / 31 فصل» | PASS | الشاشة بعد إعادة التحميل تعرض الصيغة الصحيحة (لقطة) |
 | كل مسارات المالك الجديدة بدون جلسة | PASS | /api/finance/summary، /api/academy، /api/admin/closed، /api/activity، /api/activity/export كلها 401 |
+| HSTS | PASS | strict-transport-security: max-age=31536000; includeSubDomains على الصفحة و/ |
+| مسارات المالك بعد التشديد | PASS | profile / admin/teachers / auth/sessions / roster/stats / finance / academy / activity: 200 للمالك، 401 بدون جلسة |
 
 ## جولة قبول AI Assistant (ليلة 08-12، على الموقع المباشر)
 | الاختبار | النتيجة | الدليل |

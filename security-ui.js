@@ -247,6 +247,37 @@ window.finDelExp = function (id) {
     if (r.ok) { finReload(); } else { toast('تعذّر الحذف'); }
   }).catch(function () { toast('تعذّر الحذف'); });
 };
+window.loadFinPerms = function () {
+  return fetch('/api/finance/perms', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    S.finperms = (j && j.perms) || {};
+    return S.finperms;
+  }).catch(function () { S.finperms = {}; return S.finperms; });
+};
+window.finPermCard = function (u) {
+  if (!u || u.id === 'owner') return '';
+  var fp = (S.finperms || {})[u.id] || {};
+  var row = function (field, label) {
+    var on = !!fp[field];
+    return '<div class="row"><div class="grow"><b>' + label + '</b></div>'
+      + '<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="finPermSet(\'' + esc(u.id) + '\',\'' + field + '\',this.checked)"><span class="sub">' + (on ? 'مسموح' : 'ممنوع') + '</span></label></div>';
+  };
+  return '<div class="card" style="margin-top:16px"><h2>الصلاحيات المالية</h2>'
+    + '<div class="sub">أي الحقول المالية يراها هذا المستخدم، وهل يسجّل مدفوعات. المالك يرى كل شيء دائماً.</div>'
+    + row('amounts', 'يرى المبالغ (إجمالي الاشتراكات والمصروفات)')
+    + row('paid', 'يرى المدفوع والمتبقي وتاريخ الدفع')
+    + row('dues', 'يرى قائمة المستحقات')
+    + row('record', 'يسجّل المدفوعات ويضيف الاشتراكات والمصروفات')
+    + '</div>';
+};
+window.finPermSet = function (user, field, on) {
+  var cur = Object.assign({}, (S.finperms || {})[user] || {});
+  cur[field] = !!on;
+  post('/api/finance/perms', { user: user, amounts: !!cur.amounts, paid: !!cur.paid, dues: !!cur.dues, record: !!cur.record }).then(function (r) {
+    if (r.ok) { toast('حُفظت الصلاحية المالية'); loadFinPerms().then(function () { go(); }); }
+    else { toast('تعذّر الحفظ'); }
+  }).catch(function () { toast('تعذّر الحفظ'); });
+};
+
 V.finance = function () {
   if (!S.auth) return shell(head('المالية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
   if (S.fin === undefined) { loadFin().then(function () { if (typeof go === 'function') go(); }); return shell(head('المالية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
@@ -334,6 +365,7 @@ function loadClosed() {
   V.perms = function () {
     if (!S.auth) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
     if (S.tc === undefined) { loadTeachers(); return shell(head('الصلاحيات', 'القوائم لكل مستخدم') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
+  if (S.finperms === undefined) { loadFinPerms().then(function () { if (typeof go === 'function') go(); }); }
     var users = S.tc || [];
     if (!users.length) return shell(head('الصلاحيات', '') + '<div class="card"><div class="sub">لا يوجد مستخدمون</div></div>');
     var sel = Math.min(S.psel || 0, users.length - 1), u = users[sel] || {}, m = u.menus || {};
@@ -366,7 +398,7 @@ function loadClosed() {
       '<div class="card"><h2>' + esc(u.name || u.id) + ' · ' + esc(u.email || '') + '</h2>' +
       '<div class="sub">' + esc(u.kind === 'demo' ? 'حساب تجريبي (بيانات وهمية)' : 'حساب المدرسة') + '</div>' +
       '<div style="display:flex;gap:10px;margin:10px 0"><button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',true)">فتح الكل</button>'
-      + '<button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',false)">إغلاق الكل</button></div>' + closeBox + rows + '</div>');
+      + '<button class="btn sm ghost" onclick="permAll(\'' + esc(u.id) + '\',false)">إغلاق الكل</button></div>' + closeBox + rows + finPermCard(u) + '</div>');
   };
 
   var _loadLog = window.loadLog;

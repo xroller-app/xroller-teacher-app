@@ -270,7 +270,7 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/demo/status') { const c = dec(cookie(req, 'dm')); return json(res, 200, c && c.demo ? { demo: true, name: c.name } : { demo: false }); }
     if (url === '/api/demo/logout' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `dm=; Max-Age=0; ${CK}` });
-    if (url === '/api/tasks') return json(res, 200, parseTasks());
+    if (url === '/api/tasks') { const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' }); return json(res, 200, parseTasks()); }
     const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
     if (url === '/api/auth/login' && req.method === 'POST') {
       const ip = req.socket.remoteAddress + (req.headers['x-forwarded-for'] || '');

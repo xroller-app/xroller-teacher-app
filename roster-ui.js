@@ -151,7 +151,7 @@
   function clsWord(n) { var m = n % 100; return (m >= 3 && m <= 10) ? 'فصول' : 'فصل'; }
 
   V.students = function () {
-    if (!S.auth) return shell(head('كشف الطلاب', '') + '<div class="card"><div class="sub">' + 'سجّل الدخول أولاً' + '</div></div>');
+    if (!S.auth) return shell(head('كشف الطلاب', '') + '<div class="card"><div class="sub">' + 'هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك' + '</div></div>');
     var r = rs(), st = r.st;
     if (r.rows === null) loadRoster();
     if (st === null) loadRosterStats();

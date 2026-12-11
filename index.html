@@ -825,7 +825,7 @@ return shell(`${head('رسالة واتساب جاهزة','اكتب فكرتك �
 ${S.waBusy?`<div class="sub" style="margin-top:8px">⏳ يكتب المساعد الآن… (قد تستغرق الصياغة حتى دقيقة)</div>`:''}
 ${out?`<div class="sub" style="margin-top:14px">الرسالة الجاهزة</div><div class="bubble me" dir="auto" style="white-space:pre-line">${esc(out)}</div>
 <a class="btn" style="margin-top:12px;text-decoration:none;display:inline-flex" href="${link}" target="_blank" rel="noopener">فتح في واتساب وإرسال بنفسك</a>`:''}</div>`)},
-log(){if(S.lg===undefined){loadLog()}
+log(){if(!S.auth)return shell(head('سجل النشاط','')+'<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');if(S.lg===undefined){loadLog()}
 if(S.lg===undefined)return shell(`${head('سجل النشاط','جاري التحميل...')}<div class="card"><div class="sub">جاري التحميل...</div></div>`);
 const rows=S.lg.linked?S.lg.log:[];
 return shell(`${head('سجل النشاط','كل ما فعله الموقع أو أُرسل، بالترتيب · قراءة فقط')}
@@ -895,7 +895,7 @@ ${D.ai?`<div class="daidraft">🤖 ${esc(D.ai)}</div>`:''}
 ${(()=>{let h=[];try{h=JSON.parse(localStorage.getItem('xr_doc_hist')||'[]')}catch(e){}return h.length?`<h2 style="margin-top:16px">سجل الفحوصات السابقة</h2><div class="docgrid">${h.slice(0,6).map(x=>`<div class="dchk ${x.ba?'bad':x.wa?'warn':'ok'}"><i class="di"></i><div><b>${esc(x.t)}</b><span>ناجح: ${x.ok} · تحذير: ${x.wa} · مشكلة: ${x.ba}</span></div></div>`).join('')}</div>`:''})()}
 <div class="dlog" id="dlog">${(window.__xrErrs||[]).map(e=>`<div>⚠ ${esc(e.t)} — ${esc(e.m)}</div>`).join('')||'<div class="ok">لا أخطاء JavaScript مسجلة في هذه الجلسة ✓</div>'}</div>
 </div>`)},
-tasks(){const d=S.tk;if(d===undefined){loadTasks();return shell(`${head('متابعة المهام','جاري التحميل...')}<div class="card"><div class="sub">جاري تحميل المهام...</div></div>`)}
+tasks(){if(!S.auth)return shell(head('متابعة المهام','')+'<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');const d=S.tk;if(d===undefined){loadTasks();return shell(`${head('متابعة المهام','جاري التحميل...')}<div class="card"><div class="sub">جاري تحميل المهام...</div></div>`)}
 const L={'✅':'تم ومتحقق','✔':'منفذ','🟡':'جزئي','⬜':'معلق','🔒':'يحتاج موافقتك','⛔':'محظور','🔌':'يحتاج تكامل'};
 const C={'✅':'c-ok','✔':'c-ok','🟡':'c-warn','⬜':'c-mut','🔒':'c-bad','⛔':'c-bad','🔌':'c-warn'};
 const f=S.tkF||'الكل',q=(S.tkQ||'').trim(),mSel=S.tkM||'الكل';
@@ -983,7 +983,7 @@ async function setMenu(key,on){const t=(S.tc||[])[S.tsel||0];if(!t)return;t.menu
  try{await fetch('/api/admin/menus',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:t.id,menus:t.menus})});toast(on?'تم فتح القائمة':'تم إغلاق القائمة');go()}catch(e){toast('تعذّر الحفظ')}}
 function applyMenuPerms(){const m=S.mym;if(!m)return;document.querySelectorAll('aside .nav a').forEach(a=>{const k=(a.getAttribute('href')||'').replace('#/','');a.style.display=(m[k]===false)?'none':''})}
 const __goRaw=go;go=function(){__goRaw();applyMenuPerms()};
-V.profile=function(){
+V.profile=function(){if(!S.auth)return shell(head('الملف الشخصي','')+'<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
  if(S.pf===undefined){loadProfile();return shell(head('الملف الشخصي','جاري التحميل...')+'<div class="card"><div class="sub">جاري التحميل...</div></div>')}
  const p=S.pf||{};
  return shell(head('الملف الشخصي','بياناتك الشخصية — تُحفظ داخل الموقع فقط')+

@@ -213,34 +213,104 @@
       return S.fin;
     }).catch(function () { S.fin = null; return null; });
   };
-  V.finance = function () {
-    if (!S.auth) return shell(head('المالية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
-    if (S.fin === undefined) { loadFin().then(function () { if (typeof go === 'function') go(); }); return shell(head('المالية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
-    if (S.fin === null) return shell(head('المالية', '') + '<div class="card"><div class="sub">تعذّر تحميل البيانات المالية</div><button class="btn sm ghost" onclick="S.fin=undefined;go()">إعادة المحاولة</button></div>');
-    var f = S.fin, tt = f.totals || {};
-    var money = function (n) { return (Math.round((n || 0) * 100) / 100).toLocaleString('en-US'); };
-    var subs = (f.subs || []).map(function (x) {
-      return '<div class="row"><div class="grow"><b>' + esc(x.who || '—') + '</b><div class="sub">' + esc(x.type || '') + '</div></div>'
-        + '<div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div>'
-        + '<div class="sub" dir="ltr">' + esc(String(x.due || '').slice(0, 10)) + '</div></div>';
-    }).join('');
-    var exps = (f.expenses || []).map(function (x) {
-      return '<div class="row"><div class="grow"><b>' + esc(x.label || '—') + '</b></div><div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div></div>';
-    }).join('');
-    return shell(head('المالية', 'مجاميع من بيانات الاشتراكات والمصروفات المسجلة فقط') +
-      '<div class="note">تنبيه: لا يوجد حتى الآن حقل «مدفوع» على الاشتراك، فالأرقام هنا مجاميع المبالغ المسجلة وتواريخ الاستحقاق كما هي. تتبّع المدفوع/المتبقي يحتاج إضافة حالة الدفع أولاً.</div>' +
-      '<div class="grid g2" style="margin-bottom:16px">'
-      + '<div class="card"><h2>' + money(tt.subsTotal) + '</h2><div class="sub">إجمالي الاشتراكات · ' + (tt.subsCount || 0) + ' سجل</div></div>'
-      + '<div class="card"><h2>' + money(tt.expTotal) + '</h2><div class="sub">المصروفات · ' + (tt.expCount || 0) + ' بند</div></div>'
-      + '<div class="card"><h2>' + money(tt.net) + '</h2><div class="sub">الصافي (اشتراكات − مصروفات)</div></div>'
-      + '<div class="card"><h2>' + (tt.pastDueCount || 0) + '</h2><div class="sub">اشتراكات تاريخ استحقاقها مضى</div></div>'
-      + '</div>'
-      + '<div class="card"><h2>الاشتراكات</h2>' + (subs || '<div class="sub">لا توجد اشتراكات مسجلة بعد</div>') + '</div>'
-      + '<div class="card"><h2>المصروفات</h2>' + (exps || '<div class="sub">لا توجد مصروفات مسجلة بعد</div>') + '</div>'
-      + '<button class="btn sm ghost" onclick="S.fin=undefined;go()">تحديث</button>');
-  };
+  window.finReload = function () { S.fin = undefined; loadFin().then(function () { if (typeof go === 'function') go(); }); };
+window.finPick = function (id) { S.finSel = id; go(); };
+window.finSaveSub = function () {
+  var who = String(g('fWho') || '').trim();
+  if (!who) { toast('اكتب اسم الطالب أو ولي الأمر'); return; }
+  post('/api/finance/sub', { who: who, type: g('fType') || '', amount: g('fAmt') || 0, due: g('fDue') || '' }).then(function (r) {
+    if (r.ok) { toast('حُفظ الاشتراك'); finReload(); } else { toast('تعذّر الحفظ'); }
+  }).catch(function () { toast('تعذّر الحفظ'); });
+};
+window.finPay = function () {
+  var id = g('fPaySub');
+  if (!id) { toast('اختر الاشتراك أولاً'); return; }
+  var body = { id: id, paid: g('fPayAmt') || 0, paidAt: g('fPayDate') || '', status: g('fPayStatus') || 'unpaid' };
+  post('/api/finance/sub', body).then(function (r) {
+    if (r.ok) { toast('سُجّلت الدفعة'); finReload(); } else { toast('تعذّر تسجيل الدفعة'); }
+  }).catch(function () { toast('تعذّر تسجيل الدفعة'); });
+};
+window.finDelSub = function (id) {
+  post('/api/finance/sub/delete', { id: id }).then(function (r) {
+    if (r.ok) { toast('حُذف السجل'); finReload(); } else { toast('تعذّر الحذف'); }
+  }).catch(function () { toast('تعذّر الحذف'); });
+};
+window.finAddExp = function () {
+  var label = String(g('fExpLabel') || '').trim();
+  if (!label) { toast('اكتب بند المصروف'); return; }
+  post('/api/finance/expense', { label: label, amount: g('fExpAmt') || 0 }).then(function (r) {
+    if (r.ok) { toast('حُفظ المصروف'); finReload(); } else { toast('تعذّر الحفظ'); }
+  }).catch(function () { toast('تعذّر الحفظ'); });
+};
+window.finDelExp = function (id) {
+  post('/api/finance/expense/delete', { id: id }).then(function (r) {
+    if (r.ok) { finReload(); } else { toast('تعذّر الحذف'); }
+  }).catch(function () { toast('تعذّر الحذف'); });
+};
+V.finance = function () {
+  if (!S.auth) return shell(head('المالية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
+  if (S.fin === undefined) { loadFin().then(function () { if (typeof go === 'function') go(); }); return shell(head('المالية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
+  if (S.fin === null) return shell(head('المالية', '') + '<div class="card"><div class="sub">تعذّر تحميل البيانات المالية</div><button class="btn sm ghost" onclick="finReload()">إعادة المحاولة</button></div>');
+  var f = S.fin, tt = f.totals || {}, can = f.can || {};
+  var money = function (n) { return (Math.round((n || 0) * 100) / 100).toLocaleString('en-US'); };
+  var chip = function (st) { return st === 'paid' ? '<b class="ok">مدفوع</b>' : '<b class="bad">غير مدفوع</b>'; };
+  var subs = f.subs || [], dues = f.dues || [], exps = f.expenses || [];
+  var rows = subs.length ? subs.map(function (x) {
+    var s = '<div class="row"><div class="grow"><b>' + esc(x.who || '—') + '</b><div class="sub">' + esc(x.type || '') + (x.due ? ' · استحقاق ' + esc(x.due) : '') + '</div></div>';
+    if (can.amounts) s += '<div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div>';
+    if (can.paid) s += '<div class="grow" dir="ltr" style="text-align:right">' + money(x.paid) + '<div class="sub">متبقي ' + money(x.remaining) + '</div></div>';
+    s += '<div>' + chip(x.status) + (x.paidAt ? '<div class="sub" dir="ltr">' + esc(x.paidAt) + '</div>' : '') + '</div>';
+    if (can.record) s += '<div style="display:flex;gap:6px"><button class="btn sm ghost" onclick="finPick(\'' + esc(x.id) + '\')">تسجيل دفعة</button><button class="btn sm ghost" onclick="finDelSub(\'' + esc(x.id) + '\')">حذف</button></div>';
+    return s + '</div>';
+  }).join('') : '<div class="sub">لا توجد اشتراكات مسجلة بعد</div>';
+  var dueRows = dues.length ? dues.map(function (x) {
+    return '<div class="row"><div class="grow"><b>' + esc(x.who || '—') + '</b><div class="sub">' + (x.overdue ? '<b class="bad">متأخر</b>' : 'قائم') + (x.due ? ' · ' + esc(x.due) : '') + '</div></div>'
+      + (can.amounts && x.amount !== undefined ? '<div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div>' : '')
+      + (x.remaining !== undefined ? '<div class="grow" dir="ltr" style="text-align:right"><b>' + money(x.remaining) + '</b><div class="sub">متبقي</div></div>' : '') + '</div>';
+  }).join('') : '<div class="sub">لا توجد مستحقات — كل الاشتراكات المسجلة مدفوعة</div>';
+  var expRows = exps.length ? exps.map(function (x) {
+    return '<div class="row"><div class="grow"><b>' + esc(x.label || '—') + '</b></div><div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div>'
+      + (can.record ? '<div><button class="btn sm ghost" onclick="finDelExp(\'' + esc(x.id) + '\')">حذف</button></div>' : '') + '</div>';
+  }).join('') : '<div class="sub">لا توجد مصروفات مسجلة بعد</div>';
+  var payOpts = '<option value="">— اختر الاشتراك —</option>' + subs.map(function (x) {
+    return '<option value="' + esc(x.id) + '"' + (S.finSel === x.id ? ' selected' : '') + '>' + esc(x.who || x.id) + (can.amounts ? ' · ' + money(x.amount) : '') + (x.status === 'paid' ? ' · مدفوع' : '') + '</option>';
+  }).join('');
+  var cards = '<div class="grid g2" style="margin-bottom:16px">';
+  if (can.amounts) {
+    cards += '<div class="card"><h2>' + money(tt.subsTotal) + '</h2><div class="sub">إجمالي الاشتراكات · ' + (tt.subsCount || 0) + ' سجل</div></div>';
+    cards += '<div class="card"><h2>' + money(tt.expTotal) + '</h2><div class="sub">المصروفات · ' + (tt.expCount || 0) + ' بند</div></div>';
+    cards += '<div class="card"><h2>' + money(tt.net) + '</h2><div class="sub">الصافي (اشتراكات − مصروفات)</div></div>';
+  }
+  if (can.paid) {
+    cards += '<div class="card"><h2>' + money(tt.paidTotal) + '</h2><div class="sub">المدفوع · ' + (tt.paidCount || 0) + ' سجل</div></div>';
+    cards += '<div class="card"><h2>' + money(tt.remainingTotal) + '</h2><div class="sub">المتبقي (مستحقات) · ' + (tt.unpaidCount || 0) + ' غير مدفوع</div></div>';
+  }
+  cards += '<div class="card"><h2>' + (tt.pastDueCount || 0) + '</h2><div class="sub">اشتراكات غير مدفوعة تجاوزت تاريخ الاستحقاق</div></div></div>';
+  var addCard = can.record ? '<div class="card"><h2>إضافة اشتراك</h2>'
+    + '<div class="grid g2"><div><label>الطالب / ولي الأمر</label><input id="fWho" placeholder="الاسم"></div>'
+    + '<div><label>النوع</label><input id="fType" placeholder="شهري / ترم / سنوي"></div>'
+    + '<div><label>المبلغ</label><input id="fAmt" dir="ltr" inputmode="decimal" placeholder="0"></div>'
+    + '<div><label>تاريخ الاستحقاق</label><input id="fDue" type="date" dir="ltr"></div></div>'
+    + '<button class="btn" style="margin-top:12px" onclick="finSaveSub()">حفظ الاشتراك</button></div>' : '';
+  var payCard = can.record ? '<div class="card"><h2>تسجيل دفعة</h2>'
+    + '<div class="sub">الحالة والمبلغ المدفوع وتاريخ الدفع. المتبقي = المبلغ − المدفوع.</div>'
+    + '<div style="margin-top:10px"><label>الاشتراك</label><select id="fPaySub">' + payOpts + '</select></div>'
+    + '<div class="grid g2" style="margin-top:10px"><div><label>المبلغ المدفوع</label><input id="fPayAmt" dir="ltr" inputmode="decimal" placeholder="0"></div>'
+    + '<div><label>تاريخ الدفع</label><input id="fPayDate" type="date" dir="ltr"></div>'
+    + '<div><label>الحالة</label><select id="fPayStatus"><option value="paid">مدفوع</option><option value="unpaid">غير مدفوع</option></select></div></div>'
+    + '<button class="btn" style="margin-top:12px" onclick="finPay()">حفظ الدفعة</button></div>' : '';
+  var expCard = can.amounts ? '<div class="card"><h2>المصروفات</h2>' + expRows
+    + (can.record ? '<div class="grid g2" style="margin-top:12px"><div><label>البند</label><input id="fExpLabel" placeholder="إيجار / كهرباء / طباعة"></div><div><label>المبلغ</label><input id="fExpAmt" dir="ltr" inputmode="decimal" placeholder="0"></div></div><button class="btn" style="margin-top:12px" onclick="finAddExp()">حفظ المصروف</button>' : '') + '</div>' : '';
+  return shell(head('المالية', 'حالة الدفع والمبلغ المدفوع وتاريخ الدفع لكل اشتراك · والمستحقات = الإجمالي − المدفوع') +
+    cards +
+    '<div class="card"><h2>الاشتراكات</h2>' + rows + '</div>' +
+    payCard + addCard +
+    '<div class="card"><h2>المستحقات</h2><div class="sub">كل اشتراك باقي عليه مبلغ، الأقدم استحقاقاً أولاً</div>' + dueRows + '</div>' +
+    expCard +
+    '<button class="btn sm ghost" style="margin-top:12px" onclick="finReload()">تحديث</button>');
+};
 
-  function loadClosed() {
+function loadClosed() {
     return fetch('/api/admin/closed', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       S.closed = {};
       ((j && j.items) || []).forEach(function (x) { S.closed[x.id] = x; });

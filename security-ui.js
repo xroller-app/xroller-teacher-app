@@ -279,7 +279,7 @@ window.finPermSet = function (user, field, on) {
 };
 
 V.finance = function () {
-  if (!S.auth) return shell(head('المالية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
+  if (!S.auth && !S.finCan) return shell(head('المالية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
   if (S.fin === undefined) { loadFin().then(function () { if (typeof go === 'function') go(); }); return shell(head('المالية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
   if (S.fin === null) return shell(head('المالية', '') + '<div class="card"><div class="sub">تعذّر تحميل البيانات المالية</div><button class="btn sm ghost" onclick="finReload()">إعادة المحاولة</button></div>');
   var f = S.fin, tt = f.totals || {}, can = f.can || {};
@@ -434,6 +434,7 @@ function loadClosed() {
         nav.push(['remind', 'تذكير بالدفع', 'chk']);
         if (S.tc === undefined && typeof loadTeachers === 'function') loadTeachers();
       }
+      if (typeof S !== 'undefined' && !S.auth && S.finCan) { for (var mf = nav.length - 1; mf >= 0; mf--) { if (nav[mf][0] === 'finance') nav.splice(mf, 1); } nav.push(['finance', 'المالية', 'chk']); }
     } catch (e) {}
     var r = _go.apply(this, arguments);
     try {

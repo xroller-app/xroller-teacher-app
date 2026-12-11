@@ -451,10 +451,10 @@
 - [⬜] T404 — Input Validation.
 - [⬜] T405 — Output Encoding.
 - [⬜] T406 — Rate Limiting.
-- [⬜] T407 — Authentication Security.
-- [⬜] T408 — Authorization Checks.
-- [⬜] T409 — CORS Review.
-- [⬜] T410 — Security Headers.
+- [✅] Authentication Security. (11-12: scrypt، جلسة 8 ساعات، حد 5 محاولات/دقيقة، أكواد استرجاع، الجلسات محفوظة في Turso — متحقق لايف)
+- [✅] Authorization Checks. (11-12: كل مسار جلسة صار يشترط علم المالك a.s.o===1 — 15 موضعاً؛ المالك 200 والزائر 401 — متحقق لايف)
+- [✅] CORS Review. (11-12: لا يُرسل Access-Control-Allow-Origin إطلاقاً؛ التحقق من المتصفح على /api/roster)
+- [✅] Security Headers. (11-12: nosniff، X-Frame-Options DENY، Referrer-Policy، Permissions-Policy، وHSTS max-age=31536000 — متحقق لايف على الصفحة والـAPI)
 - [⬜] T411 — Secret Management.
 - [⬜] T412 — Dependency Vulnerability Checks.
 - [⬜] T413 — Backup Creation.
@@ -563,8 +563,8 @@
 
 ## الملخص
 - ✅: 140
-- ✔: 149
+- ✔: 153
 - 🟡: 20
-- ⬜: 304
+- ⬜: 300
 - 🔒: 19
 - الإجمالي: 492

@@ -279,14 +279,47 @@ window.finPermSet = function (user, field, on) {
   }).catch(function () { toast('تعذّر الحفظ'); });
 };
 
+window.finApplyTx = function () {
+  S.finFrom = (document.getElementById('fTxFrom') || {}).value || '';
+  S.finTo = (document.getElementById('fTxTo') || {}).value || '';
+  loadFinTx();
+};
+window.loadFinTx = function () {
+  var qs = '?from=' + encodeURIComponent(S.finFrom || '') + '&to=' + encodeURIComponent(S.finTo || '');
+  return fetch('/api/finance/tx' + qs, { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    S.finTx = j || { count: 0, items: [], sums: { paid: 0, exp: 0 } };
+    if (typeof go === 'function') go();
+    return S.finTx;
+  }).catch(function () { S.finTx = { count: 0, items: [], sums: { paid: 0, exp: 0 } }; });
+};
+window.finExport = function () {
+  var qs = '?from=' + encodeURIComponent(S.finFrom || '') + '&to=' + encodeURIComponent(S.finTo || '');
+  location.href = '/api/finance/export' + qs;
+};
 V.finance = function () {
   if (!S.auth && !S.finCan) return shell(head('المالية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
   if (S.fin === undefined) { loadFin().then(function () { if (typeof go === 'function') go(); }); return shell(head('المالية', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
   if (S.fin === null) return shell(head('المالية', '') + '<div class="card"><div class="sub">تعذّر تحميل البيانات المالية</div><button class="btn sm ghost" onclick="finReload()">إعادة المحاولة</button></div>');
+  if (S.finTx === undefined) { S.finTx = null; loadFinTx(); }
   var f = S.fin, tt = f.totals || {}, can = f.can || {};
   var money = function (n) { return (Math.round((n || 0) * 100) / 100).toLocaleString('en-US'); };
   var chip = function (st) { return st === 'paid' ? '<b class="ok">مدفوع</b>' : '<b class="bad">غير مدفوع</b>'; };
   var subs = f.subs || [], dues = f.dues || [], exps = f.expenses || [];
+  var KIND = { sub_add: 'إضافة اشتراك', sub_edit: 'تعديل اشتراك', sub_pay: 'تسجيل دفعة', sub_del: 'حذف اشتراك', exp_add: 'إضافة مصروف', exp_del: 'حذف مصروف' };
+  var tx = S.finTx || { count: 0, items: [], sums: { paid: 0, exp: 0 } };
+  var txRows = (tx.items || []).length ? tx.items.map(function (x) {
+    return '<div class="row"><div class="grow"><b>' + esc(KIND[x.kind] || x.kind) + '</b><div class="sub">' + esc(x.who || '') + (x.by ? ' · ' + esc(x.by) : '') + '</div></div>'
+      + '<div class="grow" dir="ltr" style="text-align:right">' + (x.paid ? money(x.paid) : (x.amount ? money(x.amount) : '')) + '</div>'
+      + '<div class="sub" dir="ltr">' + esc(String(x.t || '').slice(0, 10)) + '</div></div>';
+  }).join('') : '<div class="sub">لا توجد معاملات مسجلة في هذه الفترة</div>';
+  var txCard = '<div class="card"><h2>المعاملات المالية</h2>'
+    + '<div class="sub">كل عملية مالية مسجلة بالتاريخ ومن قام بها · مدفوعات الفترة: ' + money(tx.sums && tx.sums.paid) + ' · مصروفات الفترة: ' + money(tx.sums && tx.sums.exp) + '</div>'
+    + '<div class="grid g2" style="margin:10px 0"><div><label>من تاريخ</label><input id="fTxFrom" type="date" dir="ltr" value="' + esc(S.finFrom || '') + '"></div>'
+    + '<div><label>إلى تاريخ</label><input id="fTxTo" type="date" dir="ltr" value="' + esc(S.finTo || '') + '"></div></div>'
+    + '<div style="display:flex;gap:8px"><button class="btn sm" onclick="finApplyTx()">تطبيق الفترة</button>'
+    + '<button class="btn sm ghost" onclick="finExport()">تصدير CSV</button></div>'
+    + txRows + '</div>';
+
   var rows = subs.length ? subs.map(function (x) {
     var s = '<div class="row"><div class="grow"><b>' + esc(x.who || '—') + '</b><div class="sub">' + esc(x.type || '') + (x.due ? ' · استحقاق ' + esc(x.due) : '') + '</div></div>';
     if (can.amounts) s += '<div class="grow" dir="ltr" style="text-align:right">' + money(x.amount) + '</div>';
@@ -338,7 +371,7 @@ V.finance = function () {
     '<div class="card"><h2>الاشتراكات</h2>' + rows + '</div>' +
     payCard + addCard +
     '<div class="card"><h2>المستحقات</h2><div class="sub">كل اشتراك باقي عليه مبلغ، الأقدم استحقاقاً أولاً</div>' + dueRows + '</div>' +
-    expCard +
+    expCard + txCard +
     '<button class="btn sm ghost" style="margin-top:12px" onclick="finReload()">تحديث</button>');
 };
 

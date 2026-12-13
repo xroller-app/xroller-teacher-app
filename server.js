@@ -491,6 +491,11 @@ http.createServer(async (req, res) => {
         return { id: String(x.id || ('s' + (i + 1))), who: String(x.who || ''), type: String(x.type || ''), amount: amount, paid: paid, remaining: Math.max(0, amount - paid), status: st, due: String(x.due || '').slice(0, 10), paidAt: String(x.paidAt || '').slice(0, 10) };
       });
     };
+    const finLog = async function (kind, rec, by) {
+      const tx = (await kvGet('fin_tx')) || [];
+      tx.unshift({ t: new Date().toISOString(), kind: String(kind || ''), who: String((rec && (rec.who || rec.label)) || ''), amount: finNum(rec && rec.amount), paid: finNum(rec && rec.paid), status: String((rec && rec.status) || ''), by: String(by || '') });
+      await kvSet('fin_tx', tx.slice(0, 1000));
+    };
     if (url === '/api/finance/summary' || url === '/api/finance/dues') {
       const fw = finWho(req); const g = await finGrant(fw);
       if (!fw || !g || !(g.amounts || g.paid || g.dues)) return json(res, 401, { error: 'auth' });
@@ -520,6 +525,32 @@ http.createServer(async (req, res) => {
       if (g.paid) { totals.paidTotal = all.reduce(function (s, x) { return s + x.paid; }, 0); totals.remainingTotal = all.reduce(function (s, x) { return s + x.remaining; }, 0); }
       return json(res, 200, { subs: view, expenses: expenses, dues: dues.map(function (x) { return { id: x.id, who: x.who, due: x.due, status: x.status, overdue: !!(x.due && x.due < today) }; }), totals: totals, can: g });
     }
+    if (url === '/api/finance/tx' || url === '/api/finance/export') {
+      const fw = finWho(req); const g = await finGrant(fw);
+      if (!fw || !g || !(g.amounts || g.paid)) return json(res, 401, { error: 'auth' });
+      const uq = new URL(req.url, 'http://x');
+      const from = String(uq.searchParams.get('from') || '').slice(0, 10);
+      const to = String(uq.searchParams.get('to') || '').slice(0, 10);
+      const kind = String(uq.searchParams.get('kind') || '');
+      const all = (await kvGet('fin_tx')) || [];
+      const items = all.filter(function (x) {
+        const d = String(x.t || '').slice(0, 10);
+        if (from && d < from) return false;
+        if (to && d > to) return false;
+        if (kind && x.kind !== kind) return false;
+        return true;
+      });
+      const sums = { paid: 0, exp: 0 };
+      items.forEach(function (x) { if (x.kind === 'sub_pay') sums.paid += finNum(x.paid); if (x.kind === 'exp_add') sums.exp += finNum(x.amount); });
+      if (url === '/api/finance/tx') return json(res, 200, { count: items.length, items: items, sums: sums, range: { from: from, to: to } });
+      const subs = await finSubs();
+      const rows = [['النوع', 'الاسم', 'المبلغ', 'المدفوع', 'المتبقي', 'الحالة', 'التاريخ', 'بواسطة']];
+      subs.forEach(function (x) { rows.push(['اشتراك', x.who, x.amount, x.paid, x.remaining, (x.status === 'paid' ? 'مدفوع' : 'غير مدفوع'), (x.paidAt || x.due || ''), '']); });
+      items.forEach(function (x) { rows.push(['معاملة: ' + x.kind, x.who, x.amount, x.paid, '', x.status, String(x.t || '').slice(0, 10), x.by]); });
+      const csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="finance-report.csv"', 'Cache-Control': 'no-store' });
+      return res.end('\ufeff' + csv);
+    }
     if (url === '/api/finance/sub' && req.method === 'POST') {
       const fw = finWho(req); const g = await finGrant(fw);
       if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
@@ -546,6 +577,7 @@ http.createServer(async (req, res) => {
       if (idx >= 0) { subs[idx] = Object.assign({}, base, rec, { id: id }); }
       else { rec.id = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); subs.push(rec); }
       await kvSet('adm_subs', subs);
+      await finLog(idx >= 0 ? (rec.status === 'paid' ? 'sub_pay' : 'sub_edit') : 'sub_add', rec, fw.key);
       logEv(fw.key, (idx >= 0 ? 'تعديل اشتراك: ' : 'إضافة اشتراك: ') + rec.who + ' — ' + (rec.status === 'paid' ? 'مدفوع' : 'غير مدفوع') + (rec.paid ? ' · ' + rec.paid : ''));
       return json(res, 200, { ok: true, id: idx >= 0 ? id : rec.id });
     }
@@ -554,9 +586,11 @@ http.createServer(async (req, res) => {
       if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
       const b = await body(req); const id = String(b.id || '').trim();
       const subs = (await kvGet('adm_subs')) || [];
+      const gone = subs.find(function (x) { return String(x.id) === id; }) || {};
       const next = subs.filter(function (x) { return String(x.id) !== id; });
       if (next.length === subs.length) return json(res, 404, { error: 'missing' });
       await kvSet('adm_subs', next);
+      await finLog('sub_del', gone, fw.key);
       logEv(fw.key, 'حذف سجل اشتراك');
       return json(res, 200, { ok: true });
     }
@@ -568,6 +602,7 @@ http.createServer(async (req, res) => {
       const exp = (await kvGet('adm_expenses')) || [];
       exp.push({ id: 'e' + Date.now().toString(36), label: label, amount: Math.max(0, finNum(b.amount)) });
       await kvSet('adm_expenses', exp);
+      await finLog('exp_add', { label: label, amount: Math.max(0, finNum(b.amount)) }, fw.key);
       logEv(fw.key, 'إضافة مصروف: ' + label);
       return json(res, 200, { ok: true });
     }
@@ -576,8 +611,10 @@ http.createServer(async (req, res) => {
       if (!fw || !g || !g.record) return json(res, 401, { error: 'auth' });
       const b = await body(req); const id = String(b.id || '').trim();
       const exp = (await kvGet('adm_expenses')) || [];
+      const gone2 = exp.find(function (x) { return String(x.id) === id; }) || {};
       const next = exp.filter(function (x) { return String(x.id) !== id; });
       await kvSet('adm_expenses', next);
+      await finLog('exp_del', gone2, fw.key);
       logEv(fw.key, 'حذف مصروف');
       return json(res, 200, { ok: true });
     }

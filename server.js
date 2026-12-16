@@ -633,6 +633,52 @@ http.createServer(async (req, res) => {
       const mp = (await kvGet('fin_perms')) || {};
       return json(res, 200, { perms: mp });
     }
+    // ---------- Org: branches, groups, teachers, classes, timetable ----------
+    const ORG_COLS = { branches: 'adm_branches', groups: 'adm_groups', teachers: 'adm_teachers', classes: 'adm_classes', timetable: 'adm_timetable' };
+    const ORG_FIELDS = {
+      branches: ['name', 'city', 'address', 'phone', 'active'],
+      groups: ['name', 'stage', 'note'],
+      teachers: ['name', 'email', 'phone', 'subject', 'branch', 'active'],
+      classes: ['name', 'grade', 'group', 'teacher', 'branch', 'room'],
+      timetable: ['class', 'day', 'from', 'to', 'room']
+    };
+    if (url === '/api/org') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const out = {};
+      for (const k in ORG_COLS) out[k] = (await kvGet(ORG_COLS[k])) || [];
+      return json(res, 200, out);
+    }
+    if (url === '/api/org/save' && req.method === 'POST') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const b = await body(req);
+      const col = String(b.col || '').trim();
+      if (!ORG_COLS[col]) return json(res, 400, { error: 'col' });
+      const src = b.item && typeof b.item === 'object' ? b.item : null;
+      if (!src) return json(res, 400, { error: 'item' });
+      const rec = {};
+      ORG_FIELDS[col].forEach(function (f) { if (src[f] !== undefined) rec[f] = String(src[f]).slice(0, 120).trim(); });
+      if (!rec.name && !rec.class) return json(res, 400, { error: 'name' });
+      const items = (await kvGet(ORG_COLS[col])) || [];
+      const id = String(src.id || '').trim();
+      const idx = id ? items.findIndex(function (x) { return String(x.id) === id; }) : -1;
+      if (idx >= 0) items[idx] = Object.assign({}, items[idx], rec, { id: id });
+      else { rec.id = col.slice(0, 3) + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); items.push(rec); }
+      await kvSet(ORG_COLS[col], items);
+      logEv('owner', (idx >= 0 ? 'تعديل ' : 'إضافة ') + col + ': ' + (rec.name || rec.class));
+      return json(res, 200, { ok: true, id: idx >= 0 ? id : rec.id, items: items });
+    }
+    if (url === '/api/org/delete' && req.method === 'POST') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const b = await body(req);
+      const col = String(b.col || '').trim(); const id = String(b.id || '').trim();
+      if (!ORG_COLS[col]) return json(res, 400, { error: 'col' });
+      const items = (await kvGet(ORG_COLS[col])) || [];
+      const next = items.filter(function (x) { return String(x.id) !== id; });
+      if (next.length === items.length) return json(res, 404, { error: 'missing' });
+      await kvSet(ORG_COLS[col], next);
+      logEv('owner', 'حذف ' + col);
+      return json(res, 200, { ok: true, items: next });
+    }
     if (url === '/api/admin/closed') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const cm = (await kvGet('closed_users')) || {}, now = Date.now();
@@ -798,6 +844,6 @@ http.createServer(async (req, res) => {
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }
   fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; }
     let out = d;
-    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
+    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
     res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(out); });
 }).listen(PORT, () => { console.log('listening', PORT); tdbInit(); });

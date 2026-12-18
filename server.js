@@ -174,7 +174,7 @@ function logEv(u, what) {
 // --- tiny rate limit for login attempts
 const hits = new Map(); function limited(ip) { const n = Date.now(), a = (hits.get(ip) || []).filter(t => n - t < 60000); a.push(n); hits.set(ip, a); return a.length > 5; }
 const cookie = (req, k) => ((req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(k + '=')) || '').slice(k.length + 1);
-const body = r => new Promise(ok => { let b = ''; r.on('data', c => { b += c; if (b.length > 10000) r.destroy(); }); r.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({}); } }); });
+const body = (r, lim = 10000) => new Promise(ok => { let b = ''; r.on('data', c => { b += c; if (b.length > lim) r.destroy(); }); r.on('end', () => { try { ok(JSON.parse(b)); } catch (e) { ok({}); } }); });
 const json = (res, c, o, h = {}) => { res.writeHead(c, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...h }); res.end(JSON.stringify(o)); };
 const CK = 'HttpOnly; Secure; SameSite=Lax; Path=/';
 
@@ -745,7 +745,7 @@ http.createServer(async (req, res) => {
       const tk = String(qs.get('token') || '');
       const m = (await kvGet('brand_tokens')) || {};
       if (!tk || !(m[tk] > Date.now())) return json(res, 401, { error: 'token' });
-      const b = await body(req);
+      const b = await body(req, 3000000);
       const name = String(b.name || 'logo').slice(0, 80);
       const d = String(b.dataUrl || '');
       if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(d) || d.length > 2000000) return json(res, 400, { error: 'bad-image' });
@@ -762,6 +762,14 @@ http.createServer(async (req, res) => {
     if (url === '/api/brand' && req.method === 'POST') {
       const a0 = authSess(req); if (!(a0 && a0.s && a0.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b0 = await body(req);
+      if (String(b0.op || '') === 'delete') {
+        const nm = String(b0.name || '');
+        const raw0 = (await kvGet('brand_logos')) || [];
+        const kept0 = raw0.filter(function (x) { return String(x.name || '') !== nm; });
+        await kvSet('brand_logos', kept0);
+        if (kept0.length !== raw0.length) logEv('owner', 'حذف لوجو: ' + nm);
+        return json(res, 200, { ok: true, before: raw0.length, after: kept0.length });
+      }
       if (String(b0.op || '') === 'dedupe') {
         const raw = (await kvGet('brand_logos')) || [];
         const seen = {}; const kept = [];

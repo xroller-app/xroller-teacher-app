@@ -85,8 +85,77 @@
     return '<div><label>' + esc(label) + '</label><input data-k="' + key + '" value="' + esc(val) + '"></div>';
   }
 
+  // ---- class students ----
+  function clsLoad(id) {
+    return fetch('/api/org/class/students?classId=' + encodeURIComponent(id), { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { S.clsData = j || { class: {}, students: [] }; if (typeof go === 'function') go(); return S.clsData; })
+      .catch(function () { S.clsData = { class: {}, students: [] }; });
+  }
+  window.orgStudents = function (id) { S.clsOpen = id; S.clsData = undefined; S.clsQ = ''; S.clsRes = null; go(); };
+  window.orgCloseStudents = function () { S.clsOpen = null; S.clsData = undefined; go(); };
+  window.clsAdd = function (student) {
+    fetch('/api/org/class/students', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ classId: S.clsOpen, op: 'add', student: student }) })
+      .then(function (r) { return r.ok; }).then(function (ok) {
+        if (ok) { toast('أُضيف الطالب'); S.clsData = undefined; clsLoad(S.clsOpen); } else toast('تعذّر الإضافة');
+      }).catch(function () { toast('تعذّر الإضافة'); });
+  };
+  window.clsAddManual = function () {
+    var n = (document.getElementById('clsNewName') || {}).value || '';
+    var sid = (document.getElementById('clsNewSid') || {}).value || '';
+    if (!String(n).trim()) { toast('اكتب اسم الطالب'); return; }
+    clsAdd({ name: String(n).trim(), sid: String(sid).trim() });
+  };
+  window.clsSearch = function () {
+    var q = (document.getElementById('clsQ') || {}).value || '';
+    S.clsQ = q;
+    fetch('/api/roster?q=' + encodeURIComponent(q) + '&size=8', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { S.clsRes = (j && j.rows) || []; go(); })
+      .catch(function () { S.clsRes = []; go(); });
+  };
+  window.clsRemove = function (sid) {
+    fetch('/api/org/class/students', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ classId: S.clsOpen, op: 'remove', studentId: sid }) })
+      .then(function (r) { return r.ok; }).then(function (ok) { if (ok) { S.clsData = undefined; clsLoad(S.clsOpen); } else toast('تعذّر الحذف'); });
+  };
+  window.clsClear = function () {
+    var run = function () {
+      fetch('/api/org/class/students', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ classId: S.clsOpen, op: 'clear' }) })
+        .then(function (r) { return r.ok; }).then(function (ok) { if (ok) { toast('تم تفريغ الفصل'); S.clsData = undefined; clsLoad(S.clsOpen); } });
+    };
+    if (window.xrConfirm) window.xrConfirm({ title: 'تفريغ طلاب الفصل', desc: 'سيُزال كل الطلاب من هذا الفصل. كشف الطلاب نفسه لا يتأثر.', confirm: 'تفريغ', onYes: run });
+    else run();
+  };
+  function clsStudentsView() {
+    var id = S.clsOpen;
+    if (S.clsData === undefined) { clsLoad(id); return shell(head('طلاب الفصل', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
+    var d = S.clsData || { class: {}, students: [] };
+    var c = d.class || {}, st = d.students || [];
+    var res = S.clsRes;
+    var resHtml = res === null ? '<div class="sub">اكتب حرفين من الاسم أو رقم الطالب ثم «بحث في الكشف»</div>'
+      : (res.length ? res.map(function (r) {
+        var sid = String(r.sid || r.id || r.name || '');
+        return '<div class="row"><div class="grow"><b>' + esc(r.name || '') + '</b><div class="sub">' + esc(String(r.sid || '')) + (r.cls ? ' · ' + esc(String(r.cls)) : '') + '</div></div>'
+          + '<button class="btn sm" onclick="clsAdd(' + JSON.stringify({ id: sid, name: r.name || '', sid: r.sid || '' }).replace(/"/g, '&quot;') + ')">إضافة</button></div>';
+      }).join('') : '<div class="sub">لا نتائج في الكشف</div>');
+    var list = st.length ? st.map(function (s) {
+      return '<div class="row"><div class="grow"><b>' + esc(s.name || '') + '</b><div class="sub" dir="ltr">' + esc(String(s.id || '')) + (s.sid ? ' · ' + esc(String(s.sid)) : '') + '</div></div>'
+        + '<button class="btn sm ghost" onclick="clsRemove(\'' + esc(String(s.id || '')) + '\')">إزالة</button></div>';
+    }).join('') : '<div class="sub">لا يوجد طلاب في هذا الفصل بعد</div>';
+    return shell(head('طلاب الفصل · ' + esc(c.name || ''), 'المعرّف الثابت للفصل: ' + esc(String(id || '')) + ' · ' + st.length + ' طالب') +
+      '<div class="card"><div style="display:flex;gap:8px;align-items:center"><button class="btn sm ghost" onclick="orgCloseStudents()">رجوع للفصول</button>'
+      + '<button class="btn sm ghost" onclick="clsClear()">تفريغ الفصل</button></div></div>' +
+      '<div class="card"><h2>إضافة من كشف الطلاب</h2><div class="sub">بحث للقراءة فقط — كشف الطلاب نفسه لا يتغيّر</div>'
+      + '<div style="display:flex;gap:8px;margin-top:10px"><input id="clsQ" placeholder="اسم أو رقم الطالب" value="' + esc(S.clsQ || '') + '"><button class="btn sm" onclick="clsSearch()">بحث في الكشف</button></div>'
+      + '<div style="margin-top:10px">' + resHtml + '</div></div>' +
+      '<div class="card"><h2>إضافة يدوية</h2><div class="sub">لبيانات تجريبية أو طالب غير موجود في الكشف</div>'
+      + '<div class="grid g2" style="margin-top:10px"><div><label>اسم الطالب</label><input id="clsNewName" placeholder="الاسم"></div><div><label>رقم الطالب (اختياري)</label><input id="clsNewSid" dir="ltr" placeholder="SID"></div></div>'
+      + '<button class="btn" style="margin-top:12px" onclick="clsAddManual()">إضافة للفصل</button></div>' +
+      '<div class="card"><h2>طلاب الفصل</h2>' + list + '</div>');
+  }
   V.manage = function () {
     if (!S.auth) return shell(head('الإدارة', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
+    if (S.clsOpen) return clsStudentsView();
     if (S.org === undefined) { loadOrg(); return shell(head('الإدارة', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
     var key = S.mtab || 'branches';
     var tab = colDef(key);
@@ -111,7 +180,7 @@
     var rows = items.length ? items.map(function (x) {
       var meta = tab[2].filter(function (f) { return f[0] !== 'name' && x[f[0]]; }).map(function (f) { return f[1] + ': ' + x[f[0]]; }).join(' · ');
       return '<div class="row"><div class="grow"><b>' + esc(String(x.name || x.class || '—')) + '</b><div class="sub">' + esc(meta) + '</div></div>'
-        + '<div style="display:flex;gap:6px"><button class="btn sm ghost" onclick="orgEdit(\'' + esc(key) + '\',\'' + esc(String(x.id || '')) + '\')">تعديل</button>'
+        + '<div style="display:flex;gap:6px">' + (key === 'classes' ? '<button class="btn sm ghost" onclick="orgStudents(\'' + esc(String(x.id || '')) + '\')">الطلاب (' + ((x.students || []).length) + ')</button>' : '') + '<button class="btn sm ghost" onclick="orgEdit(\'' + esc(key) + '\',\'' + esc(String(x.id || '')) + '\')">تعديل</button>'
         + '<button class="btn sm ghost" onclick="orgDel(\'' + esc(key) + '\',\'' + esc(String(x.id || '')) + '\')">حذف</button></div></div>';
     }).join('') : '<div class="sub">لا توجد بيانات بعد — ابدأ من ' + (key === 'classes' ? 'الفروع ثم المجموعات ثم المدرسين' : key === 'timetable' ? 'الفصول أولاً' : 'إضافة أول سجل') + '</div>';
     var counts = COLS.map(function (t) { return esc(t[1]) + ': ' + listOf(t[0]).length; }).join(' · ');

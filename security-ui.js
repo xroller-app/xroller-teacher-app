@@ -527,13 +527,18 @@ window.loadBrand = function () {
 };
 window.brandCard = function () {
   if (S.brand === undefined) { loadBrand(); return '<div class="card"><h2>لوجوهات المدرسة</h2><div class="sub">جارٍ التحميل...</div></div>'; }
-  var l = S.brand || [];
+  var seenLogo = {}; var acadL = (S.acad && S.acad.logo) || '';
+  var l = (S.brand || []).filter(function (x) {
+    var k = String(x.dataUrl || '');
+    if (!k || k === acadL || seenLogo[k]) return false;
+    seenLogo[k] = 1; return true;
+  });
   var body = l.length ? l.map(function (x) {
     return '<div style="display:inline-flex;flex-direction:column;align-items:center;gap:6px;margin:6px 12px 6px 0">'
       + '<img src="' + x.dataUrl + '" alt="" style="height:64px;max-width:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px">'
       + '<span class="sub" style="font-size:11px">' + esc(x.name || '') + '</span></div>';
   }).join('') : '<div class="sub">لا لوجوهات بعد</div>';
-  return '<div class="card"><h2>لوجوهات المدرسة</h2><div class="sub">محفوظة داخل قاعدة بيانات الموقع وتُستخدم في هوية المدرسة</div><div style="margin-top:10px">' + body + '</div></div>';
+  return '<div class="card"><h2>لوجوهات المدرسة</h2><div class="sub">كل لوجو يظهر مرة واحدة فقط — لا تكرار في الهيدر ولا الفوتر</div><div style="margin-top:10px">' + body + '</div></div>';
 };
 (function () {
   var _a = V.academy;

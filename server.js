@@ -642,6 +642,45 @@ http.createServer(async (req, res) => {
       classes: ['name', 'grade', 'group', 'teacher', 'branch', 'room'],
       timetable: ['class', 'day', 'from', 'to', 'room']
     };
+    // ---------- Class students (linking; roster stays read-only) ----------
+    if (url === '/api/org/class/students') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      if (req.method === 'GET') {
+        const qs = new URLSearchParams(req.url.split('?')[1] || '');
+        const cid = String(qs.get('classId') || '').trim();
+        const classes = (await kvGet('adm_classes')) || [];
+        const c = classes.find(function (x) { return String(x.id) === cid; });
+        if (!c) return json(res, 404, { error: 'class' });
+        const st = Array.isArray(c.students) ? c.students : [];
+        return json(res, 200, { class: { id: c.id, name: c.name || '', grade: c.grade || '', teacher: c.teacher || '', group: c.group || '' }, count: st.length, students: st });
+      }
+      const b = await body(req);
+      const cid = String(b.classId || '').trim();
+      if (!cid) return json(res, 400, { error: 'classId' });
+      const classes = (await kvGet('adm_classes')) || [];
+      const idx = classes.findIndex(function (x) { return String(x.id) === cid; });
+      if (idx < 0) return json(res, 404, { error: 'class' });
+      let cur = Array.isArray(classes[idx].students) ? classes[idx].students.slice() : [];
+      const op = String(b.op || 'add');
+      if (op === 'add') {
+        const s = b.student && typeof b.student === 'object' ? b.student : null;
+        if (!s) return json(res, 400, { error: 'student' });
+        const name = String(s.name || '').slice(0, 80).trim();
+        if (!name) return json(res, 400, { error: 'name' });
+        const id = String(s.id || s.sid || '').trim() || ('st' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+        if (cur.some(function (x) { return String(x.id) === id; })) return json(res, 200, { ok: true, dup: true, students: cur });
+        cur.push({ id: id, name: name, sid: String(s.sid || '').slice(0, 40), at: new Date().toISOString() });
+      } else if (op === 'remove') {
+        const sid = String(b.studentId || '').trim();
+        cur = cur.filter(function (x) { return String(x.id) !== sid; });
+      } else if (op === 'clear') {
+        cur = [];
+      } else return json(res, 400, { error: 'op' });
+      classes[idx].students = cur;
+      await kvSet('adm_classes', classes);
+      logEv('owner', (op === 'add' ? 'إضافة طالب إلى فصل (' + cur.length + ')' : op === 'remove' ? 'إزالة طالب من فصل' : 'تفريغ طلاب فصل'));
+      return json(res, 200, { ok: true, students: cur, count: cur.length });
+    }
     if (url === '/api/org') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const out = {};

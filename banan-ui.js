@@ -60,6 +60,7 @@
       ['تذكرة دعم فني', 'Services/TicketSupport/AddTicket.php']
     ] },
     { t: 'الخطة التشغيلية', i: '🧭', links: [
+      ['✳️ شاشة الخطة الأسبوعية داخل الموقع', '#/bplan'],
       ['عرض البرامج التابعة', 'Services/OperationalPlan/MonitoredPrograms.php'],
       ['الخطة العامة', 'Services/Plans/GeneralPlan.php'],
       ['الخطة الأسبوعية', 'Services/Plans/WeeklyPlan.php']
@@ -77,6 +78,62 @@
 
   function url(p) { return B + p; }
 
+  // ---- weekly plan work screen ----
+  window.bplanGen = function () {
+    var week = (document.getElementById('bpWeek') || {}).value || '';
+    var notes = (document.getElementById('bpNotes') || {}).value || '';
+    var link = (document.getElementById('bpLink') || {}).value || '';
+    if (!String(notes).trim() && !String(link).trim()) { toast('اكتب ملاحظات الأسبوع أو الصق لينك'); return; }
+    S.bpBusy = true; S.bpOut = ''; go();
+    var ask = 'اكتب خطة أسبوعية لمعلم ساينس (Science) في مدرسة عالمية. الأسبوع: ' + week + '\n'
+      + (link ? 'رابط مرجعي من المعلم: ' + link + '\n' : '')
+      + 'ملاحظات المعلم: ' + notes + '\n'
+      + 'المطلوب: خطة أسبوعية عملية بصياغة عربية واضحة، لكل حصة: الصف/الفصل، الموضوع، الأهداف، الأنشطة، الواجب، والتقييم. اكتب نصاً عادياً بدون رموز تنسيق (لا ### ولا ** ولا جداول)، بأقسام مرقمة وأسطر قصيرة.';
+    fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: ask }] }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { S.bpBusy = false; S.bpOut = (j && j.text) || ''; if (!S.bpOut) toast('تعذّر التوليد — جرّب تاني'); go(); })
+      .catch(function () { S.bpBusy = false; toast('تعذّر التوليد'); go(); });
+  };
+  window.bplanSave = function () {
+    var body = (document.getElementById('bpOut') || {}).value || S.bpOut || '';
+    if (!String(body).trim()) { toast('لا يوجد نص لحفظه'); return; }
+    post('/api/bplan', { op: 'save', week: (document.getElementById('bpWeek') || {}).value || '', body: body })
+      .then(function (r) { if (r.ok) { toast('حُفظت المسودة'); loadBplan(); } else toast('تعذّر الحفظ'); });
+  };
+  window.bplanApprove = function (id) {
+    post('/api/bplan', { op: 'approve', id: id }).then(function (r) {
+      if (r.ok) { toast('اعتُمدت المسودة (لم تُرفع لبنان)'); loadBplan(); } else toast('تعذّر الاعتماد');
+    });
+  };
+  window.bplanDel = function (id) {
+    post('/api/bplan', { op: 'delete', id: id }).then(function (r) { if (r.ok) { toast('حُذفت'); loadBplan(); } });
+  };
+  window.loadBplan = function () {
+    return fetch('/api/bplan', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { S.bp = j || { drafts: [] }; if (typeof go === 'function') go(); return S.bp; })
+      .catch(function () { S.bp = { drafts: [] }; });
+  };
+  V.bplan = function () {
+    if (!S.auth) return shell(head('الخطة الأسبوعية', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
+    if (S.bp === undefined) { loadBplan(); }
+    var out = S.bpOut || '';
+    var drafts = (S.bp && S.bp.drafts) || [];
+    var list = drafts.length ? drafts.map(function (d) {
+      return '<div class="row"><div class="grow"><b>' + esc(d.week || 'بدون أسبوع') + '</b><div class="sub">' + (d.status === 'approved' ? 'معتمدة — لم تُرفع لبنان' : 'مسودة') + ' · ' + esc(String(d.at || '').slice(0, 10)) + '</div></div>'
+        + (d.status === 'approved' ? '' : '<button class="btn sm" onclick="bplanApprove(\'' + esc(d.id) + '\')">اعتماد</button>')
+        + '<button class="btn sm ghost" onclick="bplanDel(\'' + esc(d.id) + '\')">حذف</button></div>';
+    }).join('') : '<div class="sub">لا مسودات بعد</div>';
+    return shell(head('الخطة الأسبوعية', 'إدخال ← توليد بالمساعد ← معاينة وتعديل ← اعتماد. الرفع إلى بنان يحتاج موافقتك لكل عملية ولم يُبنَ بعد.') +
+      '<div class="card"><h2>المدخلات</h2>'
+      + '<div class="grid g2" style="margin-top:10px"><div><label>الأسبوع</label><input id="bpWeek" placeholder="مثال: الأسبوع ٦ — ٢١ إلى ٢٥ ديسمبر"></div>'
+      + '<div><label>لينك مرجعي (اختياري)</label><input id="bpLink" dir="ltr" placeholder="https://..."></div></div>'
+      + '<div style="margin-top:10px"><label>ملاحظاتك أو الدروس المطلوبة</label><textarea id="bpNotes" rows="4" placeholder="اكتب الدروس، الصفوف، أي ملاحظات"></textarea></div>'
+      + '<button class="btn" style="margin-top:12px" onclick="bplanGen()">' + (S.bpBusy ? 'جارٍ التوليد…' : 'ولّد الخطة') + '</button></div>'
+      + (out || S.bpBusy ? '<div class="card"><h2>المعاينة (قابلة للتعديل)</h2><textarea id="bpOut" rows="16" style="margin-top:10px">' + esc(out) + '</textarea>'
+        + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="bplanSave()">حفظ كمسودة</button></div></div>' : '')
+      + '<div class="card"><h2>المسودات</h2>' + list + '</div>'
+      + '<div class="card"><h2>الرفع إلى بنان</h2><div class="sub">غير مبني بعد: الموقع لا يكتب في بنان إلا بعد موافقتك الصريحة على كل عملية، وسيُبنى بعد تأكيدك على طريقة الرفع.</div></div>');
+  };
   V.bananhub = function () {
     if (!S.auth) return shell(head('التحكم في بنان', '') + '<div class="card"><div class="sub">هذه الشاشة للمالك فقط — سجّل الدخول بحساب المالك</div></div>');
     var cards = GROUPS.map(function (g) {

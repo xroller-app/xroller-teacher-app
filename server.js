@@ -729,6 +729,38 @@ http.createServer(async (req, res) => {
       }
       return json(res, 400, { error: 'op' });
     }
+    // ---------- School brand logos (BLS) ----------
+    if (url === '/api/brand/token' && req.method === 'POST') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const tk = crypto.randomBytes(16).toString('hex');
+      const m = (await kvGet('brand_tokens')) || {};
+      const now = Date.now();
+      Object.keys(m).forEach(function (k) { if (!(m[k] > now)) delete m[k]; });
+      m[tk] = now + 10 * 60000;
+      await kvSet('brand_tokens', m);
+      return json(res, 200, { token: tk, expiresInMin: 10 });
+    }
+    if (url === '/api/brand/import' && req.method === 'POST') {
+      const qs = new URLSearchParams(req.url.split('?')[1] || '');
+      const tk = String(qs.get('token') || '');
+      const m = (await kvGet('brand_tokens')) || {};
+      if (!tk || !(m[tk] > Date.now())) return json(res, 401, { error: 'token' });
+      const b = await body(req);
+      const name = String(b.name || 'logo').slice(0, 80);
+      const d = String(b.dataUrl || '');
+      if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(d) || d.length > 2000000) return json(res, 400, { error: 'bad-image' });
+      const list = (await kvGet('brand_logos')) || [];
+      list.push({ name: name, d: d, at: new Date().toISOString() });
+      await kvSet('brand_logos', list.slice(-6));
+      logEv('owner', 'إضافة لوجو مدرسة: ' + name);
+      return json(res, 200, { ok: true, count: list.length });
+    }
+    if (url === '/api/brand') {
+      const list = (await kvGet('brand_logos')) || [];
+      const a = authSess(req);
+      if (a && a.s && a.s.o === 1) return json(res, 200, { count: list.length, logos: list.map(function (x) { return { name: x.name, dataUrl: x.d, at: x.at }; }) });
+      return json(res, 200, { count: list.length, logos: list.map(function (x) { return { name: x.name, dataUrl: x.d }; }) });
+    }
     if (url === '/api/org') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const out = {};

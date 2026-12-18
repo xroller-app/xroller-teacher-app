@@ -131,7 +131,7 @@
     if (S.clsData === undefined) { clsLoad(id); return shell(head('طلاب الفصل', 'جارٍ التحميل...') + '<div class="card"><div class="sub">جارٍ التحميل...</div></div>'); }
     var d = S.clsData || { class: {}, students: [] };
     var c = d.class || {}, st = d.students || [];
-    var res = S.clsRes;
+    var res = (S.clsRes === undefined) ? null : S.clsRes;
     var resHtml = res === null ? '<div class="sub">اكتب حرفين من الاسم أو رقم الطالب ثم «بحث في الكشف»</div>'
       : (res.length ? res.map(function (r) {
         var sid = String(r.sid || r.id || r.name || '');

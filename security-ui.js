@@ -518,3 +518,29 @@ function loadClosed() {
   };
   setTimeout(function () { try { if ((location.hash.slice(2) || 'login') === 'login') go(); } catch (e) {} }, 700);
 })();
+
+/* ---- School logos card (BLS brand) ---- */
+window.loadBrand = function () {
+  return fetch('/api/brand', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { S.brand = (j && j.logos) || []; if (typeof go === 'function') go(); return S.brand; })
+    .catch(function () { S.brand = []; });
+};
+window.brandCard = function () {
+  if (S.brand === undefined) { loadBrand(); return '<div class="card"><h2>لوجوهات المدرسة</h2><div class="sub">جارٍ التحميل...</div></div>'; }
+  var l = S.brand || [];
+  var body = l.length ? l.map(function (x) {
+    return '<div style="display:inline-flex;flex-direction:column;align-items:center;gap:6px;margin:6px 12px 6px 0">'
+      + '<img src="' + x.dataUrl + '" alt="" style="height:64px;max-width:150px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px">'
+      + '<span class="sub" style="font-size:11px">' + esc(x.name || '') + '</span></div>';
+  }).join('') : '<div class="sub">لا لوجوهات بعد</div>';
+  return '<div class="card"><h2>لوجوهات المدرسة</h2><div class="sub">محفوظة داخل قاعدة بيانات الموقع وتُستخدم في هوية المدرسة</div><div style="margin-top:10px">' + body + '</div></div>';
+};
+(function () {
+  var _a = V.academy;
+  if (typeof _a === 'function') {
+    V.academy = function () {
+      var h = _a.apply(this, arguments);
+      try { return String(h).replace('</main>', brandCard() + '</main>'); } catch (e) { return h; }
+    };
+  }
+})();

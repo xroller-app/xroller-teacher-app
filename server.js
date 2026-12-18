@@ -888,6 +888,6 @@ http.createServer(async (req, res) => {
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }
   fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; }
     let out = d;
-    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
+    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script><script src="/banan-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
     res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(out); });
 }).listen(PORT, () => { console.log('listening', PORT); tdbInit(); });

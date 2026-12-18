@@ -180,7 +180,7 @@
     var rows = items.length ? items.map(function (x) {
       var meta = tab[2].filter(function (f) { return f[0] !== 'name' && x[f[0]]; }).map(function (f) { return f[1] + ': ' + x[f[0]]; }).join(' · ');
       return '<div class="row"><div class="grow"><b>' + esc(String(x.name || x.class || '—')) + '</b><div class="sub">' + esc(meta) + '</div></div>'
-        + '<div style="display:flex;gap:6px">' + (key === 'classes' ? '<button class="btn sm ghost" onclick="orgStudents(\'' + esc(String(x.id || '')) + '\')">الطلاب (' + ((x.students || []).length) + ')</button>' : '') + '<button class="btn sm ghost" onclick="orgEdit(\'' + esc(key) + '\',\'' + esc(String(x.id || '')) + '\')">تعديل</button>'
+        + '<div style="display:flex;gap:6px">' + (key === 'classes' ? '<button class="btn sm ghost" onclick="orgStudents(\'' + esc(String(x.id || '')) + '\')">الطلاب (' + (((S.org && S.org.counts && S.org.counts[x.id]) || 0)) + ')</button>' : '') + '<button class="btn sm ghost" onclick="orgEdit(\'' + esc(key) + '\',\'' + esc(String(x.id || '')) + '\')">تعديل</button>'
         + '<button class="btn sm ghost" onclick="orgDel(\'' + esc(key) + '\',\'' + esc(String(x.id || '')) + '\')">حذف</button></div></div>';
     }).join('') : '<div class="sub">لا توجد بيانات بعد — ابدأ من ' + (key === 'classes' ? 'الفروع ثم المجموعات ثم المدرسين' : key === 'timetable' ? 'الفصول أولاً' : 'إضافة أول سجل') + '</div>';
     var counts = COLS.map(function (t) { return esc(t[1]) + ': ' + listOf(t[0]).length; }).join(' · ');

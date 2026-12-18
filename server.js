@@ -683,6 +683,52 @@ http.createServer(async (req, res) => {
       logEv('owner', (op === 'add' ? 'إضافة طالب إلى فصل (' + cur.length + ')' : op === 'remove' ? 'إزالة طالب من فصل' : 'تفريغ طلاب فصل'));
       return json(res, 200, { ok: true, students: cur, count: cur.length });
     }
+    // ---------- Banan work screens: weekly plan drafts (owner-only, no Banan writes) ----------
+    if (url === '/api/bplan') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      if (req.method === 'GET') {
+        const d = (await kvGet('bplan_drafts')) || [];
+        return json(res, 200, { count: d.length, drafts: d.slice(0, 50) });
+      }
+      const b = await body(req);
+      const op = String(b.op || 'save');
+      let d = (await kvGet('bplan_drafts')) || [];
+      if (op === 'save') {
+        const rec = {
+          id: String(b.id || '').trim() || ('wp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)),
+          week: String(b.week || '').slice(0, 60),
+          title: String(b.title || 'الخطة الأسبوعية').slice(0, 80),
+          body: String(b.body || '').slice(0, 20000),
+          status: 'draft',
+          at: new Date().toISOString()
+        };
+        if (!rec.body.trim()) return json(res, 400, { error: 'body' });
+        const i = d.findIndex(function (x) { return String(x.id) === rec.id; });
+        if (i >= 0) d[i] = Object.assign({}, d[i], rec);
+        else d.unshift(rec);
+        await kvSet('bplan_drafts', d.slice(0, 100));
+        logEv('owner', 'حفظ مسودة خطة أسبوعية: ' + rec.week);
+        return json(res, 200, { ok: true, id: rec.id });
+      }
+      if (op === 'approve') {
+        const id = String(b.id || '').trim();
+        const i = d.findIndex(function (x) { return String(x.id) === id; });
+        if (i < 0) return json(res, 404, { error: 'missing' });
+        d[i].status = 'approved';
+        d[i].approvedAt = new Date().toISOString();
+        await kvSet('bplan_drafts', d);
+        logEv('owner', 'اعتماد خطة أسبوعية (لم تُرفع لبنان)');
+        return json(res, 200, { ok: true, draft: d[i] });
+      }
+      if (op === 'delete') {
+        const id = String(b.id || '').trim();
+        const next = d.filter(function (x) { return String(x.id) !== id; });
+        await kvSet('bplan_drafts', next);
+        logEv('owner', 'حذف مسودة خطة أسبوعية');
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 400, { error: 'op' });
+    }
     if (url === '/api/org') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const out = {};

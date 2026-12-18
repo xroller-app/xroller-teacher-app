@@ -750,10 +750,31 @@ http.createServer(async (req, res) => {
       const d = String(b.dataUrl || '');
       if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(d) || d.length > 2000000) return json(res, 400, { error: 'bad-image' });
       const list = (await kvGet('brand_logos')) || [];
-      list.push({ name: name, d: d, at: new Date().toISOString() });
+      const h = crypto.createHash('sha256').update(d).digest('hex');
+      if (list.some(function (x) { return x.h === h || x.d === d; })) {
+        return json(res, 200, { ok: true, duplicate: true, count: list.length });
+      }
+      list.push({ name: name, d: d, h: h, at: new Date().toISOString() });
       await kvSet('brand_logos', list.slice(-6));
       logEv('owner', 'إضافة لوجو مدرسة: ' + name);
       return json(res, 200, { ok: true, count: list.length });
+    }
+    if (url === '/api/brand' && req.method === 'POST') {
+      const a0 = authSess(req); if (!(a0 && a0.s && a0.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const b0 = await body(req);
+      if (String(b0.op || '') === 'dedupe') {
+        const raw = (await kvGet('brand_logos')) || [];
+        const seen = {}; const kept = [];
+        raw.forEach(function (x) {
+          const hh = x.h || crypto.createHash('sha256').update(String(x.d || '')).digest('hex');
+          if (seen[hh]) return;
+          seen[hh] = 1; kept.push({ name: x.name, d: x.d, h: hh, at: x.at });
+        });
+        await kvSet('brand_logos', kept);
+        if (kept.length !== raw.length) logEv('owner', 'حذف لوجو مكرر: ' + (raw.length - kept.length));
+        return json(res, 200, { ok: true, before: raw.length, after: kept.length });
+      }
+      return json(res, 400, { error: 'op' });
     }
     if (url === '/api/brand') {
       const list = (await kvGet('brand_logos')) || [];

@@ -729,6 +729,33 @@ http.createServer(async (req, res) => {
       }
       return json(res, 400, { error: 'op' });
     }
+    // ---------- Banan account link (encrypted storage only; no Banan writes here) ----------
+    if (url === '/api/banan/cred') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const fp = crypto.createHash('sha256').update(KEY).digest('hex').slice(0, 16);
+      let storedFp = await kvGet('enc_fp');
+      if (!storedFp) { await kvSet('enc_fp', fp); storedFp = fp; }
+      const keyStable = storedFp === fp;
+      if (req.method === 'GET') {
+        const raw = await kvGet('banan_cred');
+        const d = raw ? dec(raw) : null;
+        const u = d && d.u ? String(d.u) : '';
+        const masked = u ? u.replace(/^(.)(.*)(@.*)$/, function (m, a1, b1, c1) { return a1 + '***' + c1; }) : '';
+        return json(res, 200, { connected: !!(d && d.u && d.p), user: masked, at: (d && d.at) || null, keyStable: keyStable, encKeyFromEnv: !!process.env.ENC_KEY });
+      }
+      if (req.method === 'POST') {
+        const b = await body(req, 20000);
+        const op = String(b.op || '');
+        if (op === 'clear') { await kvSet('banan_cred', null); logEv('owner', 'حذف بيانات دخول بنان'); return json(res, 200, { ok: true, connected: false }); }
+        if (!keyStable) return json(res, 409, { error: 'key-changed', message: 'ENC_KEY غير ثابت — لازم يتظبط قبل تخزين أي بيانات' });
+        const u = String(b.user || '').trim();
+        const p = String(b.pass || '');
+        if (!u || p.length < 4) return json(res, 400, { error: 'bad' });
+        await kvSet('banan_cred', enc({ u: u, p: p, at: new Date().toISOString() }));
+        logEv('owner', 'حفظ بيانات دخول بنان (مشفّرة، بدون أي كتابة على بنان)');
+        return json(res, 200, { ok: true, connected: true, keyStable: true });
+      }
+    }
     // ---------- School brand logos (BLS) ----------
     if (url === '/api/brand/token' && req.method === 'POST') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });

@@ -52,6 +52,42 @@ async function login(u, p) {
   if (!/تسجيل خروج/.test(html)) return null;
   return { jar, html };
 }
+
+// --- Banan weekly plan: read the real grid, then one approved submit ---
+function wpDecode(s) { return String(s || '').replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'); }
+function wpFormFields(html) {
+  const i = html.search(/<form[^>]*action="[^"]*WeeklyPlanAction\.php"/i);
+  if (i < 0) return null;
+  const j = html.indexOf('</form>', i);
+  const seg = html.slice(i, j > 0 ? j : i + 40000);
+  const fields = []; const re = /<(input|textarea)\b[^>]*>/gi; let m;
+  while ((m = re.exec(seg))) {
+    const tag = m[0];
+    const nm = tag.match(/\bname="([^"]*)"/);
+    if (!nm) continue;
+    const vl = tag.match(/\bvalue="([^"]*)"/);
+    fields.push({ n: nm[1], v: wpDecode(vl ? vl[1] : '') });
+  }
+  return fields;
+}
+function wpRows(fields) {
+  const by = {}; fields.forEach(function (f) { by[f.n] = f.v; });
+  const out = []; const seen = {};
+  fields.forEach(function (f) {
+    const m = f.n.match(/^ClassWork_(\d+)_(\d+)$/);
+    if (!m || seen[f.n]) return;
+    seen[f.n] = 1;
+    const k = m[1], g = m[2];
+    out.push({
+      key: k + '_' + g,
+      day: by['DayCode_' + g] || '',
+      classCode: by['ClassCode_' + k + '_' + g] || '',
+      sessionNo: by['SessionNo_' + k + '_' + g] || '',
+      classWork: f.v, homeWork: by['HomeWork_' + k + '_' + g] || '', notes: by['Notes_' + k + '_' + g] || ''
+    });
+  });
+  return out;
+}
 const strip = s => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 function parseHome(html) {
   const m = html.match(/مرحباً\s*([^<(]+)/) || html.match(/مـرحـباً\s*([^<(✋]+)/);
@@ -728,6 +764,77 @@ http.createServer(async (req, res) => {
         return json(res, 200, { ok: true });
       }
       return json(res, 400, { error: 'op' });
+    }
+    // ---------- Banan weekly plan executor (approval -> one submit -> read back) ----------
+    if (url === '/api/banan/wplan') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const credRaw = await kvGet('banan_cred'); const cd = credRaw ? dec(credRaw) : null;
+      if (!cd || !cd.u || !cd.p) return json(res, 409, { error: 'no-cred' });
+      const s = await sess(cd.u, cd.p);
+      if (!s) { logEv('owner', 'فشل الدخول إلى بنان قبل تنفيذ الخطة'); return json(res, 502, { error: 'banan-login' }); }
+      if (req.method === 'GET') {
+        const qs = new URLSearchParams(req.url.split('?')[1] || '');
+        const term = String(qs.get('term') || '1'), subject = String(qs.get('subject') || ''), week = String(qs.get('week') || '');
+        if (!subject || !week) return json(res, 400, { error: 'params' });
+        const r0 = await follow(BASE + 'Services/Plans/WeeklyPlan.php', s.jar);
+        const h0 = await r0.text();
+        const c0 = (h0.match(/name="csrf_token"[^>]*value="([^"]+)"/) || [])[1] || '';
+        const r1 = await follow(BASE + 'Services/Plans/WeeklyPlan.php', s.jar, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf_token: c0, TermId: term, SubjectCode: subject, WeekId: week }).toString() });
+        const html = await r1.text();
+        const fields = wpFormFields(html);
+        if (!fields) return json(res, 502, { error: 'no-form', hint: 'صفحة الخطة لم ترجع استمارة الحفظ' });
+        const rows = wpRows(fields);
+        const snapId = crypto.randomBytes(9).toString('hex');
+        const snaps = (await kvGet('wplan_snaps')) || {};
+        const now = Date.now();
+        Object.keys(snaps).forEach(function (k) { if (!(snaps[k] && snaps[k].t > now)) delete snaps[k]; });
+        snaps[snapId] = { t: now + 30 * 60000, fields: fields, rows: rows, term: term, subject: subject, week: week };
+        await kvSet('wplan_snaps', snaps);
+        return json(res, 200, { ok: true, snapshot: snapId, count: rows.length, rows: rows, fields: fields.length });
+      }
+      if (req.method === 'POST') {
+        const b = await body(req, 300000);
+        const snaps = (await kvGet('wplan_snaps')) || {};
+        const snap = snaps[String(b.snapshot || '')];
+        if (!snap || !(snap.t > Date.now())) return json(res, 409, { error: 'stale', hint: 'افتح الصفحة من بنان من جديد' });
+        if (b.confirm !== true) return json(res, 400, { error: 'no-confirm' });
+        const edits = b.rows || {};
+        const by = {}; snap.fields.forEach(function (f) { by[f.n] = f.v; });
+        let touched = 0;
+        Object.keys(edits).forEach(function (k) {
+          if (!/^\d+_\d+$/.test(k)) return;
+          ['ClassWork', 'HomeWork', 'Notes'].forEach(function (p) {
+            const nm = p + '_' + k;
+            if (by[nm] === undefined) return;
+            const v = edits[k][p.charAt(0).toLowerCase() + p.slice(1)];
+            if (typeof v === 'string' && v !== by[nm]) { by[nm] = v.slice(0, 500); touched++; }
+          });
+        });
+        if (!touched) return json(res, 400, { error: 'nothing-to-write' });
+        const body1 = new URLSearchParams();
+        snap.fields.forEach(function (f) { body1.append(f.n, by[f.n] === undefined ? f.v : by[f.n]); });
+        let sent = false, status = 0;
+        try {
+          const r2 = await follow(BASE + 'Services/Plans/WeeklyPlanAction.php', s.jar, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body1.toString() });
+          status = r2.status; sent = true;
+        } catch (e) {
+          logEv('owner', 'فشل إرسال الخطة الأسبوعية إلى بنان: ' + String(e && e.message || e).slice(0, 120));
+          return json(res, 502, { error: 'send-failed', retried: false });
+        }
+        let verified = false, seen = 0;
+        try {
+          const r3 = await follow(BASE + 'Services/Plans/WeeklyPlan.php', s.jar);
+          const h3 = await r3.text();
+          const c3 = (h3.match(/name="csrf_token"[^>]*value="([^"]+)"/) || [])[1] || '';
+          const r4 = await follow(BASE + 'Services/Plans/WeeklyPlan.php', s.jar, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf_token: c3, TermId: snap.term, SubjectCode: snap.subject, WeekId: snap.week }).toString() });
+          const h4 = await r4.text();
+          const rows4 = wpRows(wpFormFields(h4) || []);
+          rows4.forEach(function (r) { if (r.classWork && r.classWork.trim()) seen++; });
+          verified = seen > 0;
+        } catch (e) { verified = false; }
+        logEv('owner', 'إرسال خطة أسبوعية إلى بنان (أسبوع ' + snap.week + '): ' + (verified ? 'تم وظهرت في بنان' : 'أُرسل بدون تأكيد القراءة'));
+        return json(res, 200, { ok: true, sent: sent, status: status, verified: verified, rowsWithText: seen, retried: false });
+      }
     }
     // ---------- Banan account link (encrypted storage only; no Banan writes here) ----------
     if (url === '/api/banan/cred') {

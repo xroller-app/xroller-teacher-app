@@ -159,3 +159,53 @@
     }
   } catch (e) {}
 })();
+
+/* ---- Banan account link card (write path needs this) ---- */
+window.loadBananCred = function () {
+  return fetch('/api/banan/cred', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { S.bcred = j || { connected: false }; if (typeof go === 'function') go(); return S.bcred; })
+    .catch(function () { S.bcred = { connected: false, error: true }; });
+};
+window.saveBananCred = function () {
+  var u = (document.getElementById('bcu') || {}).value || '';
+  var p = (document.getElementById('bcp') || {}).value || '';
+  if (!u || !p) { toast('اكتب الإيميل والباسورد'); return; }
+  fetch('/api/banan/cred', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: u, pass: p }) })
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) {
+      var pu = document.getElementById('bcp'); if (pu) pu.value = '';
+      if (x.ok) { toast('تم ربط حساب بنان'); loadBananCred(); }
+      else toast(x.j && x.j.error === 'key-changed' ? 'مفتاح التشفير غير ثابت — بلّغني' : 'تعذّر الحفظ');
+    }).catch(function () { toast('تعذّر الحفظ'); });
+};
+window.clearBananCred = function () {
+  if (!confirm('فصل حساب بنان؟ مش هيتحذف أي شيء من بنان.')) return;
+  fetch('/api/banan/cred', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'clear' }) })
+    .then(function () { loadBananCred(); toast('تم فصل الحساب'); });
+};
+window.bananCredCard = function () {
+  if (S.bcred === undefined) { loadBananCred(); return '<div class="card"><h2>حساب بنان</h2><div class="sub">جارٍ التحميل...</div></div>'; }
+  var c = S.bcred || {};
+  var head = '<div class="card"><h2>حساب بنان (للتنفيذ بعد موافقتك)</h2>';
+  if (c.connected) {
+    return head + '<div class="sub">متصل: ' + esc(c.user || '') + ' — الباسورد مشفّر على السيرفر ومش بيظهر في أي شاشة.</div>'
+      + '<div class="note" style="margin-top:8px">التنفيذ على بنان بيحصل بس لما تدوس «اعتماد وتنفيذ» على عملية واحدة. مفيش كتابة تلقائية.</div>'
+      + '<div style="margin-top:10px"><button class="btn" onclick="clearBananCred()">فصل الحساب</button></div></div>';
+  }
+  return head + '<div class="sub">مش متصل. اكتب بيانات دخول بنان مرة واحدة، هتتخزن مشفّرة على السيرفر.</div>'
+    + '<div class="grid g2" style="gap:10px;margin-top:10px">'
+    + '<div><label>إيميل/يوزر بنان</label><input id="bcu" autocomplete="username"></div>'
+    + '<div><label>الباسورد</label><input id="bcp" type="password" autocomplete="current-password"></div>'
+    + '</div><div style="margin-top:10px"><button class="btn" onclick="saveBananCred()">ربط الحساب</button></div>'
+    + (c.keyStable === false ? '<div class="note" style="margin-top:8px">تحذير: مفتاح التشفير اتغير على السيرفر، لازم يتظبط قبل التخزين.</div>' : '')
+    + '</div>';
+};
+(function () {
+  var _h = V.bananhub;
+  if (typeof _h === 'function') {
+    V.bananhub = function () {
+      var out = _h.apply(this, arguments);
+      try { return String(out).replace('</main>', bananCredCard() + '</main>'); } catch (e) { return out; }
+    };
+  }
+})();

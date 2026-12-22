@@ -301,3 +301,22 @@ window.bananCredCard = function () {
     }).catch(function () {});
   }, 900);
 })();
+
+/* ---- إصلاح: رجّع القوائم لأصلها قبل الدخول (كانت بتفضل قوائم آخر دور) ---- */
+(function () {
+  window.__MOB0 = null;
+  var _nr = window.__navReset;
+  window.__navReset = function () {
+    try {
+      if (!window.__MOB0) window.__MOB0 = mob.slice();
+      _nr.apply(null, arguments);
+      mob.length = 0;
+      window.__MOB0.forEach(function (k) { mob.push(k); });
+    } catch (e) { try { _nr.apply(null, arguments); } catch (e2) {} }
+  };
+  var _rl = window.realLogin;
+  window.realLogin = async function () {
+    try { window.__navReset(); } catch (e) {}
+    return _rl.apply(null, arguments);
+  };
+})();

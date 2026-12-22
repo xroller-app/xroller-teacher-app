@@ -162,9 +162,12 @@
 
 /* ---- Banan account link card (write path needs this) ---- */
 window.loadBananCred = function () {
-  return fetch('/api/banan/cred', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { S.bcred = j || { connected: false }; if (typeof go === 'function') go(); return S.bcred; })
-    .catch(function () { S.bcred = { connected: false, error: true }; });
+  S.bcredAt = Date.now();
+  return fetch('/api/banan/cred', { credentials: 'same-origin' }).then(function (r) {
+    if (!r.ok) { S.bcred = { connected: false, bcredErr: r.status }; return S.bcred; }
+    return r.json().then(function (j) { S.bcred = j || { connected: false }; return S.bcred; });
+  }).then(function (b) { if (typeof go === 'function') go(); return b; })
+    .catch(function () { S.bcred = { connected: false, bcredErr: 'net' }; });
 };
 window.saveBananCred = function () {
   var u = (document.getElementById('bcu') || {}).value || '';
@@ -184,9 +187,11 @@ window.clearBananCred = function () {
     .then(function () { loadBananCred(); toast('تم فصل الحساب'); });
 };
 window.bananCredCard = function () {
-  if (S.bcred === undefined) { loadBananCred(); return '<div class="card"><h2>حساب بنان</h2><div class="sub">جارٍ التحميل...</div></div>'; }
+  if (S.bcred === undefined || !S.bcredAt || Date.now() - S.bcredAt > 15000) { loadBananCred(); }
+  if (S.bcred === undefined) { return '<div class="card"><h2>حساب بنان</h2><div class="sub">جارٍ التحميل...</div></div>'; }
   var c = S.bcred || {};
   var head = '<div class="card"><h2>حساب بنان (للتنفيذ بعد موافقتك)</h2>';
+  if (c.bcredErr) { return head + '<div class="sub" style="color:#b45309">مش قادر أقرأ حالة الربط دلوقتي (كود ' + esc(String(c.bcredErr)) + '). جرّب تحديث الصفحة — مش معنى ده إن الحساب اتفصل.</div><div style="margin-top:10px"><button class="btn ghost" onclick="loadBananCred()">إعادة المحاولة</button></div></div>'; }
   if (c.connected) {
     return head + '<div class="sub">متصل: ' + esc(c.user || '') + ' — الباسورد مشفّر على السيرفر ومش بيظهر في أي شاشة.</div>'
       + '<div class="note" style="margin-top:8px">التنفيذ على بنان بيحصل بس لما تدوس «اعتماد وتنفيذ» على عملية واحدة. مفيش كتابة تلقائية.</div>'

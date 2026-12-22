@@ -458,7 +458,11 @@ http.createServer(async (req, res) => {
   const PUBLIC_API = { '/api/auth/login': 1, '/api/auth/status': 1, '/api/auth/logout': 1, '/api/demo/login': 1, '/api/demo/status': 1, '/api/demo/logout': 1, '/api/auth/recovery/status': 1, '/api/auth/recovery/use': 1, '/api/health': 1, '/api/sys/health': 1 };
   if (url.indexOf('/api/') === 0 && !PUBLIC_API[url] && !bkOk(req)) {
     const _ga = authSess(req);
-    if (!(_ga && _ga.s && _ga.s.o === 1)) return json(res, 401, { error: 'auth' });
+    if (!(_ga && _ga.s && _ga.s.o === 1)) {
+      const _dmq = dec(cookie(req, 'dm'));
+      const DEMO_OK = ['/api/settings', '/api/doctor/checks', '/api/teams/status', '/api/exceptions', '/api/roster', '/api/roster/stats', '/api/ai/health', '/api/ai/test', '/api/ai/chat', '/api/banan/messages', '/api/banan/cred', '/api/banan/report/meta'];
+      if (!(_dmq && _dmq.demo && DEMO_OK.indexOf(url) >= 0)) return json(res, 401, { error: 'auth' });
+    }
   }
     // --- DEMO DATA LAYER: demo sessions get clearly fake data, never the teacher's real data
     if (url.indexOf('/api/') === 0 && !bkOk(req)) {

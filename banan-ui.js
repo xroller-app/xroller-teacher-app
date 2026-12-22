@@ -389,3 +389,24 @@ window.bananCredCard = function () {
     return _t.apply(null, arguments);
   };
 })();
+
+/* ---- الدخول التلقائي: الحالة تتحدث وتتحفظ فعلاً، والفشل بيقول فشل ---- */
+(function () {
+  window.loadAutoState = async function () {
+    try {
+      const r = await fetch('/api/auto/state', { credentials: 'same-origin' });
+      if (r.ok) { const j = await r.json(); S.autoJoin = { on: !!j.autoJoin, updated: j.updated }; }
+    } catch (e) {}
+  };
+  window.toggleAuto = async function (v) {
+    try {
+      const r = await fetch('/api/auto/join', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: !!v }) });
+      if (!r.ok) { toast('تعذر التنفيذ — الحالة لم تتغير'); return; }
+      const j = await r.json();
+      S.autoJoin = { on: !!j.autoJoin, updated: j.updated };
+      go();
+      toast(j.autoJoin ? 'تم تشغيل الدخول التلقائي' : 'تم إيقاف الدخول التلقائي');
+    } catch (e) { toast('تعذر الاتصال — الحالة لم تتغير'); }
+  };
+  setTimeout(function () { try { loadAutoState(); } catch (e) {} }, 1200);
+})();

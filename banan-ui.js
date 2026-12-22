@@ -1287,3 +1287,14 @@ window.signLine = function () {
     return 'مع تحياتي، ' + n + '، ' + r;
   } catch (e) { return 'مع تحياتي، أ / سيد جعفر، معلم الساينس'; }
 };
+
+/* ---- P1: bilingual signature block that follows the signed-in user ---- */
+window.signBlock = function () {
+  try {
+    var n = (typeof whoName === 'function') ? whoName() : 'أ / سيد جعفر';
+    var r = (typeof whoRole === 'function') ? whoRole() : 'معلم الساينس';
+    return '\nBest regards,\n' + n + ', ' + r + '\nمع تحياتي\n' + n + '\n' + r;
+  } catch (e) {
+    return '\nBest regards,\nMr. Sayed Jafary, Science Teacher\nمع تحياتي\nأ / سيد جعفر\nمعلم الساينس';
+  }
+};

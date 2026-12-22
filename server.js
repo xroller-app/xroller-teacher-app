@@ -25,6 +25,38 @@ const DEMO = {
   'demo.qa@xroller.app': { name: 'حساب QA التجريبي', salt: '66b5dcaa80771b16c2bb4066891f0732', hash: 'c415f0d2efcdcee9262be0d5b40381eefadd7b50216fb39589103bb28fe7328a' },
 };
 const demoHash = (salt, pw) => crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
+// Demo accounts come from the DEMO_ACCOUNTS_JSON env var: no credentials in the public repo.
+function demoAccounts() {
+  try { const j = JSON.parse(process.env.DEMO_ACCOUNTS_JSON || '[]'); return Array.isArray(j) ? j : []; } catch (e) { return []; }
+}
+const DEMO_PAGE_TOKEN = 't-8f42bd6c1a';
+function demoPageHtml(host) {
+  const acc = demoAccounts();
+  const roleAr = { admin: 'مدير', teacher: 'معلم', teacher2: 'معلم', student: 'طالب', parent: 'ولي أمر' };
+  const rows = acc.map(function (x, i) {
+    const em = String(x.email || ''), pw = String(x.pw || ''), nm = String(x.name || ''), rl = roleAr[String(x.role || '')] || String(x.role || '');
+    return '<div class="row"><div class="hd"><span class="chip">' + rl + '</span><b>' + nm + '</b></div>'
+      + '<div class="fld"><span class="lb">الإيميل</span><code dir="ltr">' + em + '</code><button onclick="cp(this,\'' + em + '\')">نسخ</button></div>'
+      + '<div class="fld"><span class="lb">كلمة المرور</span><code dir="ltr">' + pw + '</code><button onclick="cp(this,\'' + pw + '\')">نسخ</button></div>'
+      + '<div class="ft"><button onclick="cp(this,\'' + em + '\\n' + pw + '\')">نسخ الاتنين</button><a class="go" href="https://' + host + '/#/login" target="_blank">فتح صفحة الدخول</a></div></div>';
+  }).join('');
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حسابات التجربة</title><style>'
+    + 'body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0b1020;color:#e8ecf7;margin:0;padding:22px 14px 60px}'
+    + 'h1{font-size:20px;margin:0 0 6px}.w{background:#3b1d1d;border:1px solid #a33;color:#ffd9d9;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;margin:12px 0 18px}'
+    + '.row{background:#131a30;border:1px solid #22304f;border-radius:14px;padding:12px;margin-bottom:12px}'
+    + '.hd{display:flex;gap:8px;align-items:center;margin-bottom:8px}.hd b{font-size:15px}'
+    + '.chip{background:#2b3a63;color:#bcd0ff;border-radius:999px;padding:2px 10px;font-size:12px}'
+    + '.fld{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}.lb{color:#93a2c4;font-size:12px;min-width:72px}'
+    + 'code{background:#0b1020;border:1px solid #22304f;border-radius:8px;padding:5px 8px;font-size:13px;color:#d6e2ff}'
+    + 'button{background:#3b4a7a;color:#fff;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}'
+    + '.ft{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.go{background:#4f46e5;color:#fff;text-decoration:none;border-radius:8px;padding:6px 12px;font-size:12px}'
+    + '</style></head><body><h1>حسابات التجربة — X Roller</h1>'
+    + '<div class="w">البيانات في كل الحسابات دي وهمية بالكامل — مفيش أي بيانات طلاب حقيقية، والحسابات دي مش بتوصل بنان ولا للكشف الحقيقي. متبعتش اللينك ده لحد غير اللي بتديله الحساب.</div>'
+    + (rows || '<div class="row">مش متاح — حسابات التجربة مش متظبطة على السيرفر.</div>')
+    + '<script>function cp(b,t){navigator.clipboard.writeText(t).then(function(){var o=b.textContent;b.textContent="اتنسخ ✓";setTimeout(function(){b.textContent=o},1200)})}<\/script>'
+    + '</body></html>';
+}
+
 
 // --- Tasks screen (T505): parse TASK_TRACKER.md on demand; the tracker file stays the single source of truth
 let tkCache = { mtime: 0, data: null };
@@ -335,13 +367,23 @@ http.createServer(async (req, res) => {
       const cm = (await kvGet('closed_users')) || {};
       const ck = String(email).trim().toLowerCase();
       if (cm[ck] && cm[ck].until && cm[ck].until > Date.now()) return json(res, 403, { error: 'closed', daysLeft: Math.ceil((cm[ck].until - Date.now()) / 86400000) });
-      const a = DEMO[String(email).trim().toLowerCase()];
-      const h = a ? demoHash(a.salt, String(password)) : crypto.createHash('sha256').update('x').digest('hex');
-      if (!a || h !== a.hash) return json(res, 401, { error: 'bad' });
-      logEv(String(email).trim(), 'دخول تجريبي (وضع وهمي)');
-      return json(res, 200, { ok: true, name: a.name }, { 'Set-Cookie': `dm=${enc({ u: String(email).trim().toLowerCase(), name: a.name, demo: true })}; Max-Age=28800; ${CK}` });
+      const em = String(email).trim().toLowerCase(), pw = String(password);
+      const envAcc = demoAccounts().filter(function (x) { return x && String(x.email || '').toLowerCase() === em; })[0] || null;
+      let accName = '', accRole = 'teacher', pass = false;
+      if (envAcc) {
+        const h1 = crypto.createHash('sha256').update(pw).digest(), h2 = crypto.createHash('sha256').update(String(envAcc.pw || '')).digest();
+        pass = crypto.timingSafeEqual(h1, h2);
+        accName = String(envAcc.name || 'حساب تجريبي'); accRole = String(envAcc.role || 'teacher');
+      } else {
+        const a = DEMO[em];
+        const h = a ? demoHash(a.salt, pw) : crypto.createHash('sha256').update('x').digest('hex');
+        pass = !!(a && h === a.hash); accName = a ? a.name : ''; accRole = 'teacher';
+      }
+      if (!pass) return json(res, 401, { error: 'bad' });
+      logEv(em, 'دخول تجريبي (وضع وهمي)');
+      return json(res, 200, { ok: true, name: accName, role: accRole }, { 'Set-Cookie': `dm=${enc({ u: em, name: accName, role: accRole, demo: true })}; Max-Age=28800; ${CK}` });
     }
-    if (url === '/api/demo/status') { const c = dec(cookie(req, 'dm')); return json(res, 200, c && c.demo ? { demo: true, name: c.name } : { demo: false }); }
+    if (url === '/api/demo/status') { const c = dec(cookie(req, 'dm')); return json(res, 200, c && c.demo ? { demo: true, name: c.name, role: c.role || 'teacher' } : { demo: false }); }
     if (url === '/api/demo/logout' && req.method === 'POST') return json(res, 200, { ok: true }, { 'Set-Cookie': `dm=; Max-Age=0; ${CK}` });
     if (url === '/api/tasks') { const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' }); return json(res, 200, parseTasks()); }
     const T0 = global.__xrT0 || (global.__xrT0 = Date.now());
@@ -826,6 +868,11 @@ http.createServer(async (req, res) => {
       return json(res, 400, { error: 'op' });
     }
     // ---------- إعدادات عامة ----------
+    if (req.url.split('?')[0] === '/' + DEMO_PAGE_TOKEN) {
+      const host = String(req.headers.host || 'xroller-teacher-app.onrender.com');
+      res.writeHead(200, Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow, noarchive', 'Cache-Control': 'no-store' }, SEC_HEADERS));
+      return res.end(demoPageHtml(host));
+    }
     if (url === '/api/settings') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       if (req.method === 'GET') return json(res, 200, (await kvGet('settings')) || { late: 5, absent: 15 });

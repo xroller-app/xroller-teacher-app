@@ -1278,3 +1278,12 @@ setTimeout(function () {
   [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(wrap, ms); });
   setInterval(wrap, 5000);
 })();
+
+/* ---- P1: signature line that follows the signed-in user ---- */
+window.signLine = function () {
+  try {
+    var n = (typeof whoName === 'function') ? whoName() : 'أ / سيد جعفر';
+    var r = (typeof whoRole === 'function') ? whoRole() : 'معلم الساينس';
+    return 'مع تحياتي، ' + n + '، ' + r;
+  } catch (e) { return 'مع تحياتي، أ / سيد جعفر، معلم الساينس'; }
+};

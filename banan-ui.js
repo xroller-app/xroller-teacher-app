@@ -1376,9 +1376,13 @@ window.signBlock = function () {
         if (HIDE_PARENT.some(function (h) { return t.indexOf(h) >= 0; })) el.style.display = 'none';
       });
       if (route() === 'certs') {
-        var cards = main.querySelectorAll('.card');
-        for (var i = 1; i < cards.length; i++) {
-          if (/شهادة|Certificate/.test(cards[i].innerText || '')) cards[i].style.display = 'none';
+        main.querySelectorAll('.card').forEach(function (c) { c.style.display = 'none'; });
+        if (!document.getElementById('xrParentCerts')) {
+          var nc = document.createElement('div');
+          nc.id = 'xrParentCerts';
+          nc.className = 'card';
+          nc.innerHTML = '<h2>شهادات ابنك</h2><div class="sub">شهادات ابنك بتظهر في «تقرير ولي الأمر». أدوات إنشاء الشهادات للمعلم فقط.</div>';
+          main.insertBefore(nc, main.firstChild);
         }
       }
     }

@@ -1236,3 +1236,45 @@ setTimeout(function () {
   [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(wrapLogout, ms); });
   setInterval(wrapLogout, 4000);
 })();
+
+/* ---- P0-2: one route check for every screen, applied at render time ---- */
+(function () {
+  function isEn() { try { return (localStorage.getItem('xr_lang') || '') === 'en'; } catch (e) { return false; } }
+  function roleNow() { try { return (S.demo && S.demo.role) || null; } catch (e) { return null; } }
+  function isOwner() { try { return !!S.auth; } catch (e) { return false; } }
+  function allowed(route, role) {
+    var k = (window.__ROLE_KEYS || {})[role];
+    if (!k) return true;
+    return k.indexOf(route) >= 0;
+  }
+  function homeFor(role) { return role === 'student' ? 'shome' : role === 'parent' ? 'phome' : role === 'admin' ? 'admin' : 'today'; }
+  function card(role) {
+    var en = isEn();
+    var who = ((window.__ROLE_AR || {})[role] || role);
+    return '<div class="app"><main><div class="card" style="max-width:560px;margin:60px auto;text-align:center">'
+      + '<h2>' + (en ? 'This screen is not available for the ' + role + ' demo account.' : 'الشاشة دي مش متاحة لحساب ' + who) + '</h2>'
+      + '<div class="sub" style="margin:8px 0 18px">' + (en ? 'Exit the demo account, then sign in with the right account.' : 'اخرج من الحساب التجريبي، وبعدين ادخل بالحساب المناسب.') + '</div>'
+      + '<a class="btn" href="#/login">' + (en ? 'Back to login' : 'رجوع للدخول') + '</a>'
+      + '<a class="btn sm ghost" href="#/' + homeFor(role) + '" style="margin-inline-start:8px">' + (en ? 'Home' : 'الرئيسية') + '</a>'
+      + '</div></main></div>';
+  }
+  function wrap() {
+    try {
+      if (typeof V === 'undefined' || !V) return false;
+      Object.keys(V).forEach(function (k) {
+        var f = V[k];
+        if (typeof f !== 'function' || f.__xrGuarded) return;
+        var g = function () {
+          var role = roleNow();
+          if (role && !isOwner() && !allowed(k, role)) return card(role);
+          return f.apply(null, arguments);
+        };
+        g.__xrGuarded = true;
+        V[k] = g;
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+  [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(wrap, ms); });
+  setInterval(wrap, 5000);
+})();

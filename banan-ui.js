@@ -1410,3 +1410,13 @@ window.signBlock = function () {
   [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(tick, ms); });
   setInterval(tick, 5000);
 })();
+
+/* ---- P1: bank filters sit in a row instead of stacking ---- */
+(function () {
+  try {
+    var st = document.createElement('style');
+    st.id = 'xrFilterRow';
+    st.textContent = 'main div[style*="flex-wrap:wrap"] select{width:auto !important;max-width:240px;flex:1 1 170px}main div[style*="flex-wrap:wrap"] input{width:auto;flex:1 1 170px;max-width:260px}';
+    document.head.appendChild(st);
+  } catch (e) {}
+})();

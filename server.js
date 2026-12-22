@@ -351,7 +351,13 @@ async function setOwnerPassword(p) {
 function authSess(req) { const c = dec(cookie(req, 'xs')); if (!c || !c.sid) return null; const s = SESS.get(c.sid); if (!s || s.exp < Date.now()) { SESS.delete(c.sid); return null; } return { sid: c.sid, s }; }
 http.createServer(async (req, res) => {
   let url = req.url.split('?')[0];
-  if (url.startsWith('/api/v1/')) { url = '/api/' + url.slice(8); res.setHeader('X-API-Version', '1'); }
+  if (url.startsWith('/api/v1/')) { url = '/api/' + url.slice(8); res.setHeader('X-API-Version', '1'); }  // --- every /api/* route requires the owner session except these public ones.
+  // Anything that reads the teacher's Banan account, roster, settings or finance stays owner-only.
+  const PUBLIC_API = { '/api/auth/login': 1, '/api/auth/status': 1, '/api/auth/logout': 1, '/api/demo/login': 1, '/api/demo/status': 1, '/api/demo/logout': 1, '/api/auth/recovery/status': 1, '/api/auth/recovery/use': 1, '/api/health': 1, '/api/sys/health': 1 };
+  if (url.indexOf('/api/') === 0 && !PUBLIC_API[url] && !bkOk(req)) {
+    const _ga = authSess(req);
+    if (!(_ga && _ga.s && _ga.s.o === 1)) return json(res, 401, { error: 'auth' });
+  }
   for (const k in SEC_HEADERS) res.setHeader(k, SEC_HEADERS[k]);
   try {
     if (url === '/health') { res.end('ok'); return; }
@@ -410,6 +416,15 @@ http.createServer(async (req, res) => {
       const { email, password } = await body(req);
       if (!email || !password) return json(res, 400, { error: 'missing' });
       if (!OWNER_USER) return json(res, 503, { error: 'not-configured' });
+      const _em = String(email).trim().toLowerCase(), _pw = String(password);
+      const _env = demoAccounts().filter(function (x) { return x && String(x.email || '').toLowerCase() === _em; })[0] || null;
+      if (_env) {
+        const _h1 = crypto.createHash('sha256').update(_pw).digest(), _h2 = crypto.createHash('sha256').update(String(_env.pw || '')).digest();
+        if (!crypto.timingSafeEqual(_h1, _h2)) { logEv(_em, 'محاولة دخول فاشلة'); return json(res, 401, { error: 'bad' }); }
+        logEv(_em, 'دخول تجريبي (وضع وهمي)');
+        return json(res, 200, { ok: true, demo: true, name: String(_env.name || 'حساب تجريبي'), role: String(_env.role || 'teacher') },
+          { 'Set-Cookie': `dm=${enc({ u: _em, name: String(_env.name || ''), role: String(_env.role || 'teacher'), demo: true })}; Max-Age=28800; ${CK}` });
+      }
       if (!(await ownerOk2(email, password))) { logEv('owner', 'محاولة دخول فاشلة'); return json(res, 401, { error: 'bad' }); }
       const sid = crypto.randomBytes(16).toString('hex'), now = Date.now();
       SESS.set(sid, { t: now, o: 1, ua: String(req.headers['user-agent'] || '').slice(0, 70), exp: now + 8 * 3600 * 1000 });

@@ -865,7 +865,7 @@ return shell(`${head('سجل النشاط','كل ما فعله الموقع أو
 <div class="card">${rows.length?rows.map(x=>`<div class="row"><div class="time" dir="ltr">${esc(x.t)}</div><div class="grow"><b>${esc(x.what)}</b><div class="sub" dir="ltr" style="text-align:right">${esc(x.who)}</div></div></div>`).join(''):'<div class="sub">لا نشاط مسجل بعد. يسجل هنا كل ربط وعرض تقرير وكل رسالة تُجهّز أو تُرسل.</div>'}</div>
 <div class="sub" style="margin-top:12px">السجل الحالي يحتفظ بالنشاط حتى إعادة تشغيل الخادم. الحفظ الدائم يحتاج قاعدة بيانات صغيرة مجانية (مثل Upstash) - بانتظار موافقتك.</div>`)},
 prep(){prepSavedLoad();return shell(`${head('تحضير الدروس بالذكاء الاصطناعي','ورقة تحضير وأسئلة للحصة القادمة من كتاب نورس · قراءة فقط')}${demoNote()}
-<div class="card" style="margin-bottom:16px"><b>بيانات الدرس</b><div class="grid g2" style="gap:10px;margin-top:8px"><div><label>المادة</label><input id="pSubject" value="الساينس (Science)"></div><div><label>الصف</label><input id="pGrade" value="الخامس الابتدائي"></div><div><label>الكتاب / المصدر (اختياري)</label><input id="pBook" placeholder="مثال: نورس ص 12-20"></div><div><label>الدرس</label><input id="pLesson" placeholder="مثال: دورة الماء (Water Cycle)"></div></div><div class="sub" style="margin-top:8px">القوالب مختلفة لكل مادة: الساينس غير العربي غير الرياضيات.</div>${S.prepBusy?`<div style="display:flex;margin-top:12px"><button class="btn" disabled style="opacity:.8">⏳ يكتب المساعد الآن… (قد تستغرق الكتابة حتى دقيقة)</button></div>`:`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="prepGen('sheet')">✨ جهّز ورقة التحضير</button><button class="btn ghost" onclick="prepGen('quiz')">أسئلة تقويم قصيرة</button><button class="btn ghost" onclick="prepGen('summary')">ملخص الدرس</button><button class="btn ghost" onclick="prepGen('outline')">هيكل عرض تقديمي</button><button class="btn ghost" onclick="prepGen('worksheet')">ورقة عمل</button><button class="btn ghost" onclick="prepGen('diff')">تعليم متمايز</button><button class="btn ghost" onclick="prepGen('revision')">خطة مراجعة</button><button class="btn ghost" onclick="prepGen('strategies')">استراتيجيات تدريس</button></div>`}<div class="sub" style="margin-top:10px">يكتب المساعد ورقة التحضير والأسئلة كمسودة تراجعها وتعدلها — لا يُرسل ولا يُحفظ أي شيء تلقائياً. ربط نورس (قراءة فقط) سيُغذّيها بمحتوى الكتاب لاحقاً.</div></div>
+<div class="card" style="margin-bottom:16px"><b>بيانات الدرس</b><div class="grid g2" style="gap:10px;margin-top:8px"><div><label>المادة</label><input id="pSubject" value="الساينس (Science)"></div><div><label>الصف</label><input id="pGrade" value="الخامس الابتدائي"></div><div><label>الكتاب / المصدر (اختياري)</label><input id="pBook" value="${esc(S.prepBook||'')}" placeholder="مثال: نورس ص 12-20"></div><div><label>الدرس</label><input id="pLesson" value="${esc(S.prepLesson||'')}" placeholder="مثال: دورة الماء (Water Cycle)"></div></div><div class="sub" style="margin-top:8px">القوالب مختلفة لكل مادة: الساينس غير العربي غير الرياضيات.</div>${S.prepBusy?`<div style="display:flex;margin-top:12px"><button class="btn" disabled style="opacity:.8">⏳ يكتب المساعد الآن… (قد تستغرق الكتابة حتى دقيقة)</button></div>`:`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn" onclick="prepGen('sheet')">✨ جهّز ورقة التحضير</button><button class="btn ghost" onclick="prepGen('quiz')">أسئلة تقويم قصيرة</button><button class="btn ghost" onclick="prepGen('summary')">ملخص الدرس</button><button class="btn ghost" onclick="prepGen('outline')">هيكل عرض تقديمي</button><button class="btn ghost" onclick="prepGen('worksheet')">ورقة عمل</button><button class="btn ghost" onclick="prepGen('diff')">تعليم متمايز</button><button class="btn ghost" onclick="prepGen('revision')">خطة مراجعة</button><button class="btn ghost" onclick="prepGen('strategies')">استراتيجيات تدريس</button></div>`}<div class="sub" style="margin-top:10px">يكتب المساعد ورقة التحضير والأسئلة كمسودة تراجعها وتعدلها — لا يُرسل ولا يُحفظ أي شيء تلقائياً. ربط نورس (قراءة فقط) سيُغذّيها بمحتوى الكتاب لاحقاً.</div></div>
 
 ${S.prepOut?`<div class="card"><b>${esc(S.prepTitle||'ورقة التحضير')}</b><div class="sub" style="margin-top:4px">📝 مسودة — راجع قبل الاستخدام</div><div class="bubble" style="white-space:pre-line;margin-top:10px">${esc(S.prepOut)}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="navigator.clipboard.writeText(S.prepOut).then(()=>toast('نُسخت المسودة'))">نسخ</button><button class="btn sm ghost" onclick="prepSave()">حفظ</button><button class="btn sm ghost" onclick="S.prepOut=null;go()">مسح</button></div></div>`:''}
 ${(S.prepSaved||[]).length?`<div class="card"><b>خطط محفوظة على هذا الجهاز (${S.prepSaved.length})</b>${S.prepSaved.map((p,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><div class="grow"><b>${esc(p.t)}</b><div class="sub">${esc(p.d)}</div></div><button class="btn sm ghost" onclick="prepLoad(${i})">فتح</button><button class="btn sm ghost" style="color:#b45309" onclick="prepDel(${i})">حذف</button></div>`).join('')}</div>`:''}
@@ -1250,7 +1250,7 @@ fab();panel();
       ? '<input id="admQ" placeholder="بحث عن فصل أو صف" oninput="admFilter(this.value)" style="max-width:320px;margin-bottom:10px"><div class="sub" id="admCnt" style="margin-bottom:8px">' + ncls + ' فصل</div><div style="overflow:auto"><table><thead><tr><th>الفصل</th><th>الصف</th><th>الطلاب</th></tr></thead><tbody id="admTb">' + rows + "</tbody></table></div>"
       : '<div class="sub">مش متاح — كشف الطلاب مش متحمّل على السيرفر.</div>';
     return shell(head("لوحة الأدمن", "أرقام حقيقية من كشف بنان — وأي رقم مش مقروء يظهر «مش متاح»", '<span class="chip c-mut">حتى نحو 3000 معلم</span>')
-      + (typeof demoNote === "function" ? demoNote() : "")
+      + ((S.bd && S.bd.linked) ? "" : (typeof demoNote === "function" ? demoNote() : ""))
       + '<div class="grid g4" style="margin-bottom:16px">' + kpis.map(function (k) { return '<div class="card kpi"><div><b style="font-size:16px">' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
       + '<div class="card"><h2>الفصول</h2>' + table
       + '<p class="sub">قائمة المعلمين وأرقام المدرسة الكاملة تحتاج صلاحية إدارية على بنان — مش متاحة من حساب المعلم.</p></div>');
@@ -1284,6 +1284,117 @@ fab();panel();
 <style>
 @media (max-width:560px){#xrBotPanel{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}#xrBotFab{bottom:16px}}
 </style>
+<script>
+/* ---- v4: أدوار حسابات التجربة ---- */
+window.__NAV0 = null;
+window.__ROLE_KEYS = {
+  teacher: ["today","doctor","live","msgs","reports","bmirror","aitools","wabox","prep","bank","play","lab","certs","tpl","refer","banan","notify","teams","settings"],
+  student: ["shome","play","lab","bank"],
+  parent: ["phome","reports","msgs","certs"]
+};
+window.__ROLE_AR = { admin: "مدير", teacher: "معلم", student: "طالب", parent: "ولي أمر" };
+window.__navReset = function () {
+  if (!window.__NAV0) window.__NAV0 = nav.slice();
+  nav.length = 0;
+  window.__NAV0.forEach(function (n) { nav.push(n); });
+};
+window.__demoNote = function () { return '<div class="note">🧪 <b>بيانات تجريبية</b> — الأرقام والأسماء في الشاشة دي وهمية بالكامل، ومفيش أي بيانات طلاب حقيقية.</div>'; };
+window.applyRole = function (role) {
+  try {
+    __navReset();
+    var keys = __ROLE_KEYS[role];
+    if (!keys) return;
+    if (role === "student" && !nav.some(function (n) { return n[0] === "shome"; })) nav.unshift(["shome", "اليوم", "home"]);
+    if (role === "parent" && !nav.some(function (n) { return n[0] === "phome"; })) nav.unshift(["phome", "اليوم", "home"]);
+    for (var i = nav.length - 1; i >= 0; i--) { if (keys.indexOf(nav[i][0]) < 0) nav.splice(i, 1); }
+  } catch (e) {}
+};
+V.shome = function () {
+  var nm = (S.demo && S.demo.name) || "طالب";
+  var lessons = [["7:00 - 7:40", "الساينس (Science) · الخامس /1ت"], ["9:00 - 9:35", "الساينس (Science) · الخامس /1ت"]];
+  return shell(head("أهلاً " + nm, "الصف الخامس /1ت · الساينس (Science)")
+    + __demoNote()
+    + '<div class="grid g3" style="margin-bottom:16px">' + [["2", "حصص النهاردة"], ["1", "واجب مستحق"], ["85%", "حضورك"]].map(function (k) { return '<div class="card kpi"><div><b>' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
+    + '<div class="grid g2"><div class="card"><h2>حصص النهاردة</h2>' + lessons.map(function (x) { return '<div class="row"><div class="time">' + x[0] + '</div><div class="grow"><b>' + x[1] + '</b><div class="sub">مع أ. سيد جعفر</div></div></div>'; }).join("") + "</div>"
+    + '<div class="card"><h2>ذاكر والعب</h2><div class="row"><div class="grow"><b>لعبة ساينس سريعة</b><div class="sub">أسئلة على الدرس اللي خدته</div></div><a class="btn sm" href="#/play" style="text-decoration:none">العب</a></div>'
+    + '<div class="row"><div class="grow"><b>أسئلة المراجعة</b><div class="sub">بنك أسئلة الصف الخامس</div></div><a class="btn sm ghost" href="#/bank" style="text-decoration:none">ذاكر</a></div>'
+    + '<div class="row"><div class="grow"><b>مختبر الساينس</b><div class="sub">تجارب تفاعلية</div></div><a class="btn sm ghost" href="#/lab" style="text-decoration:none">افتح</a></div></div></div>');
+};
+V.phome = function () {
+  var nm = (S.demo && S.demo.name) || "ولي أمر";
+  return shell(head("أهلاً " + nm, "متابعة ابنك — الصف الخامس /1ت")
+    + __demoNote()
+    + '<div class="grid g3" style="margin-bottom:16px">' + [["18", "حاضر"], ["2", "متأخر"], ["1", "غايب"]].map(function (k) { return '<div class="card kpi"><div><b>' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
+    + '<div class="card"><h2>متابعة الابن</h2>'
+    + '<div class="row"><div class="grow"><b>تقرير الأسبوع</b><div class="sub">مستوى الحصة والواجب</div></div><a class="btn sm" href="#/reports" style="text-decoration:none">افتح</a></div>'
+    + '<div class="row"><div class="grow"><b>رسالة للمعلم</b><div class="sub">اسأل عن أي حاجة</div></div><a class="btn sm ghost" href="#/msgs" style="text-decoration:none">اكتب</a></div>'
+    + '<div class="row"><div class="grow"><b>شهادة تقدير</b><div class="sub">جاهزة بعد الحصة</div></div><a class="btn sm ghost" href="#/certs" style="text-decoration:none">اعرض</a></div></div>');
+};
+(function () {
+  var _admin = V.admin;
+  V.admin = function () {
+    if (S.demo && S.demo.role === "admin") {
+      var demoT = [["سيد جعفر", "الساينس (Science)", "3 فصول"], ["منى الحربي", "الرياضيات", "4 فصول"], ["فهد القحطاني", "اللغة العربية", "2 فصول"]];
+      return shell(head("لوحة الأدمن", "نسخة تجريبية — الأرقام وهمية", '<span class="chip c-mut">حتى نحو 3000 معلم</span>')
+        + __demoNote()
+        + '<div class="grid g3" style="margin-bottom:16px">' + [["1,284", "معلم نشط"], ["96%", "حصص مرصودة"], ["312", "تقرير الأسبوع"]].map(function (k) { return '<div class="card kpi"><div><b>' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
+        + '<div class="card"><h2>المعلمون</h2><input id="admQ" placeholder="بحث عن معلم" oninput="admFilter(this.value)" style="max-width:320px;margin-bottom:10px"><div style="overflow:auto"><table><thead><tr><th>الاسم</th><th>المادة</th><th>الفصول</th></tr></thead><tbody id="admTb">'
+        + demoT.map(function (t) { return "<tr><td><b>" + esc(t[0]) + "</b></td><td>" + esc(t[1]) + "</td><td>" + esc(t[2]) + "</td></tr>"; }).join("")
+        + '</tbody></table></div><p class="sub">دي بيانات عرض في النسخة التجريبية. الحساب الحقيقي بيقرأ من بنان.</p></div>');
+    }
+    return _admin.apply(null, arguments);
+  };
+})();
+(function () {
+  window.demoLogin = async function () {
+    var e = ((document.getElementById("du") || {}).value || "").trim();
+    var p = (document.getElementById("dp") || {}).value || "";
+    if (!e || !p) { toast("اكتب الإيميل وكلمة المرور التجريبية"); return; }
+    try {
+      var r = await fetch("/api/demo/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: e, password: p }) });
+      var dp = document.getElementById("dp"); if (dp) dp.value = "";
+      if (r.status === 401) { toast("بيانات الحساب التجريبي غير صحيحة"); return; }
+      if (!r.ok) { toast("تعذر الاتصال، حاول مرة أخرى"); return; }
+      var d = await r.json();
+      var role = (d && d.role) || "teacher";
+      S.demo = { name: (d && d.name) || "حساب تجريبي", role: role };
+      applyRole(role);
+      location.hash = role === "student" ? "#/shome" : role === "parent" ? "#/phome" : "#/today";
+      go();
+      toast("تم الدخول — دور: " + (__ROLE_AR[role] || role));
+    } catch (x) { toast("تعذر الاتصال"); }
+  };
+  var _dl = window.demoLogout;
+  window.demoLogout = async function () {
+    try { await _dl.apply(null, arguments); } catch (e) {}
+    S.demo = undefined;
+    try { __navReset(); } catch (e) {}
+  };
+  var _go = go;
+  go = function () {
+    try {
+      var k = location.hash.slice(2) || "login";
+      var role = S.demo && S.demo.role;
+      var keys = role && __ROLE_KEYS[role];
+      if (keys && k !== "login" && keys.indexOf(k) < 0) {
+        document.getElementById("root").innerHTML = shell(head("مش متاح", "الشاشة دي مش متاحة لحسابك") + '<div class="card"><div class="sub">ارجع للصفحة الرئيسية من القائمة.</div><a class="btn" href="#/' + (role === "student" ? "shome" : "phome") + '" style="text-decoration:none">الرئيسية</a></div>');
+        if (typeof applyLang === "function") applyLang();
+        return;
+      }
+    } catch (e) {}
+    return _go.apply(null, arguments);
+  };
+  fetch("/api/demo/status", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+    if (d && d.demo) {
+      S.demo = { name: d.name || "حساب تجريبي", role: d.role || "teacher" };
+      applyRole(S.demo.role);
+      var k = location.hash.slice(2);
+      if (!k || k === "login") location.hash = S.demo.role === "student" ? "#/shome" : S.demo.role === "parent" ? "#/phome" : "#/today";
+      go();
+    }
+  }).catch(function () {});
+})();
+</script>
 </body>
                                                                                                                                                                                                                                                                                                                                                                                                                                                  </html>
 

@@ -964,6 +964,23 @@ http.createServer(async (req, res) => {
       }
     }
     // ---------- Banan weekly plan executor (approval -> one submit -> read back) ----------
+    if (url === '/api/banan/messages') {
+      let c = dec(cookie(req, 'bn')); if (!c) { const raw = await kvGet('banan_cred'); c = raw ? dec(raw) : null; }
+      if (!c) return json(res, 200, { linked: false, reason: 'no-credentials', groups: [] });
+      let s = null; try { s = await sess(c.u, c.p); } catch (e) {}
+      if (!s) return json(res, 200, { linked: false, reason: 'login-failed', groups: [] });
+      let html = '';
+      try { html = await (await follow(BASE + 'Services/CommunicationForums/CommunicationForumTeacher.php', s.jar)).text(); }
+      catch (e) { return json(res, 200, { linked: true, reason: 'read-failed', groups: [] }); }
+      const clean = String(html).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+      const text = clean.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+      const groups = [];
+      try {
+        const g = new Set([...text.matchAll(/قسم البنين \(([^)]*)\)/g)].map(function (m) { return m[1].trim(); }));
+        g.forEach(function (n) { groups.push({ name: n, last: '', unread: 0 }); });
+      } catch (e) {}
+      return json(res, 200, { linked: true, count: groups.length, groups: groups, empty: /لا توجد رسائل بعد/.test(text), sample: text.slice(0, 3500), htmlSample: clean.slice(0, 2500) });
+    }
     if (url === '/api/banan/wplan') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const credRaw = await kvGet('banan_cred'); const cd = credRaw ? dec(credRaw) : null;

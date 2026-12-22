@@ -180,6 +180,21 @@ const AI_SYS = 'أنت «مساعد المعلم» في موقع أ/ سيد جع
 const aiHits = new Map();
 const aiStats = { calls: 0, ok: 0, err: 0, truncated: 0, latencyMsSum: 0, lastLatencyMs: 0, since: new Date().toLocaleString('en-GB', { timeZone: 'Asia/Riyadh' }) };
 function aiLimited(ip) { const n = Date.now(), a = (aiHits.get(ip) || []).filter(t => n - t < 3600000); a.push(n); aiHits.set(ip, a); return a.length > 30; }
+function looksRefusal(t) {
+  const s = String(t || '').toLowerCase();
+  return /i'm sorry|i am sorry|cannot help|can't help|unable to help|as an ai|لا أستطيع المساعدة|لا يمكنني المساعدة|أعتذر/.test(s) && s.length < 400;
+}
+async function aiChatOnce(msgs, ctx, model) {
+  const key = process.env.GROQ_API_KEY; if (!key) return { err: 'nokey' };
+  const sys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' : '');
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: model, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 8000, reasoning_effort: 'low' }), signal: AbortSignal.timeout(40000) });
+  if (r.status === 429) return { err: 'busy' };
+  const j = await r.json().catch(() => null);
+  const t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+  if (!r.ok || !t) return { err: 'api' };
+  if (looksRefusal(t)) return { err: 'refused', text: String(t) };
+  return { text: String(t) };
+}
 async function aiChat(msgs, ctx) {
   const key = process.env.GROQ_API_KEY; if (!key) return { err: 'nokey' };
   const sys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' + (ctx.day ? '، اليوم: ' + String(ctx.day).slice(0, 20) : '') + (ctx.classes ? '، حصص اليوم: ' + String(ctx.classes).slice(0, 200) : '') + '.' : '');
@@ -473,6 +488,12 @@ http.createServer(async (req, res) => {
       const out = await aiChat(msgs, b.context || {});
       if (out.err === 'nokey') return json(res, 503, { error: 'nokey' });
       if (out.err === 'busy') return json(res, 429, { error: 'busy' });
+      if (out.err === 'refused') {
+        const m2 = process.env.AI_MODEL2 || 'llama-3.3-70b-versatile';
+        const alt = await aiChatOnce(msgs, b.context || {}, m2);
+        if (alt && alt.text && !alt.err) return json(res, 200, { text: alt.text, model: m2 });
+        return json(res, 422, { error: 'refused' });
+      }
       if (out.err) return json(res, 502, { error: 'api' });
       return json(res, 200, { text: out.text, truncated: !!out.truncated });
     }

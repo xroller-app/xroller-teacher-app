@@ -1355,3 +1355,24 @@ V.exceptions = function () {
 };
 (function(){ try { var has=false; for (var i=0;i<nav.length;i++) if (nav[i][0]==='exceptions') has=true; if(!has){ var at=-1; for (var k=0;k<nav.length;k++) if (nav[k][0]==='notify') at=k; if(at>=0) nav.splice(at+1,0,['exceptions','قائمة الاستثناءات','chk']); else nav.push(['exceptions','قائمة الاستثناءات','chk']); } } catch(e){} })();
 </script>
+
+<script>
+/* ---- تعديل الرد المقترح في صفحة الرسائل ---- */
+window.msgStartEdit = function () { S.msgEdit = true; go(); };
+window.msgCancelEdit = function () { S.msgEdit = false; go(); };
+window.msgSaveEdit = function () {
+  var el = document.getElementById('msgEd');
+  if (!el) return;
+  S.msgEdits = S.msgEdits || {};
+  S.msgEdits[S.msg] = el.value;
+  S.msgEdit = false;
+  try { localStorage.setItem('xr_msg_edits', JSON.stringify(S.msgEdits)); } catch (e) {}
+  toast('اتحفظ التعديل');
+  go();
+};
+window.msgApprove = function () {
+  var t = (S.msgEdits && S.msgEdits[S.msg]) || '';
+  toast(t ? 'النسخة المعدّلة جاهزة للمعاينة — مفيش إرسال من الموقع' : 'مفيش إرسال من الموقع — الرسائل مش متوصلة ببنان بعد');
+};
+(function(){ try { var s = JSON.parse(localStorage.getItem('xr_msg_edits') || '{}'); if (s && typeof s === 'object') S.msgEdits = s; } catch(e){} })();
+</script>

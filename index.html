@@ -1265,7 +1265,7 @@ fab();panel();
       if (ins[1]) ins[1].value = S.absent;
     } catch (e) {}
   };
-  setTimeout(function () { try { loadSettings().then(window.__xrApplySettings); } catch (e) {} }, 1200);
+  setTimeout(function () { try { if (S.auth || S.demo) loadSettings().then(window.__xrApplySettings); } catch (e) {} }, 1200);
   window.addEventListener("hashchange", function () { setTimeout(function () { try { loadSettings().then(window.__xrApplySettings); } catch (e) {} }, 150); });
 })();
 (function () {

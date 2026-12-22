@@ -249,7 +249,7 @@ window.bananCredCard = function () {
     if (!e || !p) { __loginErr('اكتب الإيميل وكلمة المرور الأول'); return; }
     try {
       var r = await fetch('/api/auth/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: e, password: p }) });
-      if (r.status === 401) { if (dp) dp.value = ''; __loginErr('البيانات غلط — راجع الإيميل وكلمة المرور'); return; }
+      if (r.status === 401) { if (dp) dp.value = ''; __loginErr('الاسم أو الباسورد غلط'); return; }
       if (r.status === 429) { __loginErr('محاولات كثيرة — استنى دقيقة وجرب تاني'); return; }
       if (r.status === 503) { __loginErr('تسجيل الدخول مش مفعّل على السيرفر'); return; }
       if (!r.ok) { __loginErr('تعذر الاتصال بالسيرفر — جرب تاني'); return; }
@@ -346,5 +346,25 @@ window.bananCredCard = function () {
       + gs.map(function (g) { return '<div class="row"><div class="grow"><b>' + esc(g.name) + '</b><div class="sub">' + (d.empty ? 'لا توجد رسائل بعد' : (g.last || '—')) + '</div></div></div>'; }).join('')
       + (d.empty ? '<p class="sub" style="margin-top:10px">بنان نفسه بيقول «لا توجد رسائل بعد» في كل المجموعات — الشاشة بتعرض حالته الحقيقية، وأول ما تيجي رسالة على بنان هتظهر هنا.</p>' : '')
       + '</div>');
+  };
+})();
+
+/* ---- شاشة الدخول: أيقونة عين + رسالة خطأ أوضح + الإيميل كبديل لاسم المستخدم ---- */
+(function () {
+  var _login = V.login;
+  V.login = function () {
+    var h = _login.apply(null, arguments);
+    if (h.indexOf('xrEye') >= 0) return h;
+    var oldInp = '<input id="dp" type="password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" dir="ltr" autocomplete="current-password">';
+    var newInp = '<span style="position:relative;display:block"><input id="dp" type="password" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" dir="ltr" autocomplete="current-password" style="width:100%;padding-left:44px"><button type="button" id="xrEye" onclick="togglePw()" aria-label="إظهار كلمة المرور" title="إظهار/إخفاء كلمة المرور" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);background:none;border:0;cursor:pointer;font-size:17px;line-height:1;color:#6b7691;padding:4px">👁</button></span>';
+    if (h.indexOf(oldInp) >= 0) h = h.replace(oldInp, newInp);
+    return h;
+  };
+  window.togglePw = function () {
+    var d = document.getElementById('dp'), b = document.getElementById('xrEye');
+    if (!d) return;
+    var show = d.type === 'password';
+    d.type = show ? 'text' : 'password';
+    if (b) { b.textContent = show ? '🙈' : '👁'; b.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); }
   };
 })();

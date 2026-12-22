@@ -1387,9 +1387,9 @@ window.signBlock = function () {
       }
     }
     if (r === 'student') {
-      var teacherTools = ['تحضير', 'بنك الأسئلة', 'توليد', 'اختبار سريع', 'إضافة سؤال', 'ورقة تحضير'];
-      main.querySelectorAll('button, a.btn').forEach(function (el) {
-        var t = (el.innerText || '').trim();
+      var teacherTools = ['إضافة سؤال', 'أنشئ اختباراً', 'ولّد أسئلة', 'إحصاءات البنك', 'تحضير الحصة', 'ورقة تحضير'];
+      main.querySelectorAll('.card').forEach(function (el) {
+        var t = (el.innerText || '').replace(/\s+/g, ' ');
         if (teacherTools.some(function (h) { return t.indexOf(h) >= 0; })) el.style.display = 'none';
       });
     }

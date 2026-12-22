@@ -460,6 +460,37 @@ http.createServer(async (req, res) => {
     const _ga = authSess(req);
     if (!(_ga && _ga.s && _ga.s.o === 1)) return json(res, 401, { error: 'auth' });
   }
+    // --- DEMO DATA LAYER: demo sessions get clearly fake data, never the teacher's real data
+    if (url.indexOf('/api/') === 0 && !bkOk(req)) {
+      const _dm = dec(cookie(req, 'dm'));
+      if (_dm && _dm.demo) {
+        const DRO = String(_dm.role || 'teacher');
+        const names = ['أحمد محمد', 'سارة خالد', 'عمر علي', 'ليان فهد', 'يوسف ناصر', 'نور سعد', 'مها عبدالله', 'خالد سعيد'];
+        const demoStudents = names.map(function (n, i) { return { id: 'demo' + i, name: n, cls: '5/1', grade: 'الخامس الابتدائي', phone: '', notes: '', demo: true }; });
+        if (url === '/api/settings' && req.method === 'GET') return json(res, 200, { late: 5, absent: 15, demo: true });
+        if (url === '/api/doctor/checks') return json(res, 200, { demo: true, items: [
+          { id: 'demo', name: 'وضع تجريبي', ok: true, detail: 'كل الفحوصات هنا على بيانات وهمية', fix: null },
+          { id: 'banan', name: 'منصة بنان', ok: true, detail: 'ربط وهمي — لا يقرأ حساب حقيقي', fix: null },
+          { id: 'ai', name: 'المساعد', ok: true, detail: 'يعمل في الوضع التجريبي بردود وهمية', fix: null }
+        ] });
+        if (url === '/api/teams/status') return json(res, 200, { linked: false, demo: true });
+        if (url === '/api/exceptions') {
+          if (req.method === 'GET') return json(res, 200, { count: 0, items: [], demo: true });
+          return json(res, 200, { ok: true, demo: true });
+        }
+        if (url === '/api/roster/stats') return json(res, 200, { imported: true, count: demoStudents.length, grades: [{ name: 'الخامس الابتدائي', count: demoStudents.length }], classes: [{ name: '5/1', count: demoStudents.length }], flagged: 0, demo: true });
+        if (url === '/api/roster') return json(res, 200, { imported: true, total: demoStudents.length, page: 1, pages: 1, rows: demoStudents, demo: true });
+        if (url === '/api/ai/health') return json(res, 200, { ok: true, provider: 'demo', model: 'demo', demo: true });
+        if (url === '/api/ai/test' && req.method === 'POST') return json(res, 200, { ok: true, text: 'وضع تجريبي — الردود وهمية.', demo: true });
+        if (url === '/api/ai/chat' && req.method === 'POST') return json(res, 200, { text: 'وضع تجريبي: المساعد هنا بيرد بردود وهمية بس، ومش بيقرأ أي بيانات حقيقية. جرّب في حساب المالك عشان الردود الحقيقية.', demo: true });
+        if (url === '/api/banan/cred') return json(res, 200, { linked: false, demo: true });
+        if (url === '/api/banan/messages') return json(res, 200, { linked: true, demo: true, groups: [
+          { id: 'g1', name: 'الصف الخامس /1 (تجريبي)', unread: 2, last: 'سؤال عن الواجب' },
+          { id: 'g2', name: 'أولياء أمور 4/2 (تجريبي)', unread: 0, last: 'شكراً يا أستاذ' }
+        ] });
+        if (url === '/api/banan/report/meta' && req.method === 'POST') return json(res, 200, { linked: true, demo: true, classes: [{ id: '5/1', name: 'الخامس /1 (تجريبي)' }], subjects: [{ id: 'sci', name: 'الساينس' }] });
+      }
+    }
   for (const k in SEC_HEADERS) res.setHeader(k, SEC_HEADERS[k]);
   try {
     if (url === '/health') { res.end('ok'); return; }

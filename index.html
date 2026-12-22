@@ -815,7 +815,7 @@ var sum='<div class="grid g2" style="margin-top:16px"><div class="card"><h2>مل
 var tbl='';
 if(d&&d.rows&&d.rows.length){tbl='<div class="card" style="margin-top:16px;overflow:auto"><h2>'+esc(d.title||'تقرير بنان')+'</h2><table class="tbl"><thead><tr>'+d.columns.map(function(c){return '<th>'+esc(c)+'</th>'}).join('')+'</tr></thead><tbody>'+d.rows.map(function(rw){return '<tr>'+rw.map(function(c){return '<td>'+esc(String(c))+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'}
 return shell(head('التقارير','تُجهَّز من تقرير إدارة الحصص على بنان — للمعاينة والتنزيل، ولا تُرسل تلقائياً')+demoNote()+tabs+ctrl+sum+tbl)
-}
+},
 certs(){const ci=S.cd||0,ti=S.ct||0,lg=S.cl||'ar',ns=['سارة خالد','أحمد محمد','يوسف ناصر'],tp=T.cert[ti][1].split('{n}').join(ns[0]);
 return shell(`${head('شهادات التقدير','بعد كل حصة: اختر تصميم اليوم والرسالة، وراجع قبل الإرسال')}${demoNote()}
 <div class="card" style="margin-bottom:16px"><b>1) اختر تصميم شهادة اليوم</b><div class="tabs" style="margin-top:10px">${CD.map((d,i)=>`<button class="${ci===i?'on':''}" onclick="pick('cd',${i})">${i+1}. ${d.ar}</button>`).join('')}</div><div class="tabs" style="margin-top:10px"><button class="${lg==='ar'?'on':''}" onclick="pick('cl','ar')">عربي</button><button class="${lg==='en'?'on':''}" onclick="pick('cl','en')">English</button></div></div>

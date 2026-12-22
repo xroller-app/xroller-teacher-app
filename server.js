@@ -314,8 +314,13 @@ http.createServer(async (req, res) => {
       return json(res, 200, d, { 'Set-Cookie': `bn=${enc({ u: String(email).trim(), p: String(password) })}; Max-Age=2592000; ${CK}` });
     }
     if (url === '/api/banan/data') {
-      const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
-      const d = await data(c.u, c.p); if (!d) return json(res, 200, { linked: false, expired: true }, { 'Set-Cookie': `bn=; Max-Age=0; ${CK}` });
+      let c = dec(cookie(req, 'bn')), fromStore = false;
+      if (!c) { const raw = await kvGet('banan_cred'); c = raw ? dec(raw) : null; fromStore = !!c; }
+      if (!c) return json(res, 200, { linked: false, reason: 'no-credentials' });
+      const d = await data(c.u, c.p);
+      if (!d) return fromStore
+        ? json(res, 200, { linked: false, connected: true, reason: 'banan-read-failed', email: c.u })
+        : json(res, 200, { linked: false, expired: true, reason: 'banan-read-failed' }, { 'Set-Cookie': `bn=; Max-Age=0; ${CK}` });
       return json(res, 200, { linked: true, email: c.u, ...d });
     }
     if (url === '/api/teams/link' && req.method === 'POST') {

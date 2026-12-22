@@ -1560,7 +1560,7 @@ http.createServer(async (req, res) => {
       return json(res, 200, { linked: true, log: actlog.slice(0, 100) });
     }
     if (url === '/api/banan/report/meta' && req.method === 'POST') {
-      const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
+      let c = dec(cookie(req, 'bn')); if (!c) { const rawM = await kvGet('banan_cred'); c = rawM ? dec(rawM) : null; } if (!c) return json(res, 200, { linked: false });
       const d = await reportMeta(c.u, c.p); if (!d) return json(res, 200, { linked: false, expired: true });
       return json(res, 200, { linked: true, ...d });
     }

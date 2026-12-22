@@ -427,7 +427,33 @@ async function setOwnerPassword(p) {
 function authSess(req) { const c = dec(cookie(req, 'xs')); if (!c || !c.sid) return null; const s = SESS.get(c.sid); if (!s || s.exp < Date.now()) { SESS.delete(c.sid); return null; } return { sid: c.sid, s }; }
 http.createServer(async (req, res) => {
   let url = req.url.split('?')[0];
-  if (url.startsWith('/api/v1/')) { url = '/api/' + url.slice(8); res.setHeader('X-API-Version', '1'); }  // --- every /api/* route requires the owner session except these public ones.
+  if (url.startsWith('/api/v1/')) { url = '/api/' + url.slice(8); res.setHeader('X-API-Version', '1'); }
+    // --- one-time owner login link: /t/<token>, valid 60 minutes, single use
+    if (url.indexOf('/t/') === 0 && req.method === 'GET') {
+      const token = url.slice(3).replace(/[^a-f0-9]/gi, '').slice(0, 64);
+      const page = function (title, msg) {
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end('<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + title + '</title><style>body{font-family:system-ui,sans-serif;background:#0b1020;color:#e8eaf2;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0}div{max-width:460px;padding:28px;border:1px solid #2a3350;border-radius:16px;text-align:center;background:#121a30}h1{font-size:20px;margin:0 0 10px}p{color:#9aa4c0;line-height:1.7;margin:0}a{display:inline-block;margin-top:16px;color:#0b1020;background:#f5c451;padding:10px 18px;border-radius:10px;text-decoration:none}</style></head><body><div><h1>' + title + '</h1><p>' + msg + '</p><a href="/#/login">صفحة الدخول</a></div></body></html>');
+      };
+      const links = (await kvGet('magic_links')) || {};
+      const rec = links[token];
+      if (!rec) return page('الرابط غير صالح', 'الرابط ده مش موجود. اطلب رابط جديد من المالك.');
+      if (rec.used) return page('الرابط مستخدم بالفعل', 'الرابط ده اتستخدم قبل كده، وبيشتغل مرة واحدة بس. اطلب رابط جديد.');
+      if (Number(rec.exp) < Date.now()) return page('انتهت صلاحية الرابط', 'الرابط صالح لمدة ساعة واحدة من وقت إنشائه. اطلب رابط جديد.');
+      rec.used = true;
+      rec.usedAt = new Date().toISOString();
+      rec.ip = String(req.headers['x-forwarded-for'] || (req.socket && req.socket.remoteAddress) || '').slice(0, 60);
+      rec.ua = String(req.headers['user-agent'] || '').slice(0, 120);
+      links[token] = rec;
+      await kvSet('magic_links', links);
+      const sid = crypto.randomBytes(16).toString('hex');
+      const now = Date.now();
+      SESS.set(sid, { t: now, o: 1, ua: rec.ua.slice(0, 70), exp: now + 8 * 3600 * 1000 });
+      sessSave();
+      logEv('owner', 'دخول برابط مؤقت · IP ' + rec.ip + ' · ' + rec.ua);
+      res.writeHead(302, { 'Set-Cookie': 'xs=' + enc({ sid }) + '; Max-Age=28800; ' + CK, Location: '/#/today', 'Cache-Control': 'no-store' });
+      return res.end();
+    }  // --- every /api/* route requires the owner session except these public ones.
   // Anything that reads the teacher's Banan account, roster, settings or finance stays owner-only.
   const PUBLIC_API = { '/api/auth/login': 1, '/api/auth/status': 1, '/api/auth/logout': 1, '/api/demo/login': 1, '/api/demo/status': 1, '/api/demo/logout': 1, '/api/auth/recovery/status': 1, '/api/auth/recovery/use': 1, '/api/health': 1, '/api/sys/health': 1 };
   if (url.indexOf('/api/') === 0 && !PUBLIC_API[url] && !bkOk(req)) {
@@ -507,6 +533,19 @@ http.createServer(async (req, res) => {
       sessSave();
       logEv('owner', 'دخول المالك');
       return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=${enc({ sid })}; Max-Age=28800; ${CK}` });
+    }
+    if (url === '/api/auth/magic' && req.method === 'POST') {
+      const _m = authSess(req);
+      if (!(_m && _m.s && _m.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const token = crypto.randomBytes(24).toString('hex');
+      const now = Date.now();
+      const links = (await kvGet('magic_links')) || {};
+      Object.keys(links).forEach(function (k) { const v = links[k]; if (!v || Number(v.exp) < now || v.used) delete links[k]; });
+      links[token] = { exp: now + 60 * 60 * 1000, used: false, at: new Date().toISOString() };
+      await kvSet('magic_links', links);
+      logEv('owner', 'إنشاء رابط دخول مؤقت');
+      const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'xroller-teacher-app.onrender.com');
+      return json(res, 200, { ok: true, url: 'https://' + host + '/t/' + token, expiresInMin: 60 });
     }
     if (url === '/api/auth/status') { const a = authSess(req); return json(res, 200, a ? { auth: true, user: 'owner', expiresInMin: Math.round((a.s.exp - Date.now()) / 60000) } : { auth: false }); }
     if (url === '/api/auth/logout' && req.method === 'POST') { const a = authSess(req); if (a) { SESS.delete(a.sid); sessSave(); logEv('owner', 'خروج المالك'); } return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=; Max-Age=0; ${CK}` }); }

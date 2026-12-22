@@ -44,6 +44,47 @@ const DEMO = {
 const demoHash = (salt, pw) => crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
 // Demo accounts come from the DEMO_ACCOUNTS_JSON env var: no credentials in the public repo.
 // --- answer-key sanity for shared games: every question must mark the option that matches its answer
+async function gamesList() {
+  const ids = [];
+  if (tdbState.on) {
+    try {
+      const r = await tdb("SELECT k FROM app_settings WHERE k LIKE 'game_%'");
+      (r.rows || []).forEach(function (row) { const v = row[0] && row[0].value !== undefined ? row[0].value : row[0]; const s = String(v || ''); if (s.indexOf('game_') === 0) ids.push(s.slice(5)); });
+    } catch (e) {}
+  }
+  try { const idx = (await kvGet('games_index')) || []; idx.forEach(function (x) { if (x && x.id && ids.indexOf(x.id) < 0) ids.push(x.id); }); } catch (e) {}
+  return ids;
+}
+async function gamesAuditAll() {
+  const ids = await gamesList();
+  const rows = [];
+  for (const id of ids) {
+    const g = await kvGet('game_' + id);
+    if (!g || !g.html) continue;
+    const issues = gameKeyIssues(g.html);
+    rows.push({ id: id, title: String(g.title || ''), issues: issues });
+  }
+  return rows;
+}
+async function gamesFixAll() {
+  const rows = await gamesAuditAll();
+  const fixed = [];
+  for (const row of rows) {
+    if (!row.issues.length) continue;
+    const g = await kvGet('game_' + row.id); if (!g || !g.html) continue;
+    let html = g.html, changed = 0;
+    for (const it of row.issues) {
+      if (typeof it.shouldBe !== 'number' || it.shouldBe < 0) continue;
+      const find = 'a:"' + it.answer + '",c:' + (it.q ? '' : '');
+      const re = new RegExp('a:"' + it.answer.replace(/[.*+?^${}()|[\]\\]/g, '\\function gameKeyIssues(html) {') + '",\\s*c:\\d+');
+      const before = html;
+      html = html.replace(re, 'a:"' + it.answer + '",c:' + it.shouldBe);
+      if (html !== before) changed++;
+    }
+    if (changed) { await kvSet('game_' + row.id, { title: g.title, html: html, at: g.at, patched: new Date().toISOString() }); fixed.push(row.id); }
+  }
+  return fixed;
+}
 function gameKeyIssues(html) {
   const bad = [];
   const re = /a:"([^"]*)"\s*,\s*c:(\d+)\s*,\s*options:\[([^\]]*)\]/g;
@@ -1017,6 +1058,9 @@ http.createServer(async (req, res) => {
       let sessCount = 0; try { sessCount = SESS.size; } catch (e) {}
       items.push({ id: 'sessions', name: 'جلسات الدخول', ok: sessCount > 0, detail: sessCount + ' جلسة نشطة دلوقتي', fix: null });
       items.push({ id: 'uptime', name: 'تشغيل الخادم', ok: true, detail: Math.round((Date.now() - (global.__xrT0 || Date.now())) / 60000) + ' دقيقة من آخر تشغيل', fix: null });
+      let gRows = []; try { gRows = await gamesAuditAll(); } catch (e) {}
+      const gBad = gRows.filter(function (x) { return x.issues.length; });
+      items.push({ id: 'games', name: 'مكتبة الألعاب', ok: gBad.length === 0, detail: gRows.length ? (gRows.length + ' لعبة · ' + (gBad.length ? gBad.length + ' لعبة فيها مفتاح إجابة غلط' : 'كل مفاتيح الإجابات صح')) : 'مفيش ألعاب محفوظة', fix: gBad.length ? 'games-keys' : null });
       return json(res, 200, { at: new Date().toISOString(), items: items });
     }
     if (url === '/api/doctor/fix' && req.method === 'POST') {
@@ -1028,6 +1072,11 @@ http.createServer(async (req, res) => {
         let d = null; try { d = await data(bc.u, bc.p); } catch (e) {}
         if (d) { logEv('owner', 'إصلاح جلسة بنان من الطبيب الذكي'); return json(res, 200, { ok: true, detail: 'اتجدّدت جلسة بنان والقراءة شغالة · ' + ((d.today || []).length) + ' حصة النهاردة' }); }
         return json(res, 200, { ok: false, detail: 'إعادة الدخول على بنان فشلت — راجع بيانات الدخول في «ربط بنان»' });
+      }
+      if (item === 'games-keys') {
+        let fixed = []; try { fixed = await gamesFixAll(); } catch (e) {}
+        logEv('owner', 'تصحيح مفاتيح إجابات الألعاب');
+        return json(res, 200, { ok: fixed.length > 0, detail: fixed.length ? ('اتصلّحت ' + fixed.length + ' لعبة: ' + fixed.join('، ')) : 'مفيش ألعاب فيها مفاتيح غلط' });
       }
       return json(res, 200, { ok: false, detail: 'الحالة دي مالهاش إصلاح تلقائي — محتاجة خطوة منك' });
     }
@@ -1327,6 +1376,7 @@ http.createServer(async (req, res) => {
       if (keyIssues.length) return json(res, 400, { error: 'bad-answer-key', items: keyIssues });
       const gid = crypto.randomBytes(5).toString('hex');
       await kvSet('game_' + gid, { title: String(b.title || '').slice(0, 80), html: html, at: new Date().toISOString() });
+      try { const gi = (await kvGet('games_index')) || []; gi.unshift({ id: gid, title: String(b.title || '').slice(0, 80), at: new Date().toISOString() }); await kvSet('games_index', gi.slice(0, 500)); } catch (e) {}
       logEv('owner', 'إنشاء لعبة قابلة للمشاركة');
       return json(res, 200, { ok: true, id: gid, url: '/g/' + gid });
     }

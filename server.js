@@ -987,6 +987,37 @@ http.createServer(async (req, res) => {
       }
     }
     // ---------- Banan weekly plan executor (approval -> one submit -> read back) ----------
+    if (url === '/api/doctor/checks') {
+      const items = [];
+      let bc = dec(cookie(req, 'bn')); if (!bc) { const raw = await kvGet('banan_cred'); bc = raw ? dec(raw) : null; }
+      if (!bc) items.push({ id: 'banan', name: 'منصة بنان', ok: false, detail: 'حساب بنان مش متسجل — اربطه من «ربط بنان»', fix: null });
+      else {
+        let d = null; try { d = await data(bc.u, bc.p); } catch (e) {}
+        items.push(d ? { id: 'banan', name: 'منصة بنان', ok: true, detail: 'القراءة شغالة · ' + String(d.name || '') + ' · ' + ((d.today || []).length) + ' حصة النهاردة', fix: 'banan-session' }
+                      : { id: 'banan', name: 'منصة بنان', ok: false, detail: 'الدخول على بنان رجع فاضي — الجلسة بايظة', fix: 'banan-session' });
+      }
+      const gk = !!process.env.GEMINI_API_KEY, rk = !!process.env.GROQ_API_KEY;
+      items.push({ id: 'ai', name: 'مفتاح الذكاء الاصطناعي', ok: gk || rk, detail: (gk ? 'مضبوط · gemini · ' + (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : rk ? 'مضبوط · groq' : 'مش متظبط على السيرفر — لازم يتضاف على Render'), fix: null });
+      items.push({ id: 'db', name: 'قاعدة البيانات', ok: !!(tdbState.on && tdbState.ok), detail: tdbState.on ? ('متصلة · كتابات: ' + tdbState.writes) : 'تخزين مؤقت في الذاكرة (بيضيع مع إعادة التشغيل)', fix: null });
+      let rc = 0; try { const R = (await kvGet('roster')) || null; rc = R && Array.isArray(R.students) ? R.students.length : 0; } catch (e) {}
+      items.push({ id: 'roster', name: 'كشف الطلاب', ok: rc > 0, detail: rc ? (rc + ' طالب في الكشف') : 'الكشف مش متحمّل على السيرفر', fix: null });
+      let sessCount = 0; try { sessCount = SESS.size; } catch (e) {}
+      items.push({ id: 'sessions', name: 'جلسات الدخول', ok: sessCount > 0, detail: sessCount + ' جلسة نشطة دلوقتي', fix: null });
+      items.push({ id: 'uptime', name: 'تشغيل الخادم', ok: true, detail: Math.round((Date.now() - (global.__xrT0 || Date.now())) / 60000) + ' دقيقة من آخر تشغيل', fix: null });
+      return json(res, 200, { at: new Date().toISOString(), items: items });
+    }
+    if (url === '/api/doctor/fix' && req.method === 'POST') {
+      const fb = await body(req, 20000); const item = String(fb.item || '');
+      if (item === 'banan-session') {
+        let bc = dec(cookie(req, 'bn')); if (!bc) { const raw = await kvGet('banan_cred'); bc = raw ? dec(raw) : null; }
+        if (!bc) return json(res, 200, { ok: false, detail: 'مفيش بيانات بنان متسجلة — اربط الحساب من «ربط بنان»' });
+        try { sessions.delete(bc.u); } catch (e) {}
+        let d = null; try { d = await data(bc.u, bc.p); } catch (e) {}
+        if (d) { logEv('owner', 'إصلاح جلسة بنان من الطبيب الذكي'); return json(res, 200, { ok: true, detail: 'اتجدّدت جلسة بنان والقراءة شغالة · ' + ((d.today || []).length) + ' حصة النهاردة' }); }
+        return json(res, 200, { ok: false, detail: 'إعادة الدخول على بنان فشلت — راجع بيانات الدخول في «ربط بنان»' });
+      }
+      return json(res, 200, { ok: false, detail: 'الحالة دي مالهاش إصلاح تلقائي — محتاجة خطوة منك' });
+    }
     if (url === '/api/banan/messages') {
       let c = dec(cookie(req, 'bn')); if (!c) { const raw = await kvGet('banan_cred'); c = raw ? dec(raw) : null; }
       if (!c) return json(res, 200, { linked: false, reason: 'no-credentials', groups: [] });

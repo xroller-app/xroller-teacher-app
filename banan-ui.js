@@ -742,3 +742,46 @@ setTimeout(function () {
     new MutationObserver(function () { clearTimeout(t); t = setTimeout(reapply, 250); }).observe(document.body, { childList: true, subtree: true });
   } catch (e) {}
 })();
+
+/* ---- XR-06b: English coverage fix — TRN fill + re-apply (locale from storage) ---- */
+(function () {
+  var P = 'شات الرسائل=Messages|التحكم في بنان=Banan control|قائمة الاستثناءات=Exceptions list|ربط Teams=Teams link|المالية=Finance|بيانات الأكاديمية=Academy details|تذكير بالدفع=Payment reminder|أ. سيد جعفر=Mr. Sayed Jaafar|معلم الساينس=Science teacher|دخول المالك=Owner login|إنهاء الجلسات الأخرى=End other sessions|تسجيل خروج=Sign out|يعمل=On|متوقف=Off|إيقاف الدخول التلقائي=Stop auto-join|ابدأ الحصة المباشرة=Start live lesson|ابدأ الحصة 🎥=Start lesson 🎥|ورقة تحضير 📝=Lesson plan 📝|اختبار سريع 🧪=Quick quiz 🧪|قوالب وشهادات 🖨=Templates & certificates 🖨|لعبة للصف 🎮=Class game 🎮|رسائل أولياء الأمور 💬=Parent messages 💬|☀️ ملخص الصباح الذكي=☀️ Smart morning brief|✨ لخّص صباحي=✨ Summarise my morning|📌 أولويات اليوم=📌 Today priorities|مراجعة تحضير حصة اليوم=Review today lesson plan|الرد على رسائل أولياء الأمور=Reply to parent messages|اعتماد تقارير الأسبوع=Approve weekly reports|لا إشعارات جديدة على بنان=No new Banan notifications|لا رسائل بانتظارك=No messages waiting|الحصة=Lesson|الطلاب=Students|المدرسون=Teachers|الفصول=Classes|المجموعات=Groups|الفروع=Branches|الجدول=Timetable|الأمان=Security|الصلاحيات=Permissions|الألعاب=Games|الطبيب الذكي=Smart doctor|أدوات AI=AI tools|تحديث=Refresh|حفظ=Save|حذف=Delete|إضافة=Add|تعديل=Edit|رجوع=Back|التالي=Next|إغلاق=Close|الشهادات=Certificates|القوالب=Templates|التقارير=Reports|الحضور=Attendance|الدرجات=Grades|الواجبات=Homework|الاختبارات=Quizzes|الرسائل=Messages|الإعدادات=Settings|لوحة التحكم=Dashboard|اليوم=Today|الأسبوع=Week|الشهر=Month|الاسم=Name|الصف=Grade|المادة=Subject|التاريخ=Date|الحالة=Status|المبلغ=Amount|المدفوع=Paid|المتبقي=Remaining|ملاحظات=Notes|حسناً=OK|نعم=Yes|لا=No|أضف أولوية ثم Enter=Add a priority, then Enter|اكتب هنا…=Type here…|ابحث…=Search…';
+  var D = {};
+  P.split('|').forEach(function (p) { var i = p.indexOf('='); if (i > 0) D[p.slice(0, i)] = p.slice(i + 1); });
+  var WD = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
+  function en() { try { return (localStorage.getItem('xr_lang') || '') === 'en'; } catch (e) { return false; } }
+  function fill() {
+    if (!window.TRN) return false;
+    for (var k in D) if (TRN[k] === undefined) TRN[k] = D[k];
+    return true;
+  }
+  function run() {
+    if (!en()) return;
+    fill();
+    if (typeof window.applyLang === 'function') { try { window.applyLang(); } catch (e) {} }
+    var root = document.getElementById('root');
+    if (!root || !window.TRN) return;
+    try {
+      var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+      while (n = tw.nextNode()) {
+        var raw = n.nodeValue; if (!raw) continue;
+        var k = raw.trim(); if (!k) continue;
+        if (TRN[k] !== undefined) { n.nodeValue = raw.replace(k, TRN[k]); continue; }
+        var m1 = k.match(/^(السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة) · (d+) حصص اليوم$/);
+        if (m1) { n.nodeValue = WD[m1[1]] + ' · ' + m1[2] + ' lessons today'; continue; }
+        var m2 = k.match(/^جدول اليوم · (السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)$/);
+        if (m2) { n.nodeValue = 'Today timetable · ' + WD[m2[1]]; continue; }
+      }
+      root.querySelectorAll('[placeholder]').forEach(function (el) {
+        var v = TRN[(el.getAttribute('placeholder') || '').trim()];
+        if (v) el.setAttribute('placeholder', v);
+      });
+    } catch (e) {}
+  }
+  window.xrEnRun = run;
+  run();
+  [60, 300, 1000, 2500, 5000].forEach(function (ms) { setTimeout(run, ms); });
+  var t = null;
+  try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 300); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  setInterval(run, 6000);
+})();

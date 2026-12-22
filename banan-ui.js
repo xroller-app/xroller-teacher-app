@@ -785,3 +785,40 @@ setTimeout(function () {
   try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 300); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   setInterval(run, 6000);
 })();
+
+/* ---- XR-06d: remaining English strings (session bar, today cards, avatar) ---- */
+(function () {
+  var D = {
+    'س': 'S',
+    '— الجلسة تنتهي تلقائياً بعد 8 ساعات': '— Session ends automatically after 8 hours',
+    '🤖 الدخول التلقائي لحصص Teams:': '🤖 Auto-join Teams lessons:',
+    'مفتاح إيقاف فوري. عند الإيقاف لا يدخل المساعد أي حصة. الحالة الافتراضية متوقف.': 'Instant kill switch. When off, the assistant joins no lesson. Default: off.',
+    'يكتبه المساعد من بيانات يومك — مسودة للمراجعة فقط.': 'Written by the assistant from your day. Draft only.',
+    'قائمة شخصية لهذا اليوم — تُحفظ على جهازك وتتجدد كل يوم.': 'Personal list for today, saved on your device and refreshed daily.'
+  };
+  var WD = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
+  function en() { try { return (localStorage.getItem('xr_lang') || '') === 'en'; } catch (e) { return false; } }
+  function run() {
+    if (!en()) return;
+    if (window.TRN) { for (var k in D) if (TRN[k] === undefined) TRN[k] = D[k]; }
+    if (typeof window.applyLang === 'function') { try { window.applyLang(); } catch (e) {} }
+    var root = document.getElementById('root');
+    if (!root) return;
+    try {
+      var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+      while (n = tw.nextNode()) {
+        var raw = n.nodeValue; if (!raw) continue;
+        var k = raw.trim(); if (!k) continue;
+        if (D[k] !== undefined) { n.nodeValue = raw.replace(k, D[k]); continue; }
+        var m = k.match(/^(السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)s*·s*([0-9٠-٩]+)s*حصص اليوم$/);
+        if (m) { n.nodeValue = WD[m[1]] + ' · ' + m[2] + ' lessons today'; }
+      }
+    } catch (e) {}
+  }
+  window.xrEnRun2 = run;
+  run();
+  [60, 400, 1200, 2600].forEach(function (ms) { setTimeout(run, ms); });
+  var t = null;
+  try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  setInterval(run, 6000);
+})();

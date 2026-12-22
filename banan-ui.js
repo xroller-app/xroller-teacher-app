@@ -1359,3 +1359,38 @@ window.signBlock = function () {
   [0, 400, 1200, 2500].forEach(function (ms) { setTimeout(ensure, ms); });
   setInterval(ensure, 3000);
 })();
+
+/* ---- P1: hide teacher-only controls from parent and student roles ---- */
+(function () {
+  function role() { try { return (S.demo && S.demo.role) || null; } catch (e) { return null; } }
+  function route() { return (location.hash || '').slice(2).split('?')[0] || 'today'; }
+  var HIDE_PARENT = ['تقرير المعلم', 'تقرير الوكيل', 'تقرير الموجه', 'معاينة وإرسال', 'موافقة وإرسال', 'إرسال للأولياء'];
+  function clean() {
+    var r = role();
+    if (!r || r === 'admin') return;
+    var main = document.querySelector('main');
+    if (!main) return;
+    if (r === 'parent') {
+      main.querySelectorAll('button, a.btn').forEach(function (el) {
+        var t = (el.innerText || '').trim();
+        if (HIDE_PARENT.some(function (h) { return t.indexOf(h) >= 0; })) el.style.display = 'none';
+      });
+      if (route() === 'certs') {
+        var cards = main.querySelectorAll('.card');
+        for (var i = 1; i < cards.length; i++) {
+          if (/شهادة|Certificate/.test(cards[i].innerText || '')) cards[i].style.display = 'none';
+        }
+      }
+    }
+    if (r === 'student') {
+      var teacherTools = ['تحضير', 'بنك الأسئلة', 'توليد', 'اختبار سريع', 'إضافة سؤال', 'ورقة تحضير'];
+      main.querySelectorAll('button, a.btn').forEach(function (el) {
+        var t = (el.innerText || '').trim();
+        if (teacherTools.some(function (h) { return t.indexOf(h) >= 0; })) el.style.display = 'none';
+      });
+    }
+  }
+  [0, 400, 1000, 2200].forEach(function (ms) { setTimeout(clean, ms); });
+  try { window.addEventListener('hashchange', function () { setTimeout(clean, 250); }); } catch (e) {}
+  setInterval(clean, 2500);
+})();

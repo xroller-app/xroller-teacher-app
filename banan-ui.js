@@ -1160,3 +1160,18 @@ setTimeout(function () {
   }
   [0, 200, 600, 1500, 3000].forEach(function (ms) { setTimeout(wrap, ms); });
 })();
+
+/* ---- P0-1c: hide the assistant for visitors who are not signed in ---- */
+(function () {
+  function signedIn() { try { return !!(S.auth || S.demo); } catch (e) { return false; } }
+  function apply() {
+    try {
+      var el = document.getElementById('xrBotFab');
+      if (!el) return;
+      el.style.display = signedIn() ? '' : 'none';
+    } catch (e) {}
+  }
+  [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(apply, ms); });
+  setInterval(apply, 2500);
+  try { window.addEventListener('hashchange', function () { setTimeout(apply, 150); }); } catch (e) {}
+})();

@@ -1227,7 +1227,25 @@ http.createServer(async (req, res) => {
   } catch (e) { return json(res, 502, { error: 'banan' }); }
   const f = path.join(__dirname, url === '/' ? 'index.html' : path.normalize(url).replace(/^(\.\.[\/\\])+/, ''));
   if (/server\.js|package\.json/.test(f)) { res.statusCode = 404; res.end('not found'); return; }
-  fs.readFile(f, (e, d) => { if (e) { res.statusCode = 404; res.end('not found'); return; }
+  const serveIndexFallback = (u) => {
+    fs.readFile(path.join(__dirname, 'index.html'), (e2, d2) => {
+      if (e2) { res.statusCode = 404; res.end('not found'); return; }
+      const inject = '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script><script src="/banan-ui.js"></script>';
+      const seg = String(u || '').replace(/^\/+|\/+$/g, '');
+      const redirect = (seg && seg.indexOf('/') < 0) ? '<script>if(location.pathname!=="/"&&!location.hash){location.replace("/#/"+location.pathname.replace(/^\/+|\/+$/g,""))}</script>' : '';
+      const out = Buffer.from(String(d2).replace('</body>', inject + redirect + '</body>'));
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      res.end(out);
+    });
+  };
+  fs.readFile(f, (e, d) => { if (e) {
+    const isAsset = /\.(js|css|png|jpg|jpeg|svg|ico|webp|json|txt|map|woff2?|ttf)$/i.test(url);
+    if (isAsset || url.indexOf('/api/') === 0 || url.indexOf('/g/') === 0) { res.statusCode = 404; res.end('not found'); return; }
+    serveIndexFallback(url);
+    return;
+  }
     let out = d;
     if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script><script src="/banan-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
     res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(out); });

@@ -1311,8 +1311,8 @@ http.createServer(async (req, res) => {
     }
     if (url === '/api/games/audit' && req.method === 'GET') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
-      const b = await body(req).catch(function () { return {}; });
-      const gid = String((b && b.id) || '').replace(/[^a-z0-9]/g, '');
+      const qs = new URLSearchParams(req.url.split('?')[1] || '');
+      const gid = String(qs.get('id') || '').replace(/[^a-z0-9]/g, '');
       if (!gid) return json(res, 400, { error: 'missing' });
       const g = await kvGet('game_' + gid);
       if (!g || !g.html) return json(res, 404, { error: 'not-found' });

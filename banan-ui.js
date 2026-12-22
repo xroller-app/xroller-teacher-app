@@ -1102,3 +1102,31 @@ setTimeout(function () {
   [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(tick, ms); });
   setInterval(tick, 8000);
 })();
+
+/* ---- XR-11b: make sure the demo admin sidebar really shows the admin screens (DOM level) ---- */
+(function () {
+  var WANT = [
+    ['students', 'الطلاب والفصول'],
+    ['security', 'الأمان']
+  ];
+  function isAdminDemo() { try { return !!(S.demo && S.demo.role === 'admin'); } catch (e) { return false; } }
+  function inject() {
+    if (!isAdminDemo()) return;
+    var navEl = document.querySelector('aside .nav');
+    if (!navEl) return;
+    WANT.forEach(function (row) {
+      if (navEl.querySelector('a[href="#/' + row[0] + '"]')) return;
+      var a = document.createElement('a');
+      a.setAttribute('href', '#/' + row[0]);
+      a.setAttribute('data-xr-injected', '1');
+      a.textContent = row[1];
+      navEl.appendChild(a);
+    });
+  }
+  window.__xrInjectAdminNav = inject;
+  try {
+    new MutationObserver(function () { setTimeout(inject, 60); }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+  [0, 200, 600, 1500, 3000].forEach(function (ms) { setTimeout(inject, ms); });
+  setInterval(inject, 3000);
+})();

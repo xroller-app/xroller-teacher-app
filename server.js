@@ -70,20 +70,37 @@ function wpFormFields(html) {
   }
   return fields;
 }
-function wpRows(fields) {
-  const by = {}; fields.forEach(function (f) { by[f.n] = f.v; });
-  const out = []; const seen = {};
-  fields.forEach(function (f) {
-    const m = f.n.match(/^ClassWork_(\d+)_(\d+)$/);
-    if (!m || seen[f.n]) return;
-    seen[f.n] = 1;
-    const k = m[1], g = m[2];
+function wpFieldsIn(seg) {
+  const out = []; const re = /<(?:input|textarea)\b[^>]*>/gi; let m;
+  while ((m = re.exec(seg))) {
+    const t = m[0]; const nm = t.match(/\bname="([^"]*)"/); if (!nm) continue;
+    const vl = t.match(/\bvalue="([^"]*)"/);
+    out.push({ n: nm[1], v: wpDecode(vl ? vl[1] : '') });
+  }
+  return out;
+}
+function wpRowsHtml(html) {
+  const i = html.search(/<form[^>]*action="[^"]*WeeklyPlanAction\.php"/i);
+  if (i < 0) return [];
+  const j = html.indexOf('</form>', i);
+  const seg = html.slice(i, j > 0 ? j : i + 60000);
+  const trs = seg.split(/<tr[\s>]/i).slice(1);
+  const out = [];
+  trs.forEach(function (tr) {
+    const cw = tr.match(/name="ClassWork_(\d+)_(\d+)"/);
+    if (!cw) return;
+    const k = cw[1], g = cw[2];
+    const fields = wpFieldsIn(tr); const by = {}; fields.forEach(function (f) { if (by[f.n] === undefined) by[f.n] = f.v; });
+    const pick = function (pre) { const hit = fields.filter(function (f) { return f.n.indexOf(pre) === 0; })[0]; return hit ? hit.v : ''; };
     out.push({
       key: k + '_' + g,
-      day: by['DayCode_' + g] || '',
-      classCode: by['ClassCode_' + k + '_' + g] || '',
-      sessionNo: by['SessionNo_' + k + '_' + g] || '',
-      classWork: f.v, homeWork: by['HomeWork_' + k + '_' + g] || '', notes: by['Notes_' + k + '_' + g] || ''
+      day: pick('DayCode_'),
+      classCode: pick('ClassCode_'),
+      sessionNo: pick('SessionNo_'),
+      label: strip(tr).slice(0, 60),
+      classWork: by['ClassWork_' + k + '_' + g] || '',
+      homeWork: by['HomeWork_' + k + '_' + g] || '',
+      notes: by['Notes_' + k + '_' + g] || ''
     });
   });
   return out;
@@ -783,7 +800,7 @@ http.createServer(async (req, res) => {
         const html = await r1.text();
         const fields = wpFormFields(html);
         if (!fields) return json(res, 502, { error: 'no-form', hint: 'صفحة الخطة لم ترجع استمارة الحفظ' });
-        const rows = wpRows(fields);
+        const rows = wpRowsHtml(html);
         const snapId = crypto.randomBytes(9).toString('hex');
         const snaps = (await kvGet('wplan_snaps')) || {};
         const now = Date.now();
@@ -828,7 +845,7 @@ http.createServer(async (req, res) => {
           const c3 = (h3.match(/name="csrf_token"[^>]*value="([^"]+)"/) || [])[1] || '';
           const r4 = await follow(BASE + 'Services/Plans/WeeklyPlan.php', s.jar, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ csrf_token: c3, TermId: snap.term, SubjectCode: snap.subject, WeekId: snap.week }).toString() });
           const h4 = await r4.text();
-          const rows4 = wpRows(wpFormFields(h4) || []);
+          const rows4 = wpRowsHtml(h4);
           rows4.forEach(function (r) { if (r.classWork && r.classWork.trim()) seen++; });
           verified = seen > 0;
         } catch (e) { verified = false; }

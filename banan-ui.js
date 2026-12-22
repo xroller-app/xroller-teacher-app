@@ -1399,3 +1399,14 @@ window.signBlock = function () {
   try { window.addEventListener('hashchange', function () { setTimeout(clean, 250); }); } catch (e) {}
   setInterval(clean, 2500);
 })();
+
+/* ---- Fix: an owner session must not keep a stale demo state ---- */
+(function () {
+  function tick() {
+    try {
+      if (S.auth && S.demo) { S.demo = null; if (typeof go === 'function') go(); }
+    } catch (e) {}
+  }
+  [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(tick, ms); });
+  setInterval(tick, 5000);
+})();

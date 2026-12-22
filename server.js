@@ -234,6 +234,25 @@ function looksRefusal(t) {
   return /i'm sorry|i am sorry|cannot help|can't help|unable to help|as an ai|لا أستطيع المساعدة|لا يمكنني المساعدة|أعتذر/.test(s) && s.length < 400;
 }
 async function aiChatOnce(msgs, ctx, model) {
+  const gk = process.env.GEMINI_API_KEY;
+  if (gk) {
+    const gsys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' : '');
+    const gm = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const contents = msgs.slice(-10).map(function (m) { return { role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] }; });
+    try {
+      const gr = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + gm + ':generateContent', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': gk },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: gsys }] }, contents: contents, generationConfig: { maxOutputTokens: 4096, temperature: 0.7 } }),
+        signal: AbortSignal.timeout(40000)
+      });
+      if (gr.status === 429) return { err: 'busy' };
+      const gj = await gr.json().catch(function () { return null; });
+      const gt = gj && gj.candidates && gj.candidates[0] && gj.candidates[0].content && gj.candidates[0].content.parts ? gj.candidates[0].content.parts.map(function (p) { return p.text || ''; }).join('') : '';
+      if (!gr.ok || !gt) return { err: 'api', detail: gj && gj.error && gj.error.status ? String(gj.error.status) : '' };
+      if (looksRefusal(gt)) return { err: 'refused', text: String(gt) };
+      return { text: String(gt), provider: 'gemini' };
+    } catch (e) { return { err: 'api', detail: 'net' }; }
+  }
   const key = process.env.GROQ_API_KEY; if (!key) return { err: 'nokey' };
   const sys = AI_SYS + (ctx && ctx.screen ? '\nسياق المعلم الآن: شاشة «' + String(ctx.screen).slice(0, 60) + '»' : '');
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: model, messages: [{ role: 'system', content: sys }, ...msgs.slice(-10)], max_tokens: 8000, reasoning_effort: 'low' }), signal: AbortSignal.timeout(40000) });
@@ -559,7 +578,8 @@ http.createServer(async (req, res) => {
       } catch (e) { return json(res, 502, { error: 'timeout' }); }
     }
     if (url === '/api/ai/health') {
-      return json(res, 200, { ok: !!process.env.GROQ_API_KEY, provider: 'groq', model: AI_MODEL });
+      const gp = !!process.env.GEMINI_API_KEY;
+      return json(res, 200, { ok: gp || !!process.env.GROQ_API_KEY, provider: gp ? 'gemini' : 'groq', model: gp ? (process.env.GEMINI_MODEL || 'gemini-2.5-flash') : AI_MODEL });
     }
     if (url === '/api/ai/chat' && req.method === 'POST') {
       if (aiLimited(req.socket.remoteAddress + (req.headers['x-forwarded-for'] || ''))) return json(res, 429, { error: 'busy' });

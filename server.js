@@ -799,6 +799,35 @@ http.createServer(async (req, res) => {
       }
       return json(res, 400, { error: 'op' });
     }
+    // ---------- قائمة الاستثناءات ----------
+    if (url === '/api/exceptions') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const list = (await kvGet('exceptions')) || [];
+      if (req.method === 'GET') return json(res, 200, { count: list.length, items: list });
+      if (req.method === 'POST') {
+        const b = await body(req, 20000);
+        const op = String(b.op || 'add');
+        if (op === 'add') {
+          const name = String(b.name || '').trim().slice(0, 60);
+          if (!name) return json(res, 400, { error: 'name' });
+          const cls = String(b.className || '').trim().slice(0, 40);
+          const reason = String(b.reason || '').trim().slice(0, 200);
+          if (list.some(function (x) { return x.name === name && (x.className || '') === cls; })) return json(res, 200, { ok: true, duplicate: true, count: list.length });
+          list.push({ id: crypto.randomBytes(6).toString('hex'), name: name, className: cls, reason: reason, at: new Date().toISOString() });
+          await kvSet('exceptions', list);
+          logEv('owner', 'إضافة لقائمة الاستثناءات: ' + name + (cls ? ' — ' + cls : ''));
+          return json(res, 200, { ok: true, count: list.length });
+        }
+        if (op === 'delete') {
+          const id = String(b.id || '');
+          const kept = list.filter(function (x) { return x.id !== id; });
+          await kvSet('exceptions', kept);
+          if (kept.length !== list.length) logEv('owner', 'حذف من قائمة الاستثناءات');
+          return json(res, 200, { ok: true, count: kept.length });
+        }
+        return json(res, 400, { error: 'op' });
+      }
+    }
     // ---------- Banan weekly plan executor (approval -> one submit -> read back) ----------
     if (url === '/api/banan/wplan') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });

@@ -619,3 +619,126 @@ setTimeout(function () {
       .then(function (j) { if (j && !j.error) { S.bd = j; if (typeof go === 'function') go(); } }).catch(function () {});
   }
 }, 0);
+
+/* ---- XR-06: English coverage — dictionary + re-apply after async renders ---- */
+(function () {
+  var D = {
+    'شات الرسائل': 'Messages',
+    'التحكم في بنان': 'Banan control',
+    'قائمة الاستثناءات': 'Exceptions list',
+    'ربط Teams': 'Teams link',
+    'المالية': 'Finance',
+    'بيانات الأكاديمية': 'Academy details',
+    'تذكير بالدفع': 'Payment reminder',
+    'أ. سيد جعفر': 'Mr. Sayed Jaafar',
+    'معلم الساينس': 'Science teacher',
+    'دخول المالك': 'Owner login',
+    'إنهاء الجلسات الأخرى': 'End other sessions',
+    'تسجيل خروج': 'Sign out',
+    'يعمل': 'On',
+    'متوقف': 'Off',
+    'إيقاف الدخول التلقائي': 'Stop auto-join',
+    'ابدأ الحصة المباشرة': 'Start live lesson',
+    'ابدأ الحصة 🎥': 'Start lesson 🎥',
+    'ورقة تحضير 📝': 'Lesson plan 📝',
+    'اختبار سريع 🧪': 'Quick quiz 🧪',
+    'قوالب وشهادات 🖨': 'Templates & certificates 🖨',
+    'لعبة للصف 🎮': 'Class game 🎮',
+    'رسائل أولياء الأمور 💬': 'Parent messages 💬',
+    '☀️ ملخص الصباح الذكي': '☀️ Smart morning brief',
+    '✨ لخّص صباحي': '✨ Summarise my morning',
+    '📌 أولويات اليوم': "📌 Today's priorities",
+    'مراجعة تحضير حصة اليوم': "Review today's lesson plan",
+    'الرد على رسائل أولياء الأمور': 'Reply to parent messages',
+    'اعتماد تقارير الأسبوع': 'Approve weekly reports',
+    'لا إشعارات جديدة على بنان': 'No new Banan notifications',
+    'لا رسائل بانتظارك': 'No messages waiting',
+    'الحصة': 'Lesson',
+    'الطلاب': 'Students',
+    'المدرسون': 'Teachers',
+    'الفصول': 'Classes',
+    'المجموعات': 'Groups',
+    'الفروع': 'Branches',
+    'الجدول': 'Timetable',
+    'الأمان': 'Security',
+    'الصلاحيات': 'Permissions',
+    'الألعاب': 'Games',
+    'الطبيب الذكي': 'Smart doctor',
+    'أدوات AI': 'AI tools',
+    'تحديث': 'Refresh',
+    'حفظ': 'Save',
+    'حذف': 'Delete',
+    'إضافة': 'Add',
+    'تعديل': 'Edit',
+    'رجوع': 'Back',
+    'التالي': 'Next',
+    'إغلاق': 'Close',
+    'الشهادات': 'Certificates',
+    'القوالب': 'Templates',
+    'التقارير': 'Reports',
+    'الحضور': 'Attendance',
+    'الدرجات': 'Grades',
+    'الواجبات': 'Homework',
+    'الاختبارات': 'Quizzes',
+    'الرسائل': 'Messages',
+    'الإعدادات': 'Settings',
+    'لوحة التحكم': 'Dashboard',
+    'اليوم': 'Today',
+    'الأسبوع': 'Week',
+    'الشهر': 'Month',
+    'الاسم': 'Name',
+    'الصف': 'Grade',
+    'المادة': 'Subject',
+    'التاريخ': 'Date',
+    'الحالة': 'Status',
+    'المبلغ': 'Amount',
+    'المدفوع': 'Paid',
+    'المتبقي': 'Remaining',
+    'ملاحظات': 'Notes',
+    'حسناً': 'OK',
+    'نعم': 'Yes',
+    'لا': 'No'
+  };
+  var PH = {
+    'أضف أولوية ثم Enter': 'Add a priority, then Enter',
+    'اكتب هنا…': 'Type here…',
+    'ابحث…': 'Search…'
+  };
+  var WD = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
+  var RE = [
+    [/^(السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة) · (d+) حصص اليوم$/, function (m) { return WD[m[1]] + ' · ' + m[2] + ' lessons today'; }],
+    [/^جدول اليوم · (السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)$/, function (m) { return "Today's timetable · " + WD[m[1]]; }]
+  ];
+  function extend() {
+    if (!window.TRN) return;
+    for (var k in D) if (TRN[k] === undefined) TRN[k] = D[k];
+    for (var p in PH) if (TRN[p] === undefined) TRN[p] = PH[p];
+  }
+  function isEn() { return typeof langNow === 'function' && langNow() === 'en'; }
+  function reapply() {
+    extend();
+    if (!isEn()) return;
+    if (typeof applyLang === 'function') applyLang();
+    var root = document.getElementById('root');
+    if (!root) return;
+    try {
+      var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+      while (n = tw.nextNode()) {
+        var raw = n.nodeValue; if (!raw) continue;
+        var k = raw.trim(); if (!k) continue;
+        for (var i = 0; i < RE.length; i++) {
+          var m = RE[i][0].exec(k);
+          if (m) { n.nodeValue = raw.replace(k, RE[i][1](m)); break; }
+        }
+      }
+    } catch (e) {}
+  }
+  extend();
+  setTimeout(extend, 0);
+  setTimeout(reapply, 120);
+  setTimeout(reapply, 1200);
+  var t = null;
+  try {
+    new MutationObserver(function () { clearTimeout(t); t = setTimeout(reapply, 250); }).observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+})();

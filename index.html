@@ -606,7 +606,7 @@ function bankFixOpts(t){return String(t||'').split('\n').map(l=>{const m=l.match
 function bankLoad(){try{S.bank=JSON.parse(localStorage.getItem('xr_bank')||'[]')}catch(e){S.bank=[]}
 let dirty=false;(S.bank||[]).forEach(x=>{['q','choices','ans'].forEach(k=>{if(x[k]){const f=bankFixOpts(x[k]);if(f!==x[k]){x[k]=f;dirty=true}}})});if(dirty)bankSave()}
 function bankSave(){try{localStorage.setItem('xr_bank',JSON.stringify(S.bank||[]))}catch(e){}}
-function bankAdd(){const q=(S.bQ||'').trim();if(!q){toast('اكتب نص السؤال أولاً');return}
+function bankAdd(){let q=(S.bQ||'').trim();if(!q){toast('اكتب نص السؤال أولاً');return}
 bankLoad();q=bankFixOpts(q);S.bChoices=bankFixOpts(S.bChoices||'');S.bank.unshift({q:q,type:S.bType||'اختيار من متعدد',grade:S.bGrade||'',unit:(S.bUnit||'').trim(),lesson:(S.bLesson||'').trim(),diff:S.bDiff||'متوسط',ans:(S.bAns||'').trim(),choices:(S.bChoices||'').trim(),d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});
 S.bQ='';S.bAns='';S.bChoices='';bankSave();go();toast('أُضيف السؤال إلى البنك')}
 function bankDel(i){bankLoad();const x=S.bank[i];if(!x)return;if(S.bankDelConfirm!==i){S.bankDelConfirm=i;go();return}S.bankDelConfirm=-1;S.bank.splice(i,1);bankSave();go();toast('حُذف السؤال')}
@@ -937,7 +937,7 @@ const chips=order.filter(k=>d.counts[k]).map(k=>`<button class="chip ${C[k]}" st
 const mods=d.modules.map(m=>{const rows=m.tasks.filter(t=>(f==='الكل'||t.st===f)&&(!q||t.t.includes(q)||t.id.includes(q.toUpperCase())));if((mSel!=='الكل'&&m.name!==mSel)||!rows.length)return '';return `<div class="card" style="margin-bottom:14px"><b>${esc(m.name)}</b><div class="sub" style="margin:4px 0 10px">${rows.length} مهمة</div><div style="overflow:auto"><table><tr><th>المهمة</th><th>الحالة</th><th>الوصف</th></tr>${rows.map(t=>`<tr><td style="white-space:nowrap"><b>${t.id}</b></td><td style="white-space:nowrap"><span class="chip ${C[t.st]||'c-mut'}">${t.st} ${L[t.st]||t.st}</span></td><td>${esc(t.t)}</td></tr>`).join('')}</table></div></div>`}).join('');
 return shell(`${head('متابعة المهام','كل مهام الخطة بحالاتها الحقيقية — تُقرأ مباشرة من TASK_TRACKER.md',`<span class="chip c-mut">${d.total} مهمة</span>`)}<div class="card" style="margin-bottom:14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="chip c-mut" style="cursor:pointer;border:0;${f==='الكل'?'':'opacity:.65'}" onclick="S.tkF='الكل';go()">الكل (${d.total})</button>${chips}</div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><select onchange="S.tkM=this.value;go()" style="max-width:360px"><option ${mSel==='الكل'?'selected':''}>الكل</option>${d.modules.map(m=>`<option ${mSel===m.name?'selected':''}>${esc(m.name)}</option>`).join('')}</select><input placeholder="بحث برقم المهمة أو الوصف ثم Enter" value="${esc(q)}" oninput="S.tkQ=this.value" onkeydown="if(event.key==='Enter')go()" style="flex:1;min-width:200px"></div></div>${mods||'<div class="card"><div class="sub">لا نتائج مطابقة للفلاتر الحالية.</div></div>'}`)},
 notfound(){return shell(`${head('الصفحة غير موجودة','الرابط الذي فتحته لا يطابق أي شاشة')}<div class="card" style="max-width:560px"><b>404 — شاشة غير معروفة</b><div class="sub" style="margin:8px 0 14px">تأكد من الرابط، أو اختر شاشة من القائمة الجانبية.</div><a class="btn" style="text-decoration:none;justify-content:center" href="#/today">العودة للرئيسية</a></div>`)},
-settings(){return shell(`${head('الإعدادات','تحكم في قواعد الحضور')}${demoNote()}<div class="card" style="max-width:560px"><label>التأخير بعد (دقائق)</label><input type="number" value="${S.late}" onchange="S.late=+this.value;toast('تم الحفظ')"><label>الغياب بعد (دقائق)</label><input type="number" value="${S.absent}" onchange="S.absent=+this.value;toast('تم الحفظ')"><label>طريقة الدخول</label><select><option>إيميل بنان + كلمة المرور</option></select></div>
+settings(){return shell(`${head('الإعدادات','تحكم في قواعد الحضور')}${demoNote()}<div class="card" style="max-width:560px"><label>التأخير بعد (دقائق)</label><input type="number" value="${S.late}" onchange="S.late=+this.value;toast('تم الحفظ')"><label>الغياب بعد (دقائق)</label><input type="number" value="${S.absent}" onchange="S.absent=+this.value;toast('تم الحفظ')"><div style="margin-top:12px"><button class="btn" onclick="saveSettings()">حفظ الإعدادات</button></div><label>طريقة الدخول</label><select><option>إيميل بنان + كلمة المرور</option></select></div>
 <div class="card" style="max-width:560px;margin-top:16px"><b>قفل الموقع بكلمة مرور</b><div class="sub" style="margin:6px 0 12px">الموقع يحمل بيانات حساسة (بنان وTeams). القفل يطلب كلمة مرور قبل فتح أي شاشة. تكتبها أنت هنا ولا تُرسل في أي محادثة.</div><label>كلمة مرور القفل</label><input type="password" dir="ltr" placeholder="••••••••" autocomplete="new-password"><div style="margin-top:12px"><button class="btn" onclick="toast('يتفعّل القفل بعد موافقتك على النشر')">تفعيل القفل</button></div><div class="sub" style="margin-top:10px">ملاحظة تقنية: قفل كل الأجهزة معاً يحتاج تخزيناً صغيراً دائماً (قاعدة مجانية مثل Upstash) - القفل على جهازك يعمل بدونها.</div></div>`)}
 };
 function demoBar(){return `<div style="position:sticky;top:0;z-index:60;background:#fffbeb;border:1px solid #f59e0b;color:#92400e;padding:8px 12px;border-radius:12px;margin-bottom:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>🧪 <b>وضع تجريبي</b> — جميع البيانات وهمية وليست بيانات طلاب حقيقيين${S.demo&&S.demo.name?' · '+esc(S.demo.name):''}</span><button class="btn sm ghost" onclick="demoLogout()">خروج من الوضع التجريبي</button></div>`}
@@ -1375,4 +1375,19 @@ window.msgApprove = function () {
   toast(t ? 'النسخة المعدّلة جاهزة للمعاينة — مفيش إرسال من الموقع' : 'مفيش إرسال من الموقع — الرسائل مش متوصلة ببنان بعد');
 };
 (function(){ try { var s = JSON.parse(localStorage.getItem('xr_msg_edits') || '{}'); if (s && typeof s === 'object') S.msgEdits = s; } catch(e){} })();
+</script>
+
+<script>
+/* ---- حفظ الإعدادات فعلياً ---- */
+window.saveSettings = function () {
+  fetch('/api/settings', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ late: S.late, absent: S.absent }) })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { toast(j && j.ok ? 'اتحفظت الإعدادات' : 'تعذّر الحفظ'); })
+    .catch(function () { toast('تعذّر الحفظ'); });
+};
+window.loadSettings = function () {
+  return fetch('/api/settings', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j) { if (typeof j.late === 'number') S.late = j.late; if (typeof j.absent === 'number') S.absent = j.absent; } return j; })
+    .catch(function () {});
+};
 </script>

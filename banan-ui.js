@@ -996,8 +996,8 @@ setTimeout(function () {
 /* ---- XR-10: role route guard + demo exit before switching roles ---- */
 (function () {
   function isEn() { try { return (localStorage.getItem('xr_lang') || '') === 'en'; } catch (e) { return false; } }
-  function roleNow() { try { return (window.S && S.demo && S.demo.role) || null; } catch (e) { return null; } }
-  function isOwner() { try { return !!(window.S && S.auth); } catch (e) { return false; } }
+  function roleNow() { try { return (S.demo && S.demo.role) || null; } catch (e) { return null; } }
+  function isOwner() { try { return !!S.auth; } catch (e) { return false; } }
   function allowed(route, role) {
     var k = (window.__ROLE_KEYS || {})[role];
     if (!k) return true;
@@ -1056,11 +1056,11 @@ setTimeout(function () {
     } catch (e) {}
     try {
       window.exitDemo = function () {
-        try { if (window.S) { S.demo = null; S.auth = null; } } catch (e) {}
+        try { S.demo = null; S.auth = null; } catch (e) {}
         try { location.hash = '#/login'; } catch (e) {}
         try { location.reload(); } catch (e) {}
       };
-      if (window.S && S.demo && !document.getElementById('xrExitDemo')) {
+      if (S.demo && !document.getElementById('xrExitDemo')) {
         var bar = document.createElement('div');
         bar.id = 'xrExitDemo';
         bar.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999';

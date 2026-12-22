@@ -760,20 +760,20 @@ setTimeout(function () {
     fill();
     if (typeof window.applyLang === 'function') { try { window.applyLang(); } catch (e) {} }
     var root = document.getElementById('root');
-    if (!root || !window.TRN) return;
+    if (!root) return;
     try {
       var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
       while (n = tw.nextNode()) {
         var raw = n.nodeValue; if (!raw) continue;
         var k = raw.trim(); if (!k) continue;
-        if (TRN[k] !== undefined) { n.nodeValue = raw.replace(k, TRN[k]); continue; }
+        if (D[k] !== undefined) { n.nodeValue = raw.replace(k, D[k]); continue; }
         var m1 = k.match(/^(السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة) · (d+) حصص اليوم$/);
         if (m1) { n.nodeValue = WD[m1[1]] + ' · ' + m1[2] + ' lessons today'; continue; }
         var m2 = k.match(/^جدول اليوم · (السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة)$/);
         if (m2) { n.nodeValue = 'Today timetable · ' + WD[m2[1]]; continue; }
       }
       root.querySelectorAll('[placeholder]').forEach(function (el) {
-        var v = TRN[(el.getAttribute('placeholder') || '').trim()];
+        var v = D[(el.getAttribute('placeholder') || '').trim()];
         if (v) el.setAttribute('placeholder', v);
       });
     } catch (e) {}

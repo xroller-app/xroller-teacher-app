@@ -1271,7 +1271,7 @@ fab();panel();
       return "<tr><td><b>" + esc(c.cls) + "</b></td><td>" + esc(c.grade) + "</td><td>" + c.count + "</td></tr>";
     }).join("") : "";
     var table = rows
-      ? '<input id="admQ" placeholder="بحث عن فصل أو صف" oninput="admFilter(this.value)" style="max-width:320px;margin-bottom:10px"><div class="sub" id="admCnt" style="margin-bottom:8px">' + ncls + ' فصل</div><div style="overflow:auto"><table><thead><tr><th>الفصل</th><th>الصف</th><th>الطلاب</th></tr></thead><tbody id="admTb">' + rows + "</tbody></table></div>"
+      ? '<input id="admQ" placeholder="بحث عن فصل أو صف" oninput="admFilter(this.value)" style="max-width:320px;margin-bottom:10px"><div class="sub" id="admCnt" style="margin-bottom:8px">' + (ncls===1?'فصل واحد':ncls===2?'فصلان':(ncls>=3&&ncls<=10?ncls+' فصول':ncls+' فصلاً')) + '</div><div style="overflow:auto"><table><thead><tr><th>الفصل</th><th>الصف</th><th>الطلاب</th></tr></thead><tbody id="admTb">' + rows + "</tbody></table></div>"
       : '<div class="sub">مش متاح — كشف الطلاب مش متحمّل على السيرفر.</div>';
     return shell(head("لوحة الأدمن", "أرقام حقيقية من كشف بنان — وأي رقم مش مقروء يظهر «مش متاح»", '<span class="chip c-mut">حتى نحو 3000 معلم</span>')
       + ((S.bd && S.bd.linked) ? "" : (typeof demoNote === "function" ? demoNote() : ""))

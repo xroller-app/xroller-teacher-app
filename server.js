@@ -1,8 +1,25 @@
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const PORT = process.env.PORT || 3000;
 const BASE = 'https://banan-bls.com/ControlPanel/';
 const KEY = crypto.createHash('sha256').update(process.env.ENC_KEY || crypto.randomBytes(32)).digest();
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
+// --- gzip text responses so the first paint is fast on a slow link
+function sendBuf(req, res, buf, type) {
+  const ae = String(req.headers['accept-encoding'] || '');
+  if (/\bgzip\b/.test(ae) && buf.length > 1024) {
+    try {
+      const gz = zlib.gzipSync(buf, { level: 6 });
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Type', type || 'application/octet-stream');
+      res.setHeader('Content-Length', gz.length);
+      return res.end(gz);
+    } catch (e) {}
+  }
+  res.setHeader('Content-Type', type || 'application/octet-stream');
+  res.setHeader('Content-Length', buf.length);
+  return res.end(buf);
+}
 
 // --- encryption: credentials live only inside an encrypted, httpOnly cookie; never returned or logged
 function enc(obj) { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', KEY, iv); const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64url'); }
@@ -1304,10 +1321,9 @@ http.createServer(async (req, res) => {
       const seg = String(u || '').replace(/^\/+|\/+$/g, '');
       const redirect = (seg && seg.indexOf('/') < 0) ? '<script>if(location.pathname!=="/"&&!location.hash){location.replace("/#/"+location.pathname.split("/").filter(Boolean).join("/"))}</script>' : '';
       const out = Buffer.from(String(d2).replace('</body>', inject + redirect + '</body>'));
-      res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
       if (/googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex/i.test(String(req.headers['user-agent'] || ''))) res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-      res.end(out);
+      return sendBuf(req, res, out, 'text/html; charset=utf-8');
     });
   };
   fs.readFile(f, (e, d) => { if (e) {
@@ -1318,5 +1334,5 @@ http.createServer(async (req, res) => {
   }
     let out = d;
     if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script><script src="/banan-ui.js"></script></body>')); if (/googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex/i.test(String(req.headers['user-agent'] || ''))) res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
-    res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(out); });
+    res.setHeader('Cache-Control', 'no-store'); sendBuf(req, res, out, types[path.extname(f)] || 'text/plain'); });
 }).listen(PORT, () => { console.log('listening', PORT); tdbInit(); });

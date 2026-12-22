@@ -368,3 +368,24 @@ window.bananCredCard = function () {
     if (b) { b.textContent = show ? '🙈' : '👁'; b.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'); }
   };
 })();
+
+/* ---- اليوم: النسخة التجريبية تبان تجريبية، والجلسة المنتهية تبان جلسة منتهية ---- */
+(function () {
+  var _t = V.today;
+  V.today = function () {
+    if (S.demo) {
+      var td = [["7:00 - 7:40", "الخامس /1ت"], ["9:00 - 9:35", "الرابع /2"], ["9:45 - 10:20", "الخامس /2ع"]];
+      return shell(head("صباح الخير", "الثلاثاء · 3 حصص · نسخة تجريبية")
+        + __demoNote()
+        + '<div class="grid g4" style="margin-bottom:16px">' + [["3", "حصص اليوم"], ["86", "طالب"], ["94%", "نسبة الحضور"], ["3", "رسائل جديدة"]].map(function (k) { return '<div class="card kpi"><div><b>' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
+        + '<div class="grid g2"><div class="card"><h2>جدول اليوم</h2>' + td.map(function (x) { return '<div class="row"><div class="time">' + x[0] + '</div><div class="grow"><b>' + x[1] + '</b><div class="sub">الساينس (Science)</div></div></div>'; }).join("") + "</div>"
+        + '<div class="card"><h2>تحتاج انتباهك</h2><div class="row"><div class="grow"><b>3 رسائل بانتظار ردك</b><div class="sub">ردود مقترحة جاهزة</div></div><a class="btn sm ghost" href="#/msgs" style="text-decoration:none">فتح</a></div></div></div>');
+    }
+    var d = S.bd;
+    if (d && d.error === 'auth') {
+      return shell(head("صباح الخير", "الجلسة انتهت")
+        + '<div class="card"><div class="sub">الجلسة انتهت — سجّل الدخول تاني عشان تشوف أرقامك من بنان.</div><div style="margin-top:12px"><a class="btn" href="#/login" style="text-decoration:none">تسجيل الدخول</a></div></div>');
+    }
+    return _t.apply(null, arguments);
+  };
+})();

@@ -320,3 +320,31 @@ window.bananCredCard = function () {
     return _rl.apply(null, arguments);
   };
 })();
+
+/* ---- الرسائل: من بنان مباشرة (قراءة فقط) ---- */
+(function () {
+  window.loadBananMsgs = function (force) {
+    if (!force && S.bananMsgs && S.bananMsgsAt && Date.now() - S.bananMsgsAt < 60000) return;
+    S.bananMsgs = 'loading'; S.bananMsgsAt = Date.now(); go();
+    fetch('/api/banan/messages', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { S.bananMsgs = j || { linked: false, reason: 'net' }; S.bananMsgsAt = Date.now(); go(); })
+      .catch(function () { S.bananMsgs = { linked: false, reason: 'net' }; S.bananMsgsAt = Date.now(); go(); });
+  };
+  V.msgs = function () {
+    var d = S.bananMsgs;
+    if (d === undefined) { loadBananMsgs(); d = 'loading'; }
+    if (d === 'loading') return shell(head('الرسائل', 'بنقرأ من بنان…') + '<div class="card"><div class="sub">⏳ جاري تحميل رسائل بنان — ثواني.</div></div>');
+    if (!d || d.linked === false) {
+      var why = (d && d.reason === 'no-credentials') ? 'حساب بنان مش مربوط.' : (d && d.reason === 'login-failed') ? 'الدخول على بنان فشل — أعد الربط من «ربط بنان».' : (d && d.reason === 'read-failed') ? 'تعذر قراءة صفحة الرسائل من بنان.' : 'تعذر الاتصال ببنان.';
+      return shell(head('الرسائل', 'رسائل بنان') + '<div class="card"><div class="sub">مش متاح — ' + why + '</div><div style="margin-top:12px"><button class="btn" onclick="loadBananMsgs(1)">حاول تاني</button></div></div>');
+    }
+    var gs = d.groups || [];
+    if (!gs.length) return shell(head('الرسائل', 'رسائل بنان') + '<div class="card"><div class="sub">مفيش مجموعات على بنان.</div><div style="margin-top:12px"><button class="btn ghost" onclick="loadBananMsgs(1)">تحديث</button></div></div>');
+    return shell(head('الرسائل', 'رسائل بنان الحقيقية · ' + gs.length + ' مجموعة')
+      + '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><b>مجموعات التواصل</b><button class="btn sm ghost" onclick="loadBananMsgs(1)">تحديث</button></div>'
+      + gs.map(function (g) { return '<div class="row"><div class="grow"><b>' + esc(g.name) + '</b><div class="sub">' + (d.empty ? 'لا توجد رسائل بعد' : (g.last || '—')) + '</div></div></div>'; }).join('')
+      + (d.empty ? '<p class="sub" style="margin-top:10px">بنان نفسه بيقول «لا توجد رسائل بعد» في كل المجموعات — الشاشة بتعرض حالته الحقيقية، وأول ما تيجي رسالة على بنان هتظهر هنا.</p>' : '')
+      + '</div>');
+  };
+})();

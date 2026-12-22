@@ -467,7 +467,8 @@ http.createServer(async (req, res) => {
     // --- DEMO DATA LAYER: demo sessions get clearly fake data, never the teacher's real data
     if (url.indexOf('/api/') === 0 && !bkOk(req)) {
       const _dm = dec(cookie(req, 'dm'));
-      if (_dm && _dm.demo) {
+      const _isOwnerNow = (function () { try { const a = authSess(req); return !!(a && a.s && a.s.o === 1); } catch (e) { return false; } })();
+      if (_dm && _dm.demo && !_isOwnerNow) {
         const DRO = String(_dm.role || 'teacher');
         const names = ['أحمد محمد', 'سارة خالد', 'عمر علي', 'ليان فهد', 'يوسف ناصر', 'نور سعد', 'مها عبدالله', 'خالد سعيد'];
         const demoStudents = names.map(function (n, i) { return { id: 'demo' + i, name: n, cls: '5/1', grade: 'الخامس الابتدائي', phone: '', notes: '', demo: true }; });

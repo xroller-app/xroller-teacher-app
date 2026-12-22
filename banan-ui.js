@@ -560,3 +560,26 @@ setTimeout(function () {
     S.tplBusy = false; go();
   };
 }, 0);
+
+/* ---- الشهادات: توقيعات المعلم + الوكيل + المدير (يُطبَّق بعد سكربت الصفحة) ---- */
+setTimeout(function () {
+  var _cert = window.certCard;
+  if (typeof _cert !== 'function') return;
+  window.certCard = function (di, name, note, lg, date, xp) {
+    var h = _cert.apply(null, arguments);
+    var en = (lg === 'en');
+    var t1 = en ? 'Mr. Sayed Jaafar' : 'أ. سيد جعفر';
+    var r1 = en ? 'Science Teacher' : 'معلم الساينس (Science)';
+    var t2 = en ? 'Deputy Principal' : 'وكيل المدرسة';
+    var r2 = en ? 'Academic Affairs' : 'وكيل الشؤون التعليمية';
+    var t3 = en ? 'Principal' : 'مدير المدرسة';
+    var r3 = en ? 'School Principal' : 'مدير المدرسة';
+    var sig = '<div class="csg" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.4cqw;align-items:end">'
+      + '<span><b>' + t1 + '</b>' + r1 + '</span>'
+      + '<span><b>' + t2 + '</b>' + r2 + '</span>'
+      + '<span><b>' + t3 + '</b>' + r3 + '</span></div>'
+      + (date ? '<div class="cds" style="margin-top:.5cqw;font-size:1.9cqw;opacity:.9">' + date + '</div>' : '');
+    var out = h.replace(/<div class="csg">[\s\S]*?<\/div>/, sig);
+    return out === h ? h : out;
+  };
+}, 0);

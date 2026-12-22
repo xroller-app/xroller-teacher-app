@@ -1376,7 +1376,7 @@ window.signBlock = function () {
         if (HIDE_PARENT.some(function (h) { return t.indexOf(h) >= 0; })) el.style.display = 'none';
       });
       if (route() === 'certs') {
-        main.querySelectorAll('.card').forEach(function (c) { c.style.display = 'none'; });
+        main.querySelectorAll('.card').forEach(function (c) { if (c.id !== 'xrParentCerts') c.style.display = 'none'; });
         if (!document.getElementById('xrParentCerts')) {
           var nc = document.createElement('div');
           nc.id = 'xrParentCerts';

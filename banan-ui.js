@@ -961,3 +961,34 @@ setTimeout(function () {
   try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   setInterval(run, 6000);
 })();
+
+/* ---- XR-06i: English dictionary batch 4 (finance, certificates, referrals, lab, doctor) ---- */
+(function () {
+  var D = {"خالد وليد عبدالله العقيلي — 2/4ت":"Khalid Walid Abdullah Al-Aqili — 2/4t","أدوات ذكية للساينس والكيمياء — مسودات تراجعها قبل أي استخدام":"Smart tools for Science & Chemistry – drafts to review before use","الموضوع":"Topic","اكتب الدرس أو المفهوم أو السؤال، ثم اختر الأداة":"Enter lesson, concept or question, then choose tool","شرح مفهوم كيميائي":"Explain chemical concept","محتوى علمي للدرس":"Scientific content for lesson","تعريفات علمية":"Scientific definitions","مصطلحات عربي-إنجليزي":"Arabic‑English terms","المفردات العلمية":"Scientific vocabulary","مخطط تجربة":"Experiment diagram","إرشادات سلامة المختبر":"Lab safety guidelines","اختبار ساينس":"Science quiz","اختبار كيمياء":"Chemistry quiz","بطاقات مراجعة":"Review cards","أنشطة تفاعلية":"Interactive activities","شرح إجابة سؤال":"Explain answer","يكتب المساعد المسودة فقط — لا يُرسل ولا يُحفظ أي شيء تلقائياً.":"Assistant only drafts – no auto‑send or save","محوّل الوحدات":"Unit converter","تحويل فوري داخل المتصفح — طول وكتلة وحجم ودرجة حرارة":"Instant in‑browser conversion – length, mass, volume, temperature","الطول":"Length","الكتلة":"Mass","الحجم":"Volume","الحرارة":"Temperature","القيمة":"Value","ملم":"mm","سم":"cm","متر":"m","كم":"km","إنش (inch)":"inch","إلى":"to","حوّل":"Convert","موازنة المعادلات الكيميائية":"Balance chemical equations","اكتب المعادلة غير الموزونة — مثال: H2 + O2 = H2O أو CH4 + O2 = CO2 + H2O":"Enter unbalanced equation – e.g., H2 + O2 = H2O","وازن":"Balance","حاسبة الكتلة المولية":"Molar mass calculator","اكتب الصيغة الكيميائية — مثل H2O أو Ca(OH)2 أو Fe2(SO4)3 أو CuSO4.5H2O — والكتلة تُحسب من بيانات الجدول الدوري أعلاه":"Enter chemical formula – e.g., H2O, Ca(OH)2, Fe2(SO4)3, CuSO4·5H2O","احسب":"Calculate","الجدول الدوري التفاعلي":"Interactive periodic table","118 عنصراً — اضغط أي عنصر لعرض بطاقته":"118 elements – click for element card","قلوية":"Alkali","قلوية ترابية":"Alkaline earth","انتقالية":"Transition","فلزات بعد انتقالية":"Post‑transition","أشباه فلزات":"Metalloids","لافلزات":"Non‑metals","هالوجينات":"Halogens","غازات نبيلة":"Noble gases","لانثانيدات":"Lanthanides","أكتينيدات":"Actinides","خصائص غير مؤكدة":"Uncertain properties","الرسوم العلمية التوضيحية":"Scientific illustration assets","رسوم جاهزة للشرح داخل الفصل — اختر الرسم، واضغط «إخفاء التسميات» لتحويله إلى ورقة عمل مرقّمة":"Ready‑to‑use classroom illustrations – hide labels for worksheets","الخلية الحيوانية":"Animal cell","الخلية النباتية":"Plant cell","نموذج الذرة":"Atomic model","الدائرة الكهربائية":"Electric circuit","دورة الماء في الطبيعة":"Water cycle","الموجة":"Wave","المجموعة الشمسية":"Solar system","أجزاء الزهرة":"Venus parts","إخفاء التسميات (وضع ورقة العمل)":"Hide labels (worksheet mode)","الغشاء الخلوي (Cell Membrane)":"Cell Membrane","النواة (Nucleus)":"Nucleus","السيتوبلازم (Cytoplasm)":"Cytoplasm","الميتوكوندريا (Mitochondria)":"Mitochondria"};
+  function en() { try { return (localStorage.getItem('xr_lang') || '') === 'en'; } catch (e) { return false; } }
+  function run() {
+    if (!en()) return;
+    if (window.TRN) { for (var k in D) if (TRN[k] === undefined) TRN[k] = D[k]; }
+    if (typeof window.applyLang === 'function') { try { window.applyLang(); } catch (e) {} }
+    var root = document.getElementById('root');
+    if (!root) return;
+    try {
+      var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+      while (n = tw.nextNode()) {
+        var raw = n.nodeValue; if (!raw) continue;
+        var k = raw.trim(); if (!k) continue;
+        if (D[k] !== undefined) { n.nodeValue = raw.replace(k, D[k]); }
+      }
+      root.querySelectorAll('[placeholder]').forEach(function (el) {
+        var v = D[(el.getAttribute('placeholder') || '').trim()];
+        if (v) el.setAttribute('placeholder', v);
+      });
+    } catch (e) {}
+  }
+  window.xrEnRun6 = run;
+  run();
+  [60, 400, 1200, 2600].forEach(function (ms) { setTimeout(run, ms); });
+  var t = null;
+  try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  setInterval(run, 6000);
+})();

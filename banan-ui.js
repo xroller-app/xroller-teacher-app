@@ -1387,7 +1387,8 @@ window.signBlock = function () {
       }
     }
     if (r === 'student') {
-      var teacherTools = ['إضافة سؤال', 'أنشئ اختباراً', 'ولّد أسئلة', 'إحصاءات البنك', 'تحضير الحصة', 'ورقة تحضير'];
+      var teacherTools = ['إضافة سؤال', 'أنشئ اختباراً', 'ولّد أسئلة', 'إحصاءات البنك', 'تحضير الحصة', 'ورقة تحضير', 'الرسوم العلمية'];
+      if (route() === 'lab') teacherTools = teacherTools.concat(['الموضوع']);
       main.querySelectorAll('.card').forEach(function (el) {
         var t = (el.innerText || '').replace(/\s+/g, ' ');
         if (teacherTools.some(function (h) { return t.indexOf(h) >= 0; })) el.style.display = 'none';

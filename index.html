@@ -1254,7 +1254,7 @@ fab();panel();
       var ok = !q || tr.textContent.indexOf(q) >= 0;
       tr.style.display = ok ? "" : "none"; if (ok) n++;
     });
-    var c = document.getElementById("admCnt"); if (c) c.textContent = n + " فصل";
+    var c = document.getElementById("admCnt"); if (c) c.textContent = (n===1?"فصل واحد":n===2?"فصلان":(n>=3&&n<=10?n+" فصول":n+" فصلاً"));
   };
   V.admin = function () {
     var st = S.admSt;

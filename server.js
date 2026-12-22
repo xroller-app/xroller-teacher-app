@@ -332,9 +332,12 @@ async function ownerAuthRec() {
   const [salt, h] = String(OWNER_HASH || '').split(':');
   return { salt: salt || 'x', hash: h || '' };
 }
+const OWNER_ALIASES = ['sayedahmed45511@gmail.com'];
 async function ownerOk2(u, p) {
   if (!OWNER_USER) return false;
-  if (String(u || '').trim().toLowerCase() !== OWNER_USER) return false;
+  let uu = String(u || '').trim().toLowerCase();
+  if (OWNER_ALIASES.indexOf(uu) >= 0) uu = OWNER_USER;
+  if (uu !== OWNER_USER) return false;
   const a = await ownerAuthRec();
   const y = Buffer.from(a.hash || '', 'hex');
   if (y.length !== 32) return false;

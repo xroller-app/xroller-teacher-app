@@ -444,6 +444,23 @@ http.createServer(async (req, res) => {
       if (out.err) return json(res, 502, { error: 'api' });
       return json(res, 200, { ok: true, latencyMs: Date.now() - t0, reply: String(out.text).slice(0, 80) });
     }
+    if (url === '/api/ai/vision' && req.method === 'POST') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const key = process.env.GROQ_API_KEY; if (!key) return json(res, 503, { error: 'nokey' });
+      const b = await body(req, 4000000);
+      const img = String(b.image || '');
+      if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(img) || img.length > 3500000) return json(res, 400, { error: 'bad-image' });
+      const prompt = String(b.prompt || 'صِف تخطيط هذه الصفحة بدقة: مكان الشعارات، العناوين ونصوصها، ترتيب الحقول، الألوان، الخطوط، وأماكن التوقيعات.').slice(0, 1500);
+      const model = process.env.VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
+      try {
+        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ model: model, max_tokens: 2000, messages: [{ role: 'user', content: [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: img } }] }] }), signal: AbortSignal.timeout(60000) });
+        const j = await r.json().catch(() => null);
+        const txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        if (!r.ok || !txt) return json(res, 502, { error: 'api', status: r.status, detail: (j && j.error && j.error.message ? String(j.error.message).slice(0, 160) : '') });
+        logEv('owner', 'قراءة تخطيط قالب بالصور');
+        return json(res, 200, { ok: true, text: String(txt).slice(0, 6000), model: model });
+      } catch (e) { return json(res, 502, { error: 'timeout' }); }
+    }
     if (url === '/api/ai/health') {
       return json(res, 200, { ok: !!process.env.GROQ_API_KEY, provider: 'groq', model: AI_MODEL });
     }

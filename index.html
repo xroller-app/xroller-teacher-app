@@ -805,7 +805,7 @@ return shell(`${head('تقارير بنان المباشرة','قراءة فقط
 ${S.rep2?`<div class="card"><b>${esc(S.rep2.title||'التقرير')}</b><div class="sub" style="margin-top:4px">${S.rep2.rows.length} طالب · مباشر من بنان الآن</div><div style="overflow:auto;margin-top:10px"><table><tr>${S.rep2.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${S.rep2.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div></div>`:''}`)},
 aitools(){const g=(t,arr)=>`<h2 style="margin:18px 0 10px">${t}</h2><div class="grid g3">${arr.map(a=>`<a class="card tool" href="${a[2]}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="ic" style="background:${a[3]};color:#fff;font-weight:800;font-size:20px">${a[0]}</div><div class="grow"><b>${a[1]}</b><div class="sub">${a[4]}</div></div><span class="sub" dir="ltr">↗</span></a>`).join('')}</div>`;
 return shell(`${head('أدوات الذكاء الاصطناعي والمواقع الاحترافية','تفتح في تبويب جديد · تسجيل الدخول بحسابك أنت على كل موقع')}
-<div class="note">${I.info}<div>هذه اختصارات للمواقع الرسمية. الدخول عليها بحسابك أنت، والموقع لا يعمل داخلها نيابة عنك. داخل موقعنا: الدردشة وكتابة الرسائل بالذكاء الاصطناعي (قريباً).</div></div>
+<div class="note">${I.info}<div>هذه اختصارات للمواقع الرسمية. الدخول عليها بحسابك أنت، والموقع لا يعمل داخلها نيابة عنك. داخل موقعنا: الدردشة وكتابة الرسائل بالذكاء الاصطناعي شغالة — من «شات الرسائل» في القائمة.</div></div>
 ${g('مساعدو الذكاء الاصطناعي',[
 ['G','Gemini','https://gemini.google.com/','linear-gradient(135deg,#1c64f2,#9d4edd)','مساعد جوجل الذكي'],
 ['C','ChatGPT','https://chatgpt.com/','linear-gradient(135deg,#10a37f,#0d8a6a)','مساعد OpenAI'],
@@ -1178,3 +1178,55 @@ fab();panel();
 
 </body>
                                                                                                                                                                                                                                                                                                                                                                                                                                                  </html>
+
+/* ---- شات الرسائل: كتابة رسائل للطلاب وأولياء الأمور بالذكاء الاصطناعي (بدون إرسال) ---- */
+function cmRules(){
+  return 'أنت تكتب رسائل لمعلم ساينس مصري. القواعد الثابتة: استخدم «الساينس (Science)» ولا تكتب «العلوم» أبداً. اكتب النسخة الإنجليزية أولاً ثم العربية تحتها بنفس الترتيب دائماً. العامية المصرية في النسخة العربية، بأسلوب محترم ودافئ ومختصر، وإيموجي باعتدال. سمِّ الطلاب «أبطال» لا «نجوم». اكتب اسم الشخص بلغة الرسالة التي تكتب فيها. اختم النسخة العربية بـ«مع تحياتي / أ / سيد جعفر / معلم الساينس». اكتب نص الرسالة فقط بلا شرح ولا عناوين ولا رموز تنسيق.';
+}
+window.cmAsk = async function () {
+  var to = (document.getElementById('cmTo') || {}).value || 'ولي أمر';
+  var nm = (document.getElementById('cmName') || {}).value || '';
+  var note = (document.getElementById('cmNote') || {}).value || '';
+  if (!note.trim()) { toast('اكتب ملاحظاتك الأول'); return; }
+  S.cmBusy = true; go();
+  try {
+    var prompt = cmRules() + '\nنوع المستلم: ' + to + '. اسم الشخص: ' + (nm || 'غير مذكور') + '.\nملاحظات المعلم: ' + note;
+    var r = await fetch('/api/ai/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: prompt }], context: { screen: 'شات الرسائل' } }) });
+    var j = await r.json().catch(function () { return null; });
+    if (j && j.text) { S.cmOut = String(j.text).trim(); S.cmTo = to; S.cmName = nm; S.cmNote = note; S.cmAt = new Date().toISOString(); }
+    else toast('تعذّر الاتصال بالمساعد الآن');
+  } catch (e) { toast('تعذّر الاتصال بالمساعد الآن'); }
+  S.cmBusy = false; go();
+};
+window.cmCopy = function () {
+  try { navigator.clipboard.writeText(S.cmOut || ''); toast('اتنسخت'); } catch (e) { toast('انسخها يدوي'); }
+};
+window.cmPreview = function () {
+  try {
+    var arr = JSON.parse(localStorage.getItem('xr_msg_drafts') || '[]');
+    arr.unshift({ to: S.cmTo || '', name: S.cmName || '', note: S.cmNote || '', text: S.cmOut || '', at: S.cmAt || new Date().toISOString() });
+    localStorage.setItem('xr_msg_drafts', JSON.stringify(arr.slice(0, 30)));
+    toast('اتحفظت للمعاينة — مفيش إرسال من الموقع');
+    go();
+  } catch (e) { toast('تعذّر الحفظ'); }
+};
+V.msgsai = function () {
+  var out = S.cmOut ? '<div class="card" style="margin-top:12px"><div class="sub">الرسالة (' + esc(S.cmTo || '') + (S.cmName ? ' — ' + esc(S.cmName) : '') + ')</div>'
+    + '<div id="cmOut" style="white-space:pre-wrap;margin-top:8px;line-height:1.7">' + esc(S.cmOut) + '</div>'
+    + '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="cmCopy()">انسخ الرسالة</button>'
+    + '<button class="btn" onclick="cmPreview()">ابعت للمعاينة</button></div>'
+    + '<div class="note" style="margin-top:10px">مفيش إرسال من الموقع. الزر بيحفظ نسخة للمعاينة عندك، وأنت اللي بتبعت.</div></div>' : '';
+  var drafts = [];
+  try { drafts = JSON.parse(localStorage.getItem('xr_msg_drafts') || '[]'); } catch (e) { drafts = []; }
+  var dlist = drafts.length ? '<div class="card" style="margin-top:12px"><h2>مسودات للمعاينة</h2>' + drafts.slice(0, 5).map(function (d) {
+    return '<div style="border-top:1px solid var(--line);padding:8px 0"><div class="sub">' + esc(d.to || '') + (d.name ? ' — ' + esc(d.name) : '') + ' · ' + esc((d.at || '').slice(0, 16).replace('T', ' ')) + '</div><div style="white-space:pre-wrap;margin-top:4px">' + esc((d.text || '').slice(0, 220)) + (d.text && d.text.length > 220 ? '…' : '') + '</div></div>';
+  }).join('') + '</div>' : '';
+  return shell(head('شات الرسائل', 'اكتب ملاحظاتك، والمساعد يكتب الرسالة بقواعدك — ولا يرسل شيئاً')
+    + '<div class="card"><div class="grid g2" style="gap:10px">'
+    + '<div><label>المستلم</label><select id="cmTo"><option>ولي أمر</option><option>طالب</option><option>مجموعة أولياء أمور</option></select></div>'
+    + '<div><label>الاسم (اختياري)</label><input id="cmName" placeholder="اسم الطالب أو ولي الأمر"></div></div>'
+    + '<div style="margin-top:10px"><label>ملاحظاتك</label><textarea id="cmNote" rows="3" placeholder="مثال: أحمد غاب النهاردة، ودرجته في الاختبار 6 من 10 — عايز أطمنه وأشجعه"></textarea></div>'
+    + '<div style="margin-top:10px"><button class="btn" onclick="cmAsk()" ' + (S.cmBusy ? 'disabled' : '') + '>' + (S.cmBusy ? 'بيكتب...' : 'اكتب الرسالة') + '</button></div></div>'
+    + out + dlist);
+};
+(function(){ try { var has=false; for (var i=0;i<nav.length;i++) if (nav[i][0]==='msgsai') has=true; if(!has){ var at=-1; for (var k=0;k<nav.length;k++) if (nav[k][0]==='msgs') at=k; if(at>=0) nav.splice(at+1,0,['msgsai','شات الرسائل','chat']); } } catch(e){} })();

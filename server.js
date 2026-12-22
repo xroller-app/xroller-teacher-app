@@ -460,7 +460,7 @@ http.createServer(async (req, res) => {
     const _ga = authSess(req);
     if (!(_ga && _ga.s && _ga.s.o === 1)) {
       const _dmq = dec(cookie(req, 'dm'));
-      const DEMO_OK = ['/api/settings', '/api/doctor/checks', '/api/teams/status', '/api/exceptions', '/api/roster', '/api/roster/stats', '/api/ai/health', '/api/ai/test', '/api/ai/chat', '/api/banan/messages', '/api/banan/cred', '/api/banan/report/meta'];
+      const DEMO_OK = ['/api/settings', '/api/doctor/checks', '/api/teams/status', '/api/exceptions', '/api/roster', '/api/roster/stats', '/api/ai/health', '/api/ai/test', '/api/ai/chat', '/api/banan/messages', '/api/banan/cred', '/api/banan/report/meta', '/api/banan/data'];
       if (!(_dmq && _dmq.demo && DEMO_OK.indexOf(url) >= 0)) return json(res, 401, { error: 'auth' });
     }
   }
@@ -488,6 +488,17 @@ http.createServer(async (req, res) => {
         if (url === '/api/ai/test' && req.method === 'POST') return json(res, 200, { ok: true, text: 'وضع تجريبي — الردود وهمية.', demo: true });
         if (url === '/api/ai/chat' && req.method === 'POST') return json(res, 200, { text: 'وضع تجريبي: المساعد هنا بيرد بردود وهمية بس، ومش بيقرأ أي بيانات حقيقية. جرّب في حساب المالك عشان الردود الحقيقية.', demo: true });
         if (url === '/api/banan/cred') return json(res, 200, { linked: false, demo: true });
+        if (url === '/api/banan/data') {
+          const DEMO_BANAN = (function () {
+            const dn = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Riyadh' })).getDay()];
+            const cls = ['الخامس /1ت', 'الرابع /2', 'السادس /1'];
+            const today = cls.map(function (c, i) { return { n: i + 1, name: 'الساينس (Science) - ' + c }; });
+            const week = {};
+            week[dn] = cls.map(function (c, i) { return { n: i + 1, subject: 'الساينس (Science)', cls: c }; });
+            return { name: 'أ. سيد جعفر (تجريبي)', day: dn, today: today, week: week, alerts: 3, forum: { groups: 2, withMsgs: 1 } };
+          })();
+          return json(res, 200, Object.assign({ linked: true, demo: true, email: 'demo@xroller.app' }, DEMO_BANAN));
+        }
         if (url === '/api/banan/messages') return json(res, 200, { linked: true, demo: true, groups: [
           { id: 'g1', name: 'الصف الخامس /1 (تجريبي)', unread: 2, last: 'سؤال عن الواجب' },
           { id: 'g2', name: 'أولياء أمور 4/2 (تجريبي)', unread: 0, last: 'شكراً يا أستاذ' }

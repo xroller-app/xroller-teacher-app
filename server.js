@@ -578,7 +578,7 @@ http.createServer(async (req, res) => {
       SESS.set(sid, { t: now, o: 1, ua: String(req.headers['user-agent'] || '').slice(0, 70), exp: now + 8 * 3600 * 1000 });
       sessSave();
       logEv('owner', 'دخول المالك');
-      return json(res, 200, { ok: true }, { 'Set-Cookie': `xs=${enc({ sid })}; Max-Age=28800; ${CK}` });
+      return json(res, 200, { ok: true }, { 'Set-Cookie': [`xs=${enc({ sid })}; Max-Age=28800; ${CK}`, `dm=; Max-Age=0; ${CK}`] });
     }
     if (url === '/api/auth/magic' && req.method === 'POST') {
       const _m = authSess(req);

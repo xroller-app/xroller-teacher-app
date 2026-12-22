@@ -1130,3 +1130,33 @@ setTimeout(function () {
   [0, 200, 600, 1500, 3000].forEach(function (ms) { setTimeout(inject, ms); });
   setInterval(inject, 3000);
 })();
+
+/* ---- P0-1a: public pages render without the app shell ---- */
+(function () {
+  function strip(html) {
+    var s = String(html || '');
+    s = s.replace(/<aside[\s\S]*?<\/aside>/, '');
+    s = s.replace(/<div[^>]*class="[^"]*\bfab\b[^"]*"[\s\S]*?<\/div>/g, '');
+    s = s.replace(/<button[^>]*id="xrBotFab"[\s\S]*?<\/button>/g, '');
+    s = s.replace(/<div[^>]*id="xrBotFab"[\s\S]*?<\/div>/g, '');
+    return s;
+  }
+  function wrap() {
+    try {
+      if (typeof V === 'undefined' || !V) return false;
+      ['login', 'recover'].forEach(function (k) {
+        var f = V[k];
+        if (typeof f !== 'function' || f.__xrPublic) return;
+        var g = function () {
+          var h = f.apply(null, arguments);
+          try { h = strip(h); } catch (e) {}
+          return h;
+        };
+        g.__xrPublic = true;
+        V[k] = g;
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+  [0, 200, 600, 1500, 3000].forEach(function (ms) { setTimeout(wrap, ms); });
+})();

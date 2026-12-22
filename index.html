@@ -610,7 +610,7 @@ let dirty=false;(S.bank||[]).forEach(x=>{['q','choices','ans'].forEach(k=>{if(x[
 function bankSave(){try{localStorage.setItem('xr_bank',JSON.stringify(S.bank||[]))}catch(e){}}
 function bankAdd(){let q=(S.bQ||'').trim();if(!q){toast('اكتب نص السؤال أولاً');return}
 bankLoad();q=bankFixOpts(q);S.bChoices=bankFixOpts(S.bChoices||'');S.bank.unshift({q:q,type:S.bType||'اختيار من متعدد',grade:S.bGrade||'',unit:(S.bUnit||'').trim(),lesson:(S.bLesson||'').trim(),diff:S.bDiff||'متوسط',ans:(S.bAns||'').trim(),choices:(S.bChoices||'').trim(),d:new Date().toLocaleDateString('en-GB',{timeZone:'Asia/Riyadh'})});
-S.bQ='';S.bAns='';S.bChoices='';bankSave();go();toast('أُضيف السؤال إلى البنك')}
+S.bQ='';S.bAns='';S.bChoices='';S.bUnit='';S.bLesson='';bankSave();go();toast('أُضيف السؤال إلى البنك')}
 function bankDel(i){bankLoad();const x=S.bank[i];if(!x)return;if(S.bankDelConfirm!==i){S.bankDelConfirm=i;go();return}S.bankDelConfirm=-1;S.bank.splice(i,1);bankSave();go();toast('حُذف السؤال')}
 function bankExport(){bankLoad();if(!S.bank.length){toast('البنك فارغ');return}const a=document.createElement('a');a.download='بنك-الأسئلة.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(S.bank,null,1));a.click();toast('تم تنزيل نسخة من بنك الأسئلة')}
 function bankImport(ev){const f=ev.target.files&&ev.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const arr=JSON.parse(rd.result);if(!Array.isArray(arr))throw 0;const clean=arr.filter(x=>x&&typeof x.q==='string'&&x.q.trim());bankLoad();S.bank=clean.concat(S.bank);bankSave();go();toast('تم استيراد '+clean.length+' سؤالاً')}catch(e){toast('ملف غير صالح — اختر ملف JSON مصدَّراً من هنا')}};rd.readAsText(f);ev.target.value=''}

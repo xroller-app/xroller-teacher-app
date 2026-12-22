@@ -1063,7 +1063,7 @@ setTimeout(function () {
       if (S.demo && !document.getElementById('xrExitDemo')) {
         var bar = document.createElement('div');
         bar.id = 'xrExitDemo';
-        bar.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999';
+        bar.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9000';
         bar.innerHTML = '<button class="btn sm" onclick="exitDemo()">' + (isEn() ? 'Exit demo mode' : 'خروج من الوضع التجريبي') + '</button>';
         document.body.appendChild(bar);
       }

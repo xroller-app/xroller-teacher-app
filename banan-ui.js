@@ -1073,3 +1073,32 @@ setTimeout(function () {
   setTimeout(install, 400);
   setTimeout(install, 1500);
 })();
+
+/* ---- XR-11: ensure the demo admin sidebar always carries the admin screens ---- */
+(function () {
+  var ADMIN_NAV = [
+    ['students', 'الطلاب والفصول', 'users'],
+    ['finance', 'المالية', 'chk'],
+    ['security', 'الأمان', 'info'],
+    ['perms', 'الصلاحيات', 'adm'],
+    ['academy', 'بيانات الأكاديمية', 'set'],
+    ['remind', 'تذكير بالدفع', 'clock']
+  ];
+  function ensure() {
+    try {
+      if (!(S.demo && S.demo.role === 'admin')) return false;
+      if (typeof nav === 'undefined' || !nav) return false;
+      var changed = false;
+      ADMIN_NAV.forEach(function (row) {
+        if (!nav.some(function (n) { return n[0] === row[0]; })) { nav.push(row); changed = true; }
+      });
+      return changed;
+    } catch (e) { return false; }
+  }
+  window.__xrEnsureAdminNav = ensure;
+  function tick() {
+    if (ensure() && typeof window.go === 'function') { try { window.go(); } catch (e) {} }
+  }
+  [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(tick, ms); });
+  setInterval(tick, 8000);
+})();

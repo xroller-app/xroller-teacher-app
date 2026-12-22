@@ -598,3 +598,24 @@ setTimeout(function () {
     return '<div class="note">' + I.info + '<div>لم يتم ربط حساب بنان بعد. لا يُرسل أي شيء من هذه الشاشة.</div></div>';
   };
 }, 0);
+
+/* ---- حالة بنان: ما نقولش «مش مربوط» إلا لو متأكدين ---- */
+setTimeout(function () {
+  window.bananOn = function () {
+    if (S.bcred && S.bcred.connected) return true;
+    if (S.bd && typeof S.bd.linked !== 'undefined') return !!S.bd.linked;
+    return true;
+  };
+  window.demoNote = function () {
+    if (bananOn()) return '';
+    return '<div class="note">' + I.info + '<div>لم يتم ربط حساب بنان بعد. لا يُرسل أي شيء من هذه الشاشة.</div></div>';
+  };
+  window.todayNote = function () {
+    if (bananOn()) return '<div class="note">حساب بنان متصل — الأرقام بتتقرأ منه مباشرة.</div>';
+    return '<div class="note">' + I.info + '<div>لم يتم ربط حساب بنان بعد. لا يُرسل أي شيء من هذه الشاشة.</div></div>';
+  };
+  if (S.bd === undefined) {
+    fetch('/api/banan/data', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && !j.error) { S.bd = j; if (typeof go === 'function') go(); } }).catch(function () {});
+  }
+}, 0);

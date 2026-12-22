@@ -799,6 +799,22 @@ http.createServer(async (req, res) => {
       }
       return json(res, 400, { error: 'op' });
     }
+    // ---------- الإحالات ----------
+    if (url === '/api/referrals') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const list = (await kvGet('referrals')) || [];
+      if (req.method === 'GET') return json(res, 200, { count: list.length, items: list });
+      if (req.method === 'POST') {
+        const b = await body(req, 20000);
+        const student = String(b.student || '').trim().slice(0, 80);
+        const reason = String(b.reason || '').trim().slice(0, 400);
+        if (!student || !reason) return json(res, 400, { error: 'missing' });
+        list.unshift({ id: crypto.randomBytes(6).toString('hex'), student: student, reason: reason, at: new Date().toISOString(), delivered: false });
+        await kvSet('referrals', list.slice(0, 300));
+        logEv('owner', 'إحالة إلى الوكيل: ' + student);
+        return json(res, 200, { ok: true, count: list.length, delivered: false });
+      }
+    }
     // ---------- قائمة الاستثناءات ----------
     if (url === '/api/exceptions') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });

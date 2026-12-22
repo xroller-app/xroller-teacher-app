@@ -1232,7 +1232,7 @@ http.createServer(async (req, res) => {
       if (e2) { res.statusCode = 404; res.end('not found'); return; }
       const inject = '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script><script src="/banan-ui.js"></script>';
       const seg = String(u || '').replace(/^\/+|\/+$/g, '');
-      const redirect = (seg && seg.indexOf('/') < 0) ? '<script>if(location.pathname!=="/"&&!location.hash){location.replace("/#/"+location.pathname.replace(/^\/+|\/+$/g,""))}</script>' : '';
+      const redirect = (seg && seg.indexOf('/') < 0) ? '<script>if(location.pathname!=="/"&&!location.hash){location.replace("/#/"+location.pathname.split("/").filter(Boolean).join("/"))}</script>' : '';
       const out = Buffer.from(String(d2).replace('</body>', inject + redirect + '</body>'));
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');

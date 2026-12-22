@@ -43,6 +43,19 @@ const DEMO = {
 };
 const demoHash = (salt, pw) => crypto.createHash('sha256').update(salt + ':' + pw).digest('hex');
 // Demo accounts come from the DEMO_ACCOUNTS_JSON env var: no credentials in the public repo.
+// --- answer-key sanity for shared games: every question must mark the option that matches its answer
+function gameKeyIssues(html) {
+  const bad = [];
+  const re = /a:"([^"]*)"\s*,\s*c:(\d+)\s*,\s*options:\[([^\]]*)\]/g;
+  let m, i = 0;
+  while ((m = re.exec(String(html)))) {
+    i++;
+    const ans = m[1], ci = parseInt(m[2], 10);
+    const opts = m[3].split(',').map(function (x) { return x.trim().replace(/^["']|["']$/g, ''); });
+    if (!opts[ci] || opts[ci] !== ans) bad.push({ q: i, answer: ans, marked: opts[ci] || '—', shouldBe: opts.indexOf(ans) });
+  }
+  return bad;
+}
 function demoAccounts() {
   try { const j = JSON.parse(process.env.DEMO_ACCOUNTS_JSON || '[]'); return Array.isArray(j) ? j : []; } catch (e) { return []; }
 }
@@ -1281,11 +1294,37 @@ http.createServer(async (req, res) => {
         return json(res, 200, { ok: true, items: cut });
       }
     }
+    if (url === '/api/games/patch' && req.method === 'POST') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const b = await body(req, 500000);
+      const gid = String(b.id || '').replace(/[^a-z0-9]/g, '');
+      const find = String(b.find || ''), rep = String(b.replace || '');
+      if (!gid || !find) return json(res, 400, { error: 'missing' });
+      const g = await kvGet('game_' + gid);
+      if (!g || !g.html) return json(res, 404, { error: 'not-found' });
+      const cnt = g.html.split(find).length - 1;
+      if (cnt !== 1) return json(res, 400, { error: 'find-count', count: cnt });
+      const html = g.html.replace(find, rep);
+      await kvSet('game_' + gid, { title: g.title, html: html, at: g.at, patched: new Date().toISOString() });
+      logEv('owner', 'تصحيح لعبة ' + gid);
+      return json(res, 200, { ok: true, id: gid, issues: gameKeyIssues(html) });
+    }
+    if (url === '/api/games/audit' && req.method === 'GET') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      const b = await body(req).catch(function () { return {}; });
+      const gid = String((b && b.id) || '').replace(/[^a-z0-9]/g, '');
+      if (!gid) return json(res, 400, { error: 'missing' });
+      const g = await kvGet('game_' + gid);
+      if (!g || !g.html) return json(res, 404, { error: 'not-found' });
+      return json(res, 200, { id: gid, issues: gameKeyIssues(g.html) });
+    }
     if (url === '/api/games' && req.method === 'POST') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
       const b = await bigBody(req, 500000);
       const html = String(b.html || '');
       if (html.length < 200 || html.length > 400000) return json(res, 400, { error: 'bad-html' });
+      const keyIssues = gameKeyIssues(html);
+      if (keyIssues.length) return json(res, 400, { error: 'bad-answer-key', items: keyIssues });
       const gid = crypto.randomBytes(5).toString('hex');
       await kvSet('game_' + gid, { title: String(b.title || '').slice(0, 80), html: html, at: new Date().toISOString() });
       logEv('owner', 'إنشاء لعبة قابلة للمشاركة');

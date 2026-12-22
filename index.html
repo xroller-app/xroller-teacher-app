@@ -1200,6 +1200,90 @@ fab();panel();
 })();
 </script>
 
+<script>
+/* ---- v3: أرقام حقيقية فقط + بحث فعلي + تحميل الإعدادات + لوحة الموبايل ---- */
+(function () {
+  var _today = V.today;
+  V.today = function () {
+    var d = S.bd;
+    if (d === undefined) { try { if (typeof loadBanan === "function") loadBanan(); } catch (e) {} return shell(head("صباح الخير", "جاري التحميل...") + '<div class="card"><div class="sub">جاري التحميل...</div></div>'); }
+    if (d && d.linked) return _today();
+    var why = (d && d.reason === "banan-read-failed") ? "حساب بنان متسجل بس القراءة فشلت — أعد الربط من «ربط بنان» أو جرّب تحديث الصفحة." : "لم يتم ربط حساب بنان بعد، فمفيش أرقام حقيقية أعرضها.";
+    var kpi = [["مش متاح", "حصص اليوم"], ["مش متاح", "طالب"], ["مش متاح", "نسبة الحضور"], ["مش متاح", "رسائل جديدة"]];
+    return shell(head("صباح الخير، أ. سيد", "اربط حساب بنان لترى ملخصك الحقيقي هنا", '<a class="btn" href="#/live" style="text-decoration:none">' + I.live + "ابدأ الحصة المباشرة</a>")
+      + '<div class="note">' + I.info + "<div>" + why + " أي رقم غير مقروء من بنان يظهر «مش متاح».</div></div>"
+      + '<div class="grid g4" style="margin-bottom:16px">' + kpi.map(function (k) { return '<div class="card kpi"><div><b style="font-size:15px">' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
+      + (typeof todayX === "function" ? todayX() : "")
+      + '<div class="grid g2"><div class="card"><h2>جدول اليوم</h2><div class="sub">مش متاح — يظهر من بنان بعد الربط.</div></div>'
+      + '<div class="card"><h2>تحتاج انتباهك</h2><div class="row"><div class="grow"><b>مش متاح</b><div class="sub">الإشعارات والرسائل بتتجيب من بنان بعد الربط.</div></div></div></div></div>');
+  };
+})();
+(function () {
+  window.admStats = function () {
+    fetch("/api/roster/stats", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { S.admSt = j || { imported: false }; if (typeof go === "function") go(); })
+      .catch(function () { S.admSt = { imported: false }; if (typeof go === "function") go(); });
+  };
+  window.admFilter = function (q) {
+    q = (q || "").trim(); var tb = document.getElementById("admTb"); if (!tb) return;
+    var n = 0; [].slice.call(tb.querySelectorAll("tr")).forEach(function (tr) {
+      var ok = !q || tr.textContent.indexOf(q) >= 0;
+      tr.style.display = ok ? "" : "none"; if (ok) n++;
+    });
+    var c = document.getElementById("admCnt"); if (c) c.textContent = n + " فصل";
+  };
+  V.admin = function () {
+    var st = S.admSt;
+    if (st === undefined) { admStats(); return shell(head("لوحة الأدمن", "إدارة المعلمين والإحصاءات") + '<div class="card"><div class="sub">جاري التحميل...</div></div>'); }
+    var imported = !!(st && st.imported && st.count);
+    var ncls = imported && st.classes ? st.classes.length : 0;
+    var kpis = [
+      [imported ? String(st.count) : "مش متاح", "طالب في الكشف"],
+      [imported ? String(ncls) : "مش متاح", "فصل"],
+      [imported ? String(st.flagged || 0) : "مش متاح", "طالب عليه ملاحظات"],
+      ["مش متاح", "معلم نشط"]
+    ];
+    var rows = imported && st.classes ? st.classes.map(function (c) {
+      return "<tr><td><b>" + esc(c.cls) + "</b></td><td>" + esc(c.grade) + "</td><td>" + c.count + "</td></tr>";
+    }).join("") : "";
+    var table = rows
+      ? '<input id="admQ" placeholder="بحث عن فصل أو صف" oninput="admFilter(this.value)" style="max-width:320px;margin-bottom:10px"><div class="sub" id="admCnt" style="margin-bottom:8px">' + ncls + ' فصل</div><div style="overflow:auto"><table><thead><tr><th>الفصل</th><th>الصف</th><th>الطلاب</th></tr></thead><tbody id="admTb">' + rows + "</tbody></table></div>"
+      : '<div class="sub">مش متاح — كشف الطلاب مش متحمّل على السيرفر.</div>';
+    return shell(head("لوحة الأدمن", "أرقام حقيقية من كشف بنان — وأي رقم مش مقروء يظهر «مش متاح»", '<span class="chip c-mut">حتى نحو 3000 معلم</span>')
+      + (typeof demoNote === "function" ? demoNote() : "")
+      + '<div class="grid g4" style="margin-bottom:16px">' + kpis.map(function (k) { return '<div class="card kpi"><div><b style="font-size:16px">' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
+      + '<div class="card"><h2>الفصول</h2>' + table
+      + '<p class="sub">قائمة المعلمين وأرقام المدرسة الكاملة تحتاج صلاحية إدارية على بنان — مش متاحة من حساب المعلم.</p></div>');
+  };
+})();
+(function () {
+  window.__xrApplySettings = function () {
+    try {
+      if (location.hash !== "#/settings") return;
+      var ins = [].slice.call(document.querySelectorAll("main input[type=number]"));
+      if (ins[0]) ins[0].value = S.late;
+      if (ins[1]) ins[1].value = S.absent;
+    } catch (e) {}
+  };
+  setTimeout(function () { try { loadSettings().then(window.__xrApplySettings); } catch (e) {} }, 1200);
+  window.addEventListener("hashchange", function () { setTimeout(function () { try { loadSettings().then(window.__xrApplySettings); } catch (e) {} }, 150); });
+})();
+(function () {
+  var _open = window.openBot, _close = window.closeBot;
+  window.openBot = function (p) {
+    var r = _open.apply(null, arguments);
+    try { if (window.innerWidth <= 560) document.body.style.overflow = "hidden"; } catch (e) {}
+    return r;
+  };
+  window.closeBot = function () {
+    try { document.body.style.overflow = ""; } catch (e) {}
+    return _close.apply(null, arguments);
+  };
+})();
+</script>
+<style>
+@media (max-width:560px){#xrBotPanel{left:0;right:0;bottom:0;width:100vw;height:100dvh;border-radius:0;border:0}#xrBotFab{bottom:16px}}
+</style>
 </body>
                                                                                                                                                                                                                                                                                                                                                                                                                                                  </html>
 

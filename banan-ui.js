@@ -502,3 +502,32 @@ window.bananCredCard = function () {
     return h;
   };
 })();
+
+/* ---- القوالب: التوليد يلتزم بالموضوع المدخل ويملا خانة الدرس ---- */
+(function () {
+  window.tplGenBody = async function () {
+    var F = S.tplF = S.tplF || {};
+    var topic = String(F.sub || F.title || '').trim();
+    if (!topic) { toast('اكتب «الدرس / الموضوع» الأول — المحتوى بيتكتب عليه'); return; }
+    S.tplBusy = true; go();
+    try {
+      var p = 'اكتب محتوى ورقة عمل للطلاب عن «' + topic + '» فقط. ممنوع تتكلم عن أي موضوع تاني أو أي درس مختلف.\n'
+        + 'ابدأ السطر الأول بالضبط بالشكل: الدرس: ' + topic + '\n'
+        + 'بعد كده أسئلة مرقمة على نفس الموضوع، سطور قصيرة، ومصطلحات الساينس بالإنجليزية بين قوسين، بدون أي رموز تنسيق أو جداول.';
+      var r = await fetch('/api/ai/chat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: p }], context: { screen: 'القوالب', topic: topic } }) });
+      var j = await r.json().catch(function () { return null; });
+      if (r.status === 429) { toast('الخدمة مشغولة دلوقتي — جرب بعد دقيقة'); }
+      else if (!j || !j.text) { toast('تعذّر التوليد دلوقتي'); }
+      else {
+        var body = String(j.text).trim();
+        body = body.replace(/الدرس\s*:\s*[_—\-]{2,}/g, 'الدرس: ' + topic);
+        if (body.indexOf('الدرس:') < 0) body = 'الدرس: ' + topic + '\n' + body;
+        F.body = body;
+        F.sub = topic;
+        if (!String(F.title || '').trim()) F.title = topic;
+        toast('اتكتب المحتوى عن: ' + topic);
+      }
+    } catch (e) { toast('تعذّر التوليد دلوقتي'); }
+    S.tplBusy = false; go();
+  };
+})();

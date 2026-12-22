@@ -1298,3 +1298,64 @@ window.signBlock = function () {
     return '\nBest regards,\nMr. Sayed Jafary, Science Teacher\nمع تحياتي\nأ / سيد جعفر\nمعلم الساينس';
   }
 };
+
+/* ---- P1: mobile drawer so every screen is reachable at 375px ---- */
+(function () {
+  function navItems() {
+    try { return (typeof nav !== 'undefined' && nav) ? nav.slice() : []; } catch (e) { return []; }
+  }
+  function ensure() {
+    try {
+      var tb = document.querySelector('nav.tb');
+      if (!tb) return;
+      if (document.getElementById('xrMore')) return;
+      var btn = document.createElement('button');
+      btn.id = 'xrMore';
+      btn.type = 'button';
+      btn.className = 'xr-more';
+      btn.textContent = 'المزيد';
+      btn.onclick = openDrawer;
+      tb.appendChild(btn);
+    } catch (e) {}
+  }
+  function openDrawer() {
+    try {
+      if (document.getElementById('xrDrawer')) return;
+      var d = document.createElement('div');
+      d.id = 'xrDrawer';
+      d.style.cssText = 'position:fixed;inset:0;z-index:9998;background:rgba(8,12,24,.72);display:flex;flex-direction:column;justify-content:flex-end';
+      var panel = document.createElement('div');
+      panel.style.cssText = 'background:#111a30;border-radius:18px 18px 0 0;padding:16px 16px 26px;max-height:78vh;overflow:auto';
+      var head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:10px';
+      head.innerHTML = '<b style="color:#fff">كل الشاشات</b>';
+      var close = document.createElement('button');
+      close.textContent = 'إغلاق';
+      close.className = 'btn sm ghost';
+      close.onclick = function () { d.remove(); };
+      head.appendChild(close);
+      panel.appendChild(head);
+      var grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px';
+      navItems().forEach(function (n) {
+        var a = document.createElement('a');
+        a.href = '#/' + n[0];
+        a.textContent = n[1];
+        a.style.cssText = 'display:block;padding:12px 10px;border-radius:12px;background:#18223c;color:#e8eaf2;text-decoration:none;font-size:14px';
+        a.onclick = function () { setTimeout(function () { d.remove(); }, 60); };
+        grid.appendChild(a);
+      });
+      panel.appendChild(grid);
+      d.appendChild(panel);
+      d.onclick = function (ev) { if (ev.target === d) d.remove(); };
+      document.body.appendChild(d);
+    } catch (e) {}
+  }
+  try {
+    var st = document.createElement('style');
+    st.textContent = '.xr-more{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:inherit;font:inherit;font-size:11px;padding:6px 2px;cursor:pointer}.xr-more:before{content:"⋯";font-size:18px;line-height:1}';
+    document.head.appendChild(st);
+  } catch (e) {}
+  [0, 400, 1200, 2500].forEach(function (ms) { setTimeout(ensure, ms); });
+  setInterval(ensure, 3000);
+})();

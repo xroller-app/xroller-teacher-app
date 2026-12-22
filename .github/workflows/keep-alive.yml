@@ -1,13 +1,17 @@
 name: keep-alive
 on:
   schedule:
-    # Daytime Riyadh only (06:00-23:59 = 03:00-20:59 UTC) to stay well under
-    # Render's 750 free monthly instance hours (~18h/day = ~540h/month).
-    - cron: '*/10 3-20 * * *'
+    # Render free sleeps after 15 minutes without traffic. Ping every 5 minutes,
+    # 24/7: ~730 instance hours a month, inside the 750 free hours.
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping health endpoint
-        run: curl -fsS -m 20 https://xroller-teacher-app.onrender.com/api/sys/health || true
+      - name: Wake the free instance
+        run: curl -fsS -m 60 -o /dev/null https://xroller-teacher-app.onrender.com/health || true
+      - name: Warm the home page (twice an hour)
+        run: |
+          m=$(date -u +%M)
+          if [ $((10#$m % 10)) -lt 5 ]; then curl -fsS -m 60 -o /dev/null https://xroller-teacher-app.onrender.com/ || true; fi

@@ -992,3 +992,84 @@ setTimeout(function () {
   try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   setInterval(run, 6000);
 })();
+
+/* ---- XR-10: role route guard + demo exit before switching roles ---- */
+(function () {
+  function isEn() { try { return (localStorage.getItem('xr_lang') || '') === 'en'; } catch (e) { return false; } }
+  function roleNow() { try { return (window.S && S.demo && S.demo.role) || null; } catch (e) { return null; } }
+  function isOwner() { try { return !!(window.S && S.auth); } catch (e) { return false; } }
+  function allowed(route, role) {
+    var k = (window.__ROLE_KEYS || {})[role];
+    if (!k) return true;
+    if (route === 'login' || route === 'notfound' || route === '') return true;
+    return k.indexOf(route) >= 0;
+  }
+  function homeFor(role) { return role === 'student' ? 'shome' : role === 'parent' ? 'phome' : role === 'admin' ? 'admin' : 'today'; }
+  function blockScreen(role) {
+    var en = isEn();
+    var who = ((window.__ROLE_AR || {})[role] || role);
+    var msg = en ? 'This screen is not available for the ' + role + ' demo account.' : 'الشاشة دي مش متاحة لحساب ' + who;
+    var sub = en ? 'Sign out of the demo account, then sign in with the right account.' : 'اخرج من الحساب التجريبي، وبعدين ادخل بالحساب المناسب.';
+    var b1 = en ? 'Back to login' : 'رجوع للدخول';
+    var b2 = en ? 'Home' : 'الرئيسية';
+    return '<div class="app"><main><div class="card" style="max-width:560px;margin:60px auto;text-align:center">'
+      + '<h2>' + msg + '</h2>'
+      + '<div class="sub" style="margin:8px 0 18px">' + sub + '</div>'
+      + '<a class="btn" href="#/login">' + b1 + '</a>'
+      + '<a class="btn sm ghost" href="#/' + homeFor(role) + '" style="margin-inline-start:8px">' + b2 + '</a>'
+      + '</div></main></div>';
+  }
+  function install() {
+    try {
+      if (typeof window.go !== 'function' || window.__xrGuard) return;
+      var base = window.go;
+      window.__xrGuard = true;
+      window.go = function () {
+        try {
+          var role = roleNow();
+          if (role && !isOwner()) {
+            var route = (location.hash || '').slice(2) || 'login';
+            if (!allowed(route, role)) {
+              document.getElementById('root').innerHTML = blockScreen(role);
+              if (typeof applyLang === 'function') applyLang();
+              return;
+            }
+          }
+        } catch (e) {}
+        return base.apply(null, arguments);
+      };
+    } catch (e) {}
+    try {
+      if (typeof window.realLogin === 'function' && !window.__xrDemoGate) {
+        var rl = window.realLogin;
+        window.__xrDemoGate = true;
+        window.realLogin = function () {
+          if (roleNow()) {
+            var en = isEn();
+            try { toast(en ? 'Exit the demo account first' : 'اخرج من الوضع التجريبي الأول'); } catch (e) {}
+            try { if (typeof __loginErr === 'function') __loginErr(en ? 'Exit the demo account first, then sign in.' : 'اخرج من الوضع التجريبي الأول، وبعدين ادخل بالحساب الجديد.'); } catch (e) {}
+            return;
+          }
+          return rl.apply(null, arguments);
+        };
+      }
+    } catch (e) {}
+    try {
+      window.exitDemo = function () {
+        try { if (window.S) { S.demo = null; S.auth = null; } } catch (e) {}
+        try { location.hash = '#/login'; } catch (e) {}
+        try { location.reload(); } catch (e) {}
+      };
+      if (window.S && S.demo && !document.getElementById('xrExitDemo')) {
+        var bar = document.createElement('div');
+        bar.id = 'xrExitDemo';
+        bar.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9999';
+        bar.innerHTML = '<button class="btn sm" onclick="exitDemo()">' + (isEn() ? 'Exit demo mode' : 'خروج من الوضع التجريبي') + '</button>';
+        document.body.appendChild(bar);
+      }
+    } catch (e) {}
+  }
+  setTimeout(install, 0);
+  setTimeout(install, 400);
+  setTimeout(install, 1500);
+})();

@@ -443,3 +443,62 @@ window.bananCredCard = function () {
     } catch (e) { if (st) st.textContent = ''; o.textContent = 'تعذر الاتصال بالسيرفر.'; }
   };
 })();
+
+/* ---- الطبيب الذكي: تشخيص حقيقي + إصلاح بضغطة ---- */
+(function () {
+  window.docFixLoad = function (force) {
+    if (!force && S.docFix && S.docFixAt && Date.now() - S.docFixAt < 30000) return;
+    S.docFix = 'loading'; go();
+    fetch('/api/doctor/checks', { credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { S.docFix = j || { items: [] }; S.docFixAt = Date.now(); go(); })
+      .catch(function () { S.docFix = { items: [] }; S.docFixAt = Date.now(); go(); });
+  };
+  window.docFixRun = async function (item) {
+    if (!item) return;
+    S.docFixBusy = item; go();
+    try {
+      const r = await fetch('/api/doctor/fix', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: item }) });
+      const j = await r.json().catch(function () { return null; });
+      S.docFixMsg = j && j.detail ? (j.ok ? '✅ ' : '⚠️ ') + j.detail : 'تعذر التنفيذ';
+    } catch (e) { S.docFixMsg = '⚠️ تعذر الاتصال بالسيرفر'; }
+    S.docFixBusy = null;
+    docFixLoad(true);
+  };
+  window.docFixExplain = async function () {
+    const d = S.docFix; const bad = (d && d.items ? d.items : []).filter(function (x) { return !x.ok; });
+    if (!bad.length) { S.docFixAI = 'مفيش مشاكل دلوقتي — كل الفحوصات سليمة ✓'; go(); return; }
+    S.docFixAI = 'جاري التحليل…'; go();
+    const q = 'نتائج فحص النظام:\n' + bad.map(function (x) { return '- ' + x.name + ': ' + x.detail; }).join('\n') + '\nاشرح للمعلم بالعربي البسيط إيه المشكلة وسببها، وإيه اللي يعمله، من غير كود.';
+    try {
+      const r = await fetch('/api/ai/chat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: q }], context: { screen: 'الطبيب الذكي' } }) });
+      const j = await r.json().catch(function () { return null; });
+      S.docFixAI = (j && j.text) ? j.text : 'تعذر التحليل دلوقتي';
+    } catch (e) { S.docFixAI = 'تعذر التحليل دلوقتي'; }
+    go();
+  };
+  var _doc = V.doctor;
+  V.doctor = function () {
+    var h = _doc.apply(null, arguments);
+    var d = S.docFix;
+    if (d === undefined) { docFixLoad(); d = 'loading'; }
+    var rows = '';
+    if (d === 'loading') rows = '<div class="sub">⏳ بفحص النظام…</div>';
+    else {
+      var items = (d && d.items) || [];
+      rows = items.map(function (x) {
+        var dot = x.ok ? '🟢' : '🔴';
+        var btn = x.fix ? '<button class="btn sm" onclick="docFixRun(\'' + x.fix + '\')" ' + (S.docFixBusy ? 'disabled' : '') + '>' + (S.docFixBusy === x.fix ? '⏳ بيصلّح…' : 'صلّح') + '</button>' : '';
+        return '<div class="row"><div class="grow"><b>' + dot + ' ' + esc(x.name) + '</b><div class="sub">' + esc(x.detail) + '</div></div>' + btn + '</div>';
+      }).join('') || '<div class="sub">مفيش نتائج</div>';
+    }
+    var box = '<div class="card" id="xrDocFix" style="margin-bottom:16px;border:2px solid #4f46e5">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>🩺 تشخيص وإصلاح</b><span><button class="btn sm ghost" onclick="docFixLoad(1)">فحص تاني</button> <button class="btn sm" onclick="docFixExplain()">🤖 اشرح لي بالعربي</button></span></div>'
+      + (S.docFixMsg ? '<div class="sub" style="margin:8px 0">' + esc(S.docFixMsg) + '</div>' : '')
+      + '<div style="margin-top:8px">' + rows + '</div>'
+      + (S.docFixAI ? '<div class="sub" style="margin-top:10px;white-space:pre-wrap;background:#f5f7fb;border-radius:12px;padding:10px">' + esc(S.docFixAI) + '</div>' : '')
+      + '</div>';
+    if (h.indexOf('<div class="docd">') >= 0) return h.replace('<div class="docd">', box + '<div class="docd">');
+    return h;
+  };
+})();

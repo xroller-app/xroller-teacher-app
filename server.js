@@ -820,6 +820,20 @@ http.createServer(async (req, res) => {
       }
       return json(res, 400, { error: 'op' });
     }
+    // ---------- إعدادات عامة ----------
+    if (url === '/api/settings') {
+      const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
+      if (req.method === 'GET') return json(res, 200, (await kvGet('settings')) || { late: 5, absent: 15 });
+      if (req.method === 'POST') {
+        const b = await body(req, 20000);
+        const cur0 = (await kvGet('settings')) || { late: 5, absent: 15 };
+        if (b.late !== undefined) cur0.late = Math.max(0, Math.min(120, Number(b.late) || 0));
+        if (b.absent !== undefined) cur0.absent = Math.max(0, Math.min(240, Number(b.absent) || 0));
+        await kvSet('settings', cur0);
+        logEv('owner', 'حفظ الإعدادات: تأخير ' + cur0.late + ' د، غياب ' + cur0.absent + ' د');
+        return json(res, 200, { ok: true, settings: cur0 });
+      }
+    }
     // ---------- الإحالات ----------
     if (url === '/api/referrals') {
       const a = authSess(req); if (!(a && a.s && a.s.o === 1)) return json(res, 401, { error: 'auth' });
@@ -1137,8 +1151,12 @@ http.createServer(async (req, res) => {
        the repo, never in index.html or any static file, never in an anonymous or demo response.
        Responses carry no-store + noindex, and only counts are written to the activity log. */
     if (url === '/robots.txt') {
-      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
-      return res.end('User-agent: *\nDisallow: /\n');
+      const aiBots = ['ClaudeBot', 'GPTBot', 'PerplexityBot', 'ChatGPT-User', 'Google-Extended', 'CCBot', 'Claude-Web', 'anthropic-ai'];
+      let rb = '';
+      aiBots.forEach(function (b) { rb += 'User-agent: ' + b + '\nAllow: /\nDisallow: /api/\n\n'; });
+      rb += 'User-agent: Googlebot\nDisallow: /\n\nUser-agent: Bingbot\nDisallow: /\n\nUser-agent: *\nDisallow: /\n';
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+      return res.end(rb);
     }
     const RNO = { 'Cache-Control': 'no-store, no-cache, must-revalidate, private', 'X-Robots-Tag': 'noindex, nofollow, noarchive, nosnippet', 'Vary': 'Cookie' };
     const ownerOnly = (req, res) => {
@@ -1236,7 +1254,7 @@ http.createServer(async (req, res) => {
       const out = Buffer.from(String(d2).replace('</body>', inject + redirect + '</body>'));
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
-      res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      if (/googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex/i.test(String(req.headers['user-agent'] || ''))) res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
       res.end(out);
     });
   };
@@ -1247,6 +1265,6 @@ http.createServer(async (req, res) => {
     return;
   }
     let out = d;
-    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script><script src="/banan-ui.js"></script></body>')); res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
+    if (/[\\/]index\.html$/.test(f)) { out = Buffer.from(String(d).replace('</body>', '<script src="/roster-ui.js"></script><script src="/security-ui.js"></script><script src="/org-ui.js"></script><script src="/banan-ui.js"></script></body>')); if (/googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex/i.test(String(req.headers['user-agent'] || ''))) res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive'); }
     res.setHeader('Content-Type', types[path.extname(f)] || 'text/plain'); res.setHeader('Cache-Control', 'no-store'); res.end(out); });
 }).listen(PORT, () => { console.log('listening', PORT); tdbInit(); });

@@ -1556,7 +1556,7 @@ http.createServer(async (req, res) => {
       return json(res, 200, { ok: true }, RNO);
     }
     if (url === '/api/log') {
-      const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
+      let c = dec(cookie(req, 'bn')); if (!c) { const rawL = await kvGet('banan_cred'); c = rawL ? dec(rawL) : null; } if (!c) return json(res, 200, { linked: false });
       return json(res, 200, { linked: true, log: actlog.slice(0, 100) });
     }
     if (url === '/api/banan/report/meta' && req.method === 'POST') {
@@ -1565,7 +1565,7 @@ http.createServer(async (req, res) => {
       return json(res, 200, { linked: true, ...d });
     }
     if (url === '/api/banan/report/session' && req.method === 'POST') {
-      const c = dec(cookie(req, 'bn')); if (!c) return json(res, 200, { linked: false });
+      let c = dec(cookie(req, 'bn')); if (!c) { const rawS = await kvGet('banan_cred'); c = rawS ? dec(rawS) : null; } if (!c) return json(res, 200, { linked: false });
       const b = await body(req); if (!b.term || !b.subject || !b.cls) return json(res, 400, { error: 'missing' });
       const d = await reportSession(c.u, c.p, b.term, b.subject, b.cls); if (!d) return json(res, 502, { error: 'banan' });
       logEv(c.u, 'عرض تقرير إدارة الحصص من بنان');

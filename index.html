@@ -1260,10 +1260,10 @@ V.msgsai = function () {
 <script>
 /* ---- الإحالات الحقيقية + توليد/تعديل محتوى القالب ---- */
 window.loadRealRoster = function () {
-  return fetch('/api/roster', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+  return fetch('/api/roster?size=50&page=1', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
     .then(function (j) {
-      var arr = (j && (j.students || j.items)) || [];
-      S.realRoster = arr.map(function (x) { return (typeof x === 'string') ? x : (x.name || x.n || ''); }).filter(Boolean);
+      var arr = (j && (j.rows || j.students || j.items)) || [];
+      S.realRoster = arr.map(function (x) { return (typeof x === 'string') ? x : ((x.name || x.n || '') + (x.cls ? (' — ' + x.cls) : '')); }).filter(Boolean);
       S.realRosterAt = Date.now();
       if (typeof go === 'function') go();
       return S.realRoster;

@@ -410,3 +410,36 @@ window.bananCredCard = function () {
   };
   setTimeout(function () { try { loadAutoState(); } catch (e) {} }, 1200);
 })();
+
+/* ---- أدوات AI: توليد داخلي بالموديل بدل ما يفتح مواقع ---- */
+(function () {
+  var _at = V.aitools;
+  V.aitools = function () {
+    var h = _at.apply(null, arguments);
+    if (h.indexOf('xrAIBox') >= 0) return h;
+    var box = '<div class="card" id="xrAIBox" style="margin-bottom:16px"><b>اكتب اللي محتاجه والموقع يكتبه بالموديل</b>'
+      + '<div class="sub" style="margin:6px 0 10px">مثال: «اعمل ٥ أسئلة على دورة الماء للصف الخامس» أو «اكتب رسالة لولي أمر عن تأخر الطالب».</div>'
+      + '<textarea id="xrAIIn" rows="3" placeholder="اكتب طلبك هنا…" style="width:100%"></textarea>'
+      + '<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" onclick="xrAIRun()">✨ نفّذ بالموديل</button><span class="sub" id="xrAISt"></span></div>'
+      + '<div id="xrAIOut" class="sub" style="margin-top:12px;white-space:pre-wrap"></div></div>';
+    if (h.indexOf('<div class="note">') >= 0) return h.replace('<div class="note">', box + '<div class="note">');
+    return h.replace('<main>', '<main>' + box);
+  };
+  window.xrAIRun = async function () {
+    var t = document.getElementById('xrAIIn'), o = document.getElementById('xrAIOut'), st = document.getElementById('xrAISt');
+    if (!t || !o) return;
+    var q = (t.value || '').trim();
+    if (!q) { o.textContent = 'اكتب طلبك الأول'; return; }
+    if (st) st.textContent = '⏳ الموديل بيكتب…';
+    o.textContent = '';
+    try {
+      var r = await fetch('/api/ai/chat', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ messages: [{ role: 'user', content: q }], context: { screen: 'أدوات AI' } }) });
+      var j = await r.json().catch(function () { return null; });
+      if (st) st.textContent = '';
+      if (r.status === 429) { o.textContent = 'الخدمة مشغولة دلوقتي — استنى دقيقة وجرب تاني.'; return; }
+      if (r.status === 503 || (j && j.error === 'nokey')) { o.textContent = 'مفتاح الموديل مش متظبط على السيرفر.'; return; }
+      if (!r.ok || !j || !j.text) { o.textContent = 'تعذر التوليد — جرب تاني.'; return; }
+      o.textContent = j.text;
+    } catch (e) { if (st) st.textContent = ''; o.textContent = 'تعذر الاتصال بالسيرفر.'; }
+  };
+})();

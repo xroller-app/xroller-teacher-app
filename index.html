@@ -1312,3 +1312,46 @@ window.tplEditBody = function () {
   };
 })();
 </script>
+
+<script>
+/* ---- قائمة الاستثناءات: طالب في القائمة ما بيتسجلش غياب/تأخير ولا بيتبعتله رسالة إلا بقرار المستر ---- */
+window.loadExc = function () {
+  return fetch('/api/exceptions', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { S.exc = (j && j.items) || []; S.excAt = Date.now(); if (typeof go === 'function') go(); return S.exc; })
+    .catch(function () { S.exc = []; });
+};
+window.excAdd = function () {
+  var n = (document.getElementById('exName') || {}).value || '';
+  var c = (document.getElementById('exClass') || {}).value || '';
+  var r = (document.getElementById('exReason') || {}).value || '';
+  if (!n.trim()) { toast('اكتب اسم الطالب'); return; }
+  fetch('/api/exceptions', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'add', name: n, className: c, reason: r }) })
+    .then(function (x) { return x.json(); }).then(function (j) {
+      if (j && j.ok) { toast(j.duplicate ? 'الطالب موجود في القائمة' : 'اتضاف للقائمة'); loadExc(); } else toast('تعذّر الحفظ');
+    }).catch(function () { toast('تعذّر الحفظ'); });
+};
+window.excDel = function (id) {
+  if (!confirm('تشيله من القائمة؟')) return;
+  fetch('/api/exceptions', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'delete', id: id }) })
+    .then(function () { loadExc(); toast('اتشال'); });
+};
+V.exceptions = function () {
+  if (S.exc === undefined || !S.excAt || Date.now() - S.excAt > 20000) loadExc();
+  var items = S.exc || [];
+  var rows = items.length ? items.map(function (x) {
+    return '<div style="display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding:10px 0">'
+      + '<div style="flex:1"><b>' + esc(x.name || '') + '</b>' + (x.className ? ' <span class="sub">· ' + esc(x.className) + '</span>' : '')
+      + (x.reason ? '<div class="sub">' + esc(x.reason) + '</div>' : '') + '</div>'
+      + '<button class="btn ghost" onclick="excDel(\'' + esc(x.id || '') + '\')">حذف</button></div>';
+  }).join('') : '<div class="sub">القائمة فاضية.</div>';
+  return shell(head('قائمة الاستثناءات', 'طالب هنا: ما بيتسجلش غياب/تأخير تلقائي، وأي رسالة ليه بتوقف لحد قرارك')
+    + '<div class="card"><div class="note">أي طالب في القائمة: الغياب والتأخير مش بيتسجلوا تلقائياً، وأي رسالة ليه أو لولي أمره مش بتتبعت. النظام بيسألك: «فلان في قائمة الاستثناءات — عايز تعمل إيه؟»</div>'
+    + '<div class="grid g2" style="gap:10px;margin-top:12px">'
+    + '<div><label>اسم الطالب</label><input id="exName" placeholder="مثال: عبدالله الباهلي"></div>'
+    + '<div><label>الفصل (اختياري)</label><input id="exClass" placeholder="مثال: الخامس /2"></div>'
+    + '</div><div style="margin-top:10px"><label>السبب (اختياري)</label><input id="exReason" placeholder="مثال: ولي الأمر طلب عدم التسجيل"></div>'
+    + '<div style="margin-top:10px"><button class="btn" onclick="excAdd()">أضف للقائمة</button></div></div>'
+    + '<div class="card" style="margin-top:12px"><h2>الطلاب في القائمة (' + items.length + ')</h2>' + rows + '</div>');
+};
+(function(){ try { var has=false; for (var i=0;i<nav.length;i++) if (nav[i][0]==='exceptions') has=true; if(!has){ var at=-1; for (var k=0;k<nav.length;k++) if (nav[k][0]==='notify') at=k; if(at>=0) nav.splice(at+1,0,['exceptions','قائمة الاستثناءات','chk']); else nav.push(['exceptions','قائمة الاستثناءات','chk']); } } catch(e){} })();
+</script>

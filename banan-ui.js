@@ -583,3 +583,18 @@ setTimeout(function () {
     return out === h ? h : out;
   };
 }, 0);
+
+/* ---- حالة بنان: مفيش شاشة تقول «مش مربوط» وهو بيقرأ من بنان ---- */
+setTimeout(function () {
+  window.bananOn = function () {
+    return !!((S.bcred && S.bcred.connected) || (S.bd && S.bd.linked));
+  };
+  window.demoNote = function () {
+    if (bananOn()) return '';
+    return '<div class="note">' + I.info + '<div>لم يتم ربط حساب بنان بعد. لا يُرسل أي شيء من هذه الشاشة.</div></div>';
+  };
+  window.todayNote = function () {
+    if (bananOn()) return '<div class="note">حساب بنان متصل — الأرقام في الشاشة دي بتتقرأ منه مباشرة.</div>';
+    return '<div class="note">' + I.info + '<div>لم يتم ربط حساب بنان بعد. لا يُرسل أي شيء من هذه الشاشة.</div></div>';
+  };
+}, 0);

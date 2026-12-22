@@ -1181,11 +1181,20 @@ setTimeout(function () {
   var KEEP = ['xr_lang'];
   function uid() {
     try {
-      if (window.S && S.auth) return 'owner';
-      if (window.S && S.demo && S.demo.role) return 'demo_' + String(S.demo.role);
+      if (S.auth) return 'owner';
+      if (S.demo && S.demo.role) return 'demo_' + String(S.demo.role);
     } catch (e) {}
     return 'anon';
   }
+  function checkSwitch() {
+    try {
+      var cur = uid();
+      if (window.__xrLastUid && window.__xrLastUid !== cur) { window.xrResetStore(); }
+      window.__xrLastUid = cur;
+    } catch (e) {}
+  }
+  setTimeout(checkSwitch, 1200);
+  setTimeout(checkSwitch, 3500);
   function pref(k) {
     k = String(k);
     if (KEEP.indexOf(k) >= 0) return k;

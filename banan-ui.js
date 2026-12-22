@@ -1028,7 +1028,7 @@ setTimeout(function () {
         try {
           var role = roleNow();
           if (role && !isOwner()) {
-            var route = (location.hash || '').slice(2) || 'login';
+            var route = ((location.hash || '').slice(2) || 'login').split('?')[0].split('&')[0];
             if (!allowed(route, role)) {
               document.getElementById('root').innerHTML = blockScreen(role);
               if (typeof applyLang === 'function') applyLang();

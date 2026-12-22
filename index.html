@@ -1395,6 +1395,52 @@ V.phome = function () {
   }).catch(function () {});
 })();
 </script>
+<script>
+/* ---- v5: أدوار — شريط سفلي لكل دور + شاشة اليوم التجريبية ---- */
+window.applyRole = function (role) {
+  try {
+    __navReset();
+    var keys = __ROLE_KEYS[role];
+    if (keys) {
+      if (role === "student" && !nav.some(function (n) { return n[0] === "shome"; })) nav.unshift(["shome", "اليوم", "home"]);
+      if (role === "parent" && !nav.some(function (n) { return n[0] === "phome"; })) nav.unshift(["phome", "اليوم", "home"]);
+      for (var i = nav.length - 1; i >= 0; i--) { if (keys.indexOf(nav[i][0]) < 0) nav.splice(i, 1); }
+    }
+    var MOB = {
+      student: ["shome", "play", "lab", "bank"],
+      parent: ["phome", "reports", "msgs"],
+      teacher: ["today", "live", "msgs", "reports", "banan", "settings"],
+      admin: ["today", "admin", "msgs", "reports", "settings"]
+    };
+    var mk = MOB[role] || ["today", "live", "msgs", "reports", "banan", "settings"];
+    mob.length = 0;
+    mk.forEach(function (k) { if (nav.some(function (n) { return n[0] === k; })) mob.push(k); });
+  } catch (e) {}
+};
+(function () {
+  var _t2 = V.today;
+  V.today = function () {
+    if (S.demo && S.demo.role && S.demo.role !== "admin") {
+      var td = [["7:00 - 7:40", "الخامس /1ت"], ["9:00 - 9:35", "الرابع /2"], ["9:45 - 10:20", "الخامس /2ع"]];
+      return shell(head("صباح الخير، أ. سيد", "الثلاثاء · 3 حصص · نسخة تجريبية")
+        + __demoNote()
+        + '<div class="grid g4" style="margin-bottom:16px">' + [["3", "حصص اليوم"], ["86", "طالب"], ["94%", "نسبة الحضور"], ["3", "رسائل جديدة"]].map(function (k) { return '<div class="card kpi"><div><b>' + k[0] + "</b><span>" + k[1] + "</span></div></div>"; }).join("") + "</div>"
+        + '<div class="grid g2"><div class="card"><h2>جدول اليوم</h2>' + td.map(function (x) { return '<div class="row"><div class="time">' + x[0] + '</div><div class="grow"><b>' + x[1] + '</b><div class="sub">الساينس (Science)</div></div></div>'; }).join("") + "</div>"
+        + '<div class="card"><h2>تحتاج انتباهك</h2><div class="row"><div class="grow"><b>3 رسائل بانتظار ردك</b><div class="sub">ردود مقترحة جاهزة</div></div><a class="btn sm ghost" href="#/msgs" style="text-decoration:none">فتح</a></div>'
+        + '<div class="row"><div class="grow"><b>تقارير الأولياء</b><div class="sub">تنتظر موافقتك بعد الحصة</div></div><a class="btn sm ghost" href="#/reports" style="text-decoration:none">مراجعة</a></div></div></div>');
+    }
+    return _t2.apply(null, arguments);
+  };
+  var _dl2 = window.demoLogin;
+  window.demoLogin = async function () {
+    var before = S.demo;
+    await _dl2.apply(null, arguments);
+    try {
+      if (S.demo && S.demo !== before && S.demo.role === "admin") { location.hash = "#/admin"; go(); }
+    } catch (e) {}
+  };
+})();
+</script>
 </body>
                                                                                                                                                                                                                                                                                                                                                                                                                                                  </html>
 

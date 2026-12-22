@@ -1175,3 +1175,55 @@ setTimeout(function () {
   setInterval(apply, 2500);
   try { window.addEventListener('hashchange', function () { setTimeout(apply, 150); }); } catch (e) {}
 })();
+
+/* ---- P0-3: per-user storage namespacing + clean store on logout/switch ---- */
+(function () {
+  var KEEP = ['xr_lang'];
+  function uid() {
+    try {
+      if (window.S && S.auth) return 'owner';
+      if (window.S && S.demo && S.demo.role) return 'demo_' + String(S.demo.role);
+    } catch (e) {}
+    return 'anon';
+  }
+  function pref(k) {
+    k = String(k);
+    if (KEEP.indexOf(k) >= 0) return k;
+    if (k.indexOf('xr:') === 0) return k;
+    return 'xr:' + uid() + ':' + k;
+  }
+  try {
+    var g = Storage.prototype.getItem, s = Storage.prototype.setItem, r = Storage.prototype.removeItem;
+    Storage.prototype.getItem = function (k) { try { return g.call(this, pref(k)); } catch (e) { return null; } };
+    Storage.prototype.setItem = function (k, v) { try { return s.call(this, pref(k), v); } catch (e) {} };
+    Storage.prototype.removeItem = function (k) { try { return r.call(this, pref(k)); } catch (e) {} };
+    window.__xrStoreKey = pref;
+  } catch (e) {}
+  window.xrResetStore = function () {
+    try { window.localStorage.clear(); } catch (e) {}
+    try { window.sessionStorage.clear(); } catch (e) {}
+    try { localStorage.setItem('xr_lang', 'ar'); } catch (e) {}
+  };
+  function wrapLogout() {
+    try {
+      if (typeof window.realLogout === 'function' && !window.realLogout.__xrWrapped) {
+        var f = window.realLogout;
+        window.realLogout = function () {
+          try { window.xrResetStore(); } catch (e) {}
+          return f.apply(null, arguments);
+        };
+        window.realLogout.__xrWrapped = true;
+      }
+      if (typeof window.exitDemo === 'function' && !window.exitDemo.__xrWrapped) {
+        var d = window.exitDemo;
+        window.exitDemo = function () {
+          try { window.xrResetStore(); } catch (e) {}
+          return d.apply(null, arguments);
+        };
+        window.exitDemo.__xrWrapped = true;
+      }
+    } catch (e) {}
+  }
+  [0, 300, 900, 2000, 4000].forEach(function (ms) { setTimeout(wrapLogout, ms); });
+  setInterval(wrapLogout, 4000);
+})();

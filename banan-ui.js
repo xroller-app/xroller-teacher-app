@@ -822,3 +822,37 @@ setTimeout(function () {
   try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
   setInterval(run, 6000);
 })();
+
+/* ---- XR-06e: today header line (weekday · N lessons) ---- */
+(function () {
+  var WD = { 'السبت': 'Saturday', 'الأحد': 'Sunday', 'الاثنين': 'Monday', 'الثلاثاء': 'Tuesday', 'الأربعاء': 'Wednesday', 'الخميس': 'Thursday', 'الجمعة': 'Friday' };
+  function en() { try { return (localStorage.getItem('xr_lang') || '') === 'en'; } catch (e) { return false; } }
+  function fix(k) {
+    if (k.indexOf('حصص اليوم') < 0) return null;
+    var parts = k.split('·');
+    if (parts.length < 2) return null;
+    var day = parts[0].trim(), rest = parts.slice(1).join('·').trim();
+    if (!WD[day]) return null;
+    var num = rest.replace(/[^0-9٠-٩]/g, '');
+    if (!num) return null;
+    return WD[day] + ' · ' + num + ' lessons today';
+  }
+  function run() {
+    if (!en()) return;
+    var root = document.getElementById('root');
+    if (!root) return;
+    try {
+      var tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n;
+      while (n = tw.nextNode()) {
+        var raw = n.nodeValue; if (!raw) continue;
+        var v = fix(raw.trim());
+        if (v) n.nodeValue = raw.replace(raw.trim(), v);
+      }
+    } catch (e) {}
+  }
+  run();
+  [60, 400, 1200, 2600].forEach(function (ms) { setTimeout(run, ms); });
+  var t = null;
+  try { new MutationObserver(function () { clearTimeout(t); t = setTimeout(run, 350); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  setInterval(run, 6000);
+})();
